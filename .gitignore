@@ -4,20 +4,17 @@
 #     https://www.atlassian.com/git/tutorials/saving-changes/gitignore
 
 # Node artifact files
-artsashop/node_modules/
-artsashop/dist/
-artsashop/vendor/
-artsashop/public/build/
-artsashop/public/vendor/
-artsashop/public/tmp/
-artsashop/bootstrap/cache/
-artsashop/public/js/filament/
-artsashop/public/fonts/filament/
-artsashop/public/css/filament/
-artsashop/public/.well-known/
-artsashop/composer.lock
-artsashop/public/css/app/filament-export-0.3.0.css
-artsashop/public/js/app/filament-export-0.3.0.js
+node_modules/
+dist/
+vendor/
+public/build/
+public/vendor/
+public/tmp/
+bootstrap/cache/
+public/js/filament/
+public/fonts/filament/
+public/css/filament/
+public/.well-known/
 
 # Compiled Java class files
 *.class
