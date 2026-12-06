@@ -24,6 +24,7 @@ use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
 use Idea\Framework\Seo\Traits\HasSeoResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
+use Inertia\Inertia;
 use Modules\Checkout\DTO\CartItemDTO;
 use Modules\Checkout\Services\CheckoutCartService;
 
@@ -123,7 +124,7 @@ class CartController extends Controller
     }
 
     /**
-     * Limpa o carrino
+     * Limpa o carrinho
      * @return \Illuminate\Http\RedirectResponse
      */
     public function clearCart()
@@ -212,7 +213,7 @@ class CartController extends Controller
             new SeoStaticPage('cart', 'Carrinho de Compras')
         );
 
-        return view('checkout::frontend.cart', [
+        return Inertia::render('Checkout::Cart', [
             'cart' => $this->cartService->get()
         ]);
 

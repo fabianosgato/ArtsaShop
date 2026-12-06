@@ -1,11 +1,23 @@
 import {defineConfig} from 'vite';
 import laravel from 'laravel-vite-plugin';
+import path from 'path';
 
 export default defineConfig({
     build: {
         outDir: '../../public/build-cms',
         emptyOutDir: true,
         manifest: true,
+    },
+    resolve: {
+        alias: {
+            '@layouts': path.resolve(__dirname, '../../resources/js/frontend/layouts'),
+            '@components': path.resolve(__dirname, '../../resources/js/frontend/components'),
+            '@composables': path.resolve(__dirname, '../../resources/js/frontend/composables'),
+            '@pages': path.resolve(__dirname, '../../resources/js/frontend/pages'),
+            '@stores': path.resolve(__dirname, '../../resources/js/frontend/stores'),
+            '@plugins': path.resolve(__dirname, '../../resources/js/frontend/plugins'),
+            '@utils': path.resolve(__dirname, '../../resources/js/frontend/utils'),
+        },
     },
     plugins: [
         laravel({

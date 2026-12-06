@@ -10,7 +10,7 @@
             </div>
         @endif
 
-    @if(count($cart['items']) > 0)
+        @if(count($cart['items']) > 0)
         <form action="{{ route('checkout.cart.updatePost') }}" method="post">
             <div class="max-w-10xl max-lg:max-w-4xl mx-auto p-1">
                 <div class="grid lg:grid-cols-3 gap-4 relative mt-6">

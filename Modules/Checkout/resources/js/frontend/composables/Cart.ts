@@ -11,6 +11,7 @@ interface CartItem {
         name: string
         slug_key: string
         image: string
+        sku: string
     }
     subtotal: number
 }

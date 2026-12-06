@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["resources/js/frontend/*"],
+      "@components/*": ["resources/js/frontend/components/*"],
+      "@pages/*": ["resources/js/frontend/pages/*"],
+      "@layouts/*": ["../../resources/js/frontend/layouts/*"],
+      "@composables/*": ["resources/js/frontend/composables/*"],
+      "@stores/*": ["resources/js/frontend/stores/*"],
+      "@plugins/*": ["resources/js/frontend/plugins/*"],
+      "@utils/*": ["resources/js/frontend/utils/*"]
+    }
+  },
+  "include": ["resources/js/**/*", "vite.config.js"],
+  "exclude": ["node_modules", "vendor"]
+}

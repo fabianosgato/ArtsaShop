@@ -449,7 +449,7 @@ const activeCategoryChildren = computed(() => {
     width: 100%;
     background-color: var(--primary, #ff8400);
     color: #fff;
-    z-index: 100;
+    z-index: 9;
 }
 
 .navigation-inner {
@@ -1045,7 +1045,7 @@ const activeCategoryChildren = computed(() => {
     .navigation {
         position: sticky;
         top: 0;
-        z-index: 100;
+        z-index: 9;
     }
 
     .navigation-mobile-overlay,

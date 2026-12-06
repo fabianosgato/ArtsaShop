@@ -31,7 +31,7 @@ class CmsPagesController extends Controller
     use HasSeoResponse;
 
     /**
-     * Display a listing of the resource.
+     * Action de conteúdo.
      */
     public function index(int $pageId): Response
     {

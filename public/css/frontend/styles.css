@@ -87,7 +87,7 @@ body p {
 #top_header ul.links li.contact-us-now{margin-left:0;margin-right:0;padding-left:28px;background:url(./images/ico-contactusnow.png) no-repeat left -1px}
 
 /** Wrap: .header **/
-.header{position:relative;width:100%;background-color:#fff;margin:0 auto;clear:both;z-index: 9;}
+.header{position:relative;width:100%;background-color:#fff;margin:0 auto;clear:both;z-index: 10;}
 .header .header-content{display:grid;grid-template-columns:150px minmax(300px,1fr) minmax(360px, max-content);align-items:center;margin: 12px 0;column-gap: 16px;}
 
 .header #logo{display:flex;align-items:center}
