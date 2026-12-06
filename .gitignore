@@ -1,20 +1,5 @@
 # These are some examples of commonly ignored file patterns.
 # You should customize this list as applicable to your project.
-# Learn more about .gitignore:
-#     https://www.atlassian.com/git/tutorials/saving-changes/gitignore
-
-# Node artifact files
-node_modules/
-dist/
-vendor/
-public/build/
-public/vendor/
-public/tmp/
-bootstrap/cache/
-public/js/filament/
-public/fonts/filament/
-public/css/filament/
-public/.well-known/
 
 # Compiled Java class files
 *.class
@@ -74,8 +59,19 @@ Thumbs.db
 # Pastas do projeto
 auth.json
 node_modules
-artsashop/public/fonts-manifest.dev.json
-artsashop/public/hot
-artsashop/public/storage
-artsashop/storage/*.key
-artsashop/storage/pail
+dist/
+vendor/
+bootstrap/cache/
+
+public/build/
+public/vendor/
+public/tmp/
+public/fonts-manifest.dev.json
+public/js/filament/
+public/fonts/filament/
+public/css/filament/
+public/.well-known/
+public/hot
+public/storage
+storage/*.key
+storage/pail
