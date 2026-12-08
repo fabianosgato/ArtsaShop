@@ -21,11 +21,15 @@ declare(strict_types=1);
 namespace Idea\Framework\Repository\Catalog;
 
 use App\Models\CatalogProductAttribute;
+use App\Models\EavAttribute;
+use App\Models\EavEntityAttribute;
+use App\Models\EavEntityAttributeOption;
 use Idea\Framework\Repository\AbstractRepository;
 use Idea\Framework\Repository\Eav\EavAttributesRepository;
 use Idea\Framework\Repository\Eav\EavEntityAttributeRepository;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class CatalogProductAttributeRepository extends AbstractRepository
 {
@@ -45,12 +49,12 @@ class CatalogProductAttributeRepository extends AbstractRepository
     /**
      * Atualiza/Insere os atributos de um produto
      * @param int $productId
-     * @param int $atributeSetId
+     * @param int $attributeSetId
      * @param string $attributeCode
-     * @param mixed $value
+     * @param string $value
      * @return void
      */
-    public static function updateAttributes(int $productId, int $atributeSetId, string $attributeCode, $value): void
+    public static function updateAttributes(int $productId, int $attributeSetId, string $attributeCode, string $value): void
     {
 
         // Retorna os dados do atributo
@@ -58,10 +62,10 @@ class CatalogProductAttributeRepository extends AbstractRepository
 
         if ($eavAttribute) {
 
-            // Retorna as opçoes do atributo cadastrado
+            // Retorna as opções do atributo cadastrado
             $eavEntityAttributeOption = EavEntityAttributeRepository::getAttributeValues(
                 attributeId: $eavAttribute->attribute_id,
-                attributeSetId: $atributeSetId
+                attributeSetId: $attributeSetId
             );
 
             if ($eavEntityAttributeOption) {
@@ -70,7 +74,7 @@ class CatalogProductAttributeRepository extends AbstractRepository
 
                 if ($eavEntityAttributeOption['values'] != '') {
 
-                    // Decodifica as opcoes do atributo
+                    // Decodifica as opções do atributo
                     $attributeValues = json_decode($eavEntityAttributeOption['values'], true);
 
                     // Valida se o valor é um array
@@ -90,14 +94,22 @@ class CatalogProductAttributeRepository extends AbstractRepository
 
                 }
 
-                # Verifica se os valores sao um array
+                # Verifica se os valores são um array
                 if (is_array($value))
                     $value = json_encode($value);
 
                 // Retorna o valor atual do atributo no produto
                 $attributeValue = self::loadModel()::query()
-                    ->where('catalog_product_attributes.attribute_id', '=', $eavAttribute->attribute_id)
-                    ->where('catalog_product_attributes.product_id', '=', $productId);
+                    ->where(
+                        column: 'catalog_product_attributes.attribute_id',
+                        operator: '=',
+                        value: $eavAttribute->attribute_id
+                    )
+                    ->where(
+                        column: 'catalog_product_attributes.product_id',
+                        operator: '=',
+                        value: $productId
+                    );
 
                 if ($attributeValue->exists()) {
                     // Atualiza o valor do atributo já existente
@@ -111,7 +123,7 @@ class CatalogProductAttributeRepository extends AbstractRepository
                     // Cria o novo atributo do produto
                     self::create(
                         attributes: [
-                            'attribute_set_id' => $atributeSetId,
+                            'attribute_set_id' => $attributeSetId,
                             'attribute_id' => $eavAttribute->attribute_id,
                         ],
                         values: [
@@ -225,8 +237,9 @@ class CatalogProductAttributeRepository extends AbstractRepository
      * Atualiza/Insere múltiplos atributos de um produto em batch (elimina N+1)
      * @param int $productId
      * @param int $attributeSetId
-     * @param array $attributes  Formato: [['code' => 'cor', 'value' => 'vermelho'], ['code' => 'tamanho', 'value' => ['M', 'G']], ...]
+     * @param array $attributes
      * @return void
+     * @throws \Throwable
      */
     public static function updateAttributesBatch(int $productId, int $attributeSetId, array $attributes): void
     {
@@ -234,111 +247,148 @@ class CatalogProductAttributeRepository extends AbstractRepository
             return;
         }
 
-        // 1. Buscar todos os atributos EAV pelos códigos (1 query)
-        $attributeCodes = array_column($attributes, 'code');
-        $eavAttributes = EavAttribute::query()
-            ->whereIn('attribute_code', $attributeCodes)
-            ->get(['attribute_id', 'attribute_code'])
-            ->keyBy('attribute_code');
-
-        if ($eavAttributes->isEmpty()) {
+        // Validate product exists
+        $product = \App\Models\CatalogProduct::find($productId);
+        if (!$product) {
+            Log::warning('updateAttributesBatch: Product not found', ['product_id' => $productId]);
             return;
         }
 
-        $attributeIds = $eavAttributes->pluck('attribute_id')->all();
-
-        // 2. Buscar configurações dos atributos no attribute set (1 query)
-        $entityAttributes = \App\Models\EavEntityAttribute::query()
-            ->whereIn('attribute_id', $attributeIds)
-            ->where('attribute_set_id', '=', $attributeSetId)
-            ->get(['entity_attribute_id', 'attribute_id', 'values', 'frontend_input'])
-            ->keyBy('attribute_id');
-
-        // 3. Buscar opções de select/multiselect se houver (1 query)
-        $optionsByAttrId = [];
-        $selectAttrIds = $entityAttributes->filter(fn($ea) => in_array($ea->frontend_input, ['select', 'multiselect']))->pluck('attribute_id')->all();
-        if (!empty($selectAttrIds)) {
-            $options = \App\Models\EavEntityAttributeOption::query()
-                ->whereIn('attribute_id', $selectAttrIds)
-                ->where('attribute_set_id', '=', $attributeSetId)
-                ->get(['attribute_id', 'option_name', 'option_value'])
-                ->groupBy('attribute_id');
-
-            foreach ($options as $attrId => $opts) {
-                $optionsByAttrId[$attrId] = $opts->mapWithKeys(fn($o) => [$o->option_name => $o->option_value])->all();
-            }
+        // Validate attribute set exists
+        $attributeSet = \App\Models\EavAttributesSet::find($attributeSetId);
+        if (!$attributeSet) {
+            Log::warning('updateAttributesBatch: Attribute set not found', ['attribute_set_id' => $attributeSetId]);
+            return;
         }
 
-        // 4. Buscar valores atuais do produto (1 query)
-        $existingAttrs = self::loadModel()::query()
-            ->where('product_id', '=', $productId)
-            ->whereIn('attribute_id', $attributeIds)
-            ->get(['relacional_id', 'attribute_id', 'attribute_code', 'value', 'serialized_value'])
-            ->keyBy('attribute_id');
+        try {
+            DB::transaction(function () use ($productId, $attributeSetId, $attributes) {
+                // 1. Buscar todos os atributos EAV pelos códigos (1 query)
+                $attributeCodes = array_column($attributes, 'code');
+                $eavAttributes = EavAttribute::query()
+                    ->whereIn('attribute_code', $attributeCodes)
+                    ->get(['attribute_id', 'attribute_code'])
+                    ->keyBy('attribute_code');
 
-        // 5. Preparar dados para upsert
-        $upsertData = [];
-        $now = now();
+                if ($eavAttributes->isEmpty()) {
+                    return;
+                }
 
-        foreach ($attributes as $attr) {
-            $code = $attr['code'];
-            $value = $attr['value'];
+                $attributeIds = $eavAttributes->pluck('attribute_id')->all();
 
-            $eavAttr = $eavAttributes->get($code);
-            if (!$eavAttr) {
-                continue; // Atributo não existe no sistema
-            }
+                // 2. Buscar configurações dos atributos no attribute set (1 query)
+                $entityAttributes = EavEntityAttribute::query()
+                    ->whereIn('attribute_id', $attributeIds)
+                    ->where('attribute_set_id', '=', $attributeSetId)
+                    ->get(['entity_attribute_id', 'attribute_id', 'values', 'frontend_input'])
+                    ->keyBy('attribute_id');
 
-            $attrId = $eavAttr->attribute_id;
-            $entityAttr = $entityAttributes->get($attrId);
-            if (!$entityAttr) {
-                continue; // Atributo não pertence a este attribute set
-            }
+                // 3. Buscar opções de select/multiselect se houver (1 query)
+                $optionsByAttrId = [];
+                $selectAttrIds = $entityAttributes->filter(fn($ea) => in_array($ea->frontend_input, ['select', 'multiselect']))->pluck('attribute_id')->all();
+                if (!empty($selectAttrIds)) {
+                    $options = EavEntityAttributeOption::query()
+                        ->whereIn('attribute_id', $selectAttrIds)
+                        ->where('attribute_set_id', '=', $attributeSetId)
+                        ->get(['attribute_id', 'option_name', 'option_value'])
+                        ->groupBy('attribute_id');
 
-            $serializedValue = [];
+                    foreach ($options as $attrId => $opts) {
+                        $optionsByAttrId[$attrId] = $opts->mapWithKeys(fn($o) => [$o->option_name => $o->option_value])->all();
+                    }
+                }
 
-            // Processar valor para select/multiselect
-            if (isset($optionsByAttrId[$attrId]) && $value !== null) {
-                $attrOptions = $optionsByAttrId[$attrId];
-                if (is_array($value)) {
-                    foreach ($value as $val) {
-                        if (isset($attrOptions[$val])) {
-                            $serializedValue[] = $attrOptions[$val];
+                // 4. Buscar valores atuais do produto (1 query)
+                $existingAttrs = self::loadModel()::query()
+                    ->where('product_id', '=', $productId)
+                    ->whereIn('attribute_id', $attributeIds)
+                    ->get(['relacional_id', 'attribute_id', 'attribute_code', 'value', 'serialized_value'])
+                    ->keyBy('attribute_id');
+
+                // 5. Preparar dados para upsert
+                $upsertData = [];
+
+                foreach ($attributes as $attr) {
+                    $code = $attr['code'] ?? null;
+                    $value = $attr['value'] ?? null;
+
+                    if (!$code) {
+                        Log::warning('updateAttributesBatch: Missing attribute code', ['attr' => $attr]);
+                        continue;
+                    }
+
+                    $eavAttr = $eavAttributes->get($code);
+                    if (!$eavAttr) {
+                        Log::debug('updateAttributesBatch: Attribute not found in system', ['code' => $code]);
+                        continue; // Atributo não existe no sistema
+                    }
+
+                    $attrId = $eavAttr->attribute_id;
+                    $entityAttr = $entityAttributes->get($attrId);
+                    if (!$entityAttr) {
+                        Log::debug('updateAttributesBatch: Attribute not in attribute set', ['code' => $code, 'attribute_set_id' => $attributeSetId]);
+                        continue; // Atributo não pertence a este attribute set
+                    }
+
+                    $serializedValue = [];
+
+                    // Processar valor para select/multiselect
+                    if (isset($optionsByAttrId[$attrId]) && $value !== null) {
+                        $attrOptions = $optionsByAttrId[$attrId];
+                        if (is_array($value)) {
+                            foreach ($value as $val) {
+                                if (isset($attrOptions[$val])) {
+                                    $serializedValue[] = $attrOptions[$val];
+                                }
+                            }
+                        } elseif (isset($attrOptions[$value])) {
+                            $serializedValue[] = $attrOptions[$value];
                         }
                     }
-                } elseif (isset($attrOptions[$value])) {
-                    $serializedValue[] = $attrOptions[$value];
+
+                    // Serialize value se for array
+                    $storedValue = is_array($value) ? json_encode($value, JSON_UNESCAPED_UNICODE) : $value;
+
+                    $existing = $existingAttrs->get($attrId);
+
+                    // Always include relacional_id (null for new records, existing ID for updates)
+                    // This ensures all rows have identical columns for MySQL upsert
+                    $row = [
+                        'relacional_id' => $existing?->relacional_id ?? null,
+                        'product_id' => $productId,
+                        'attribute_set_id' => $attributeSetId,
+                        'attribute_id' => $attrId,
+                        'attribute_code' => $code,
+                        'value' => $storedValue,
+                        'serialized_value' => json_encode($serializedValue, JSON_UNESCAPED_UNICODE),
+                    ];
+
+                    $upsertData[] = $row;
                 }
-            }
 
-            // Serializar value se for array
-            $storedValue = is_array($value) ? json_encode($value) : $value;
+                // 6. Bulk upsert (MySQL: INSERT ... ON DUPLICATE KEY UPDATE)
+                if (!empty($upsertData)) {
+                    DB::table('catalog_product_attributes')->upsert(
+                        $upsertData,
+                        ['relacional_id'], // PK
+                        ['attribute_set_id', 'attribute_id', 'product_id', 'attribute_code', 'value', 'serialized_value']
+                    );
 
-            $existing = $existingAttrs->get($attrId);
-
-            $row = [
+                    Log::info('updateAttributesBatch: Attributes upserted', [
+                        'product_id' => $productId,
+                        'attribute_set_id' => $attributeSetId,
+                        'count' => count($upsertData),
+                    ]);
+                }
+            });
+        } catch (\Throwable $e) {
+            Log::error('updateAttributesBatch: Failed to upsert attributes', [
                 'product_id' => $productId,
                 'attribute_set_id' => $attributeSetId,
-                'attribute_id' => $attrId,
-                'attribute_code' => $code,
-                'value' => $storedValue,
-                'serialized_value' => json_encode($serializedValue),
-            ];
-
-            if ($existing) {
-                $row['relacional_id'] = $existing->relacional_id;
-            }
-
-            $upsertData[] = $row;
-        }
-
-        // 6. Bulk upsert (MySQL: INSERT ... ON DUPLICATE KEY UPDATE)
-        if (!empty($upsertData)) {
-            DB::table('catalog_product_attributes')->upsert(
-                $upsertData,
-                ['relacional_id'], // PK
-                ['attribute_set_id', 'attribute_id', 'product_id', 'attribute_code', 'value', 'serialized_value']
-            );
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            throw $e;
         }
     }
 

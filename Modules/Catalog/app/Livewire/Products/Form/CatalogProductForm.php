@@ -16,6 +16,7 @@
  * @author       Fabiano Gato <fabianogattoti@gmail.com>
  *
  */
+
 namespace Modules\Catalog\Livewire\Products\Form;
 
 use App\Models\CatalogProduct;
@@ -34,6 +35,8 @@ use Idea\Framework\Repository\Eav\EavAttributeSetRepository;
 use Idea\Framework\View\Wsdadm\Components\Catalog\HasProductForm;
 use Idea\Framework\View\Wsdadm\Components\FormComponent;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 use Modules\Catalog\Services\CatalogProductService;
 
@@ -76,9 +79,8 @@ class CatalogProductForm extends FormComponent
 
     protected function getRedirectUrl(): ?string
     {
-        return route('wsdadm.cms.pages');
+        return route('wsdadm.catalog.products');
     }
-
 
     public function mount(array $data = [], array $params = []): void
     {
@@ -181,7 +183,7 @@ class CatalogProductForm extends FormComponent
                                     }
 
                                     CatalogProductService::updateAttributeSet(
-                                        productId:$this->data['product_id'],
+                                        productId: $this->data['product_id'],
                                         attributeSetId: $newId
                                     );
                                 }),
@@ -222,11 +224,11 @@ class CatalogProductForm extends FormComponent
                     // Bloco do produto que mostra o status de estoque
                     Fieldset::make('Estoque e Entrega')
                         ->schema([
-                            // Prazo de entrega padrao
-                            TextInput::make('prazo_postagem')
+                            // Prazo de entrega padrão
+                            TextInput::make('manufacturing_time')
                                 ->label('Prazo de Fabricação/Postagem')
                                 ->default('15')
-                                ->helperText('Prazo de Fabricação/Postagem do produto em dias uteis')
+                                ->helperText('Prazo de Fabricação/Postagem do produto em dias úteis')
                                 ->required(false),
 
                             Select::make('status_id')
@@ -285,30 +287,40 @@ class CatalogProductForm extends FormComponent
 
     protected function saveData(array $data): ?Model
     {
+        try {
+            // Usar transação para garantir atomicidade
+            return DB::transaction(function () use ($data) {
+                $catalogProduct = CatalogProductService::saveCatalogProduct($data);
 
-        // Atualiza os dados do produto
-        $catalogProduct = CatalogProductService::saveCatalogProduct($data);
+                if ($catalogProduct) {
+                    $isUpdating = !empty($data['product_id']);
+                    Session::flash('success', $isUpdating
+                        ? 'Produto Atualizado com sucesso'
+                        : 'Produto Criado com sucesso'
+                    );
+                    return $catalogProduct;
+                }
 
-        if ($catalogProduct) {
-            if (!empty($data['product_id'])) {
-                // Mensagem de sucesso ao salvar os dados
-                Session::flash('success', 'Produto Atualizado com sucesso');
+                Session::flash('error', 'Erro ao salvar o Produto');
+                return null;
+            });
 
-            } else {
-                // Mensagem de sucesso ao salvar os dados
-                Session::flash('success', 'Produto Criado com sucesso');
+        } catch (\Throwable $e) {
+            // Log do erro para debugging
+            Log::error('Erro ao salvar produto', [
+                'data' => $data,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
 
-            }
+            $isUpdating = !empty($data['product_id']);
+            Session::flash('error', $isUpdating
+                ? "Erro ao Atualizar o Produto: {$e->getMessage()}"
+                : "Erro ao Criar o Produto: {$e->getMessage()}"
+            );
 
-            return $catalogProduct;
+            return null;
         }
-
-        // Mensagem de sucesso ao salvar os dados
-        Session::flash('error', 'Erro ao Criar o Produto');
-
-        return null;
-
     }
-
 
 }

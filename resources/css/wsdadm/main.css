@@ -7,7 +7,8 @@ html, body, .wrapper {
 }
 
 .wrapper {
-    position: relative
+    position: relative;
+    overflow: hidden;
 }
 
 .wrapper .content-wrapper {

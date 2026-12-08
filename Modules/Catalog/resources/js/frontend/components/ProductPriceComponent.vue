@@ -1,11 +1,13 @@
-<!-- components/ProductPriceComponent.vue -->
+<!-- Modules/Catalog/resources/js/frontend/components/ProductPriceComponent.vue -->
 <script setup lang="ts">
 import type {ProductPrices} from '../composables/productPrice'
 import {useProductPrice} from '../composables/useProductPrice'
 
-defineProps<{ prices: ProductPrices }>()
+const props = defineProps<{ prices: ProductPrices }>()
 
-const { showPixPrice, showRegularPrice, showSalePrice, originalPrice, finalPrice, pixPrice, priceId } = useProductPrice(defineProps<{ prices: ProductPrices }>().prices)
+const { showPixPrice, showRegularPrice, showSalePrice, originalPrice, finalPrice, pixPrice, priceId } = useProductPrice(props.prices)
+
+console.log(originalPrice)
 </script>
 
 <template>

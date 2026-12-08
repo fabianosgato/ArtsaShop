@@ -11,9 +11,9 @@ export interface CurrencyFormat {
 
 export interface ProductPrices {
     price_id: number
-    price: number
-    final_price: number
-    price_discount?: number
-    has_pix_discount?: boolean
-    currency: CurrencyFormat   // <<< obrigatório
+    price: string
+    final_price: string
+    price_discount: string
+    has_pix_discount: boolean
+    currency: CurrencyFormat // ainda útil para metadata (ex.: aria-label, conversão futura)
 }

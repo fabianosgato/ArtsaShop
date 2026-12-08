@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $thumbnail
  * @property string|null $video_url
  * @property int $qty
+ * @property int $manufacturing_time
  * @property float $weight
  * @property float $volume_weight
  * @property float $height
@@ -61,6 +62,7 @@ class CatalogProduct extends Model implements SeoAware
 		'brand_id' => 'int',
 		'status_id' => 'int',
 		'qty' => 'int',
+		'manufacturing_time' => 'int',
 		'weight' => 'float',
 		'volume_weight' => 'float',
 		'height' => 'float',
@@ -83,6 +85,7 @@ class CatalogProduct extends Model implements SeoAware
 		'thumbnail',
 		'video_url',
 		'qty',
+		'manufacturing_time',
 		'weight',
 		'volume_weight',
 		'height',

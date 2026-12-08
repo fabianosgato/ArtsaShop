@@ -39,6 +39,9 @@ class IndexController extends Controller
 
         // Busca produtos para a home
         $newProducts = app(CatalogProductService::class)->getNewProducts(12);
+
+        dd($newProducts);
+
         $featuredProducts = app(CatalogProductService::class)->getCategoryProductBlock(489, 20);
 
         // Retorna via Inertia (Vue)

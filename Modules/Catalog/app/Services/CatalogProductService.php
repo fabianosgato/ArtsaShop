@@ -36,6 +36,7 @@ use Idea\Framework\Services\AbstractService;
 use Idea\Framework\Services\ServiceCache;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Modules\Brands\Services\CatalogProductBrandService;
 use Modules\Catalog\Jobs\ProcessCatalogProductQueue;
@@ -45,11 +46,132 @@ class CatalogProductService extends AbstractService
 {
 
     /**
-     * Metodo responsavel por retornar "Novos Produtos" no frontend
-     * @param int $limit
-     * @return \Illuminate\Database\Eloquent\Collection
+     * Retorna o Id do status
+     * @param int $productQuantity
+     * @return int
      */
-    public function getNewProducts(int $limit = 10): Collection
+    private static function getProductStatusId(int $productQuantity): int
+    {
+
+        if ($productQuantity > 0) {
+            $status = CatalogProductStatus::query()->where(
+                column: 'status_key',
+                operator: '=',
+                value: 'in-stock'
+            );
+        } else {
+            $status = CatalogProductStatus::query()->where(
+                column: 'status_key',
+                operator: '=',
+                value: 'out-of-stock'
+            );
+        }
+
+        if ($status->exists())
+            // Retorna o status do produto pela quantidade
+            return $status->first()->status_id;
+
+        // retorna o status de Aguardando Processamento por padrão
+        return CatalogProductStatus::query()->find(2)->status_id;
+
+    }
+
+    private function getProductCategory($product): array
+    {
+        if (empty($product->category_name) && empty($product->category_slug_key)) {
+            // Retorna a categoria do Grupo de Atributos
+            $category = CatalogCategoryProductService::getCategoryByAttributeSetId(
+                attributeSetId:$product->attribute_set_id
+            );
+
+            return [
+                'categorySlug' => $category->slug_key,
+                'categoryName' => $category->category,
+            ];
+
+        } else {
+            return [
+                'categorySlug' => $product->category_slug_key,
+                'categoryName' => $product->category_name,
+            ];
+
+        }
+    }
+
+    /**
+     * Normaliza os dados do produto
+     *
+     * @param \App\Models\CatalogProduct $product
+     * @return array
+     */
+    private function formatProductData(CatalogProduct $product): array
+    {
+
+        $store = null
+            ? null
+            : app('currentStore');
+
+        return [
+            'product_id' => $product->product_id,
+            'attribute_set_id' => $product->attribute_set_id,
+            'status_id' => $product->status_id,
+            'sku' => $product->sku,
+            'ean' => $product->ean,
+            'name' => $product->name,
+            'video_url' => $product->video_url,
+            'slug_key' => $product->slug_key,
+            'short_description' => $product->short_description,
+            'description' => $product->description,
+            'qty' => $product->qty,
+            'weight' => $product->weight,
+            'volume_weight' => $product->volume_weight,
+            'height' => $product->height,
+            'width' => $product->width,
+            'length' => $product->length,
+
+            'image' => $product->image,
+            'thumbnail' => $product->thumbnail,
+
+            'status' => $product->status,
+            'status_key' => $product->status_key,
+
+            'is_excluded' => $product->is_excluded,
+            'attribute_set_key' => $product->attribute_set_key,
+            'attribute_set_name' => $product->attribute_set_name,
+
+            'brand' => [
+                'brand_name' => $product->brand_name,
+                'brand_key' => $product->brand_key,
+            ],
+
+            'category' => $this->getProductCategory($product),
+
+            'price_id' => $product->price_id,
+            'price' => Number::currency($product->price, in: 'BRL', locale: 'pt_BR'),
+            'final_price' => Number::currency($product->final_price ?? $product->price, in: 'BRL', locale: 'pt_BR'),
+            'price_discount' => Number::currency($product->price_discount ?? 0, in: 'BRL', locale: 'pt_BR'),
+            'has_pix_discount' => true, // (bool) ($product->has_pix_discount ?? false),
+
+            'currency' => [
+                'code' => $store->currency_code ?? 'BRL',
+                'symbol' => $store->currency_symbol ?? 'R$',
+                'locale' => $store->locale ?? 'pt_BR',
+                'decimals' => $store->currency_decimals ?? 2,
+                'thousands_separator' => $store->currency_thousands_sep ?? '.',
+                'decimal_separator' => $store->currency_decimal_sep ?? ',',
+                'symbol_position' => $store->currency_symbol_position ?? 'before',
+                'space_between' => $store->currency_space_between ?? true,
+            ]
+        ];
+
+    }
+
+    /**
+     * Retorna "Novos Produtos"
+     * @param int $limit
+     * @return \Illuminate\Support\Collection
+     */
+    public function getNewProducts(int $limit = 10): \Illuminate\Support\Collection
     {
 
         return $this->serviceCache->remember(
@@ -59,16 +181,15 @@ class CatalogProductService extends AbstractService
                 'catalog_products'
             ],
             closure: function () use ($limit) {
-                return CatalogProductsRepository::getNewProducts(
-                    limit: $limit
-                );
+                return CatalogProductsRepository::getNewProducts(limit: $limit)
+                    ->map(fn ($product) => $this->formatProductData($product));
             }
         );
 
     }
 
     /**
-     * Metodo responsavel por retornar produtos de um grupo de atributos específico no frontend
+     * Retornar produtos do grupo de atributos específico
      * @param int $eavAttributeSetId
      * @param int $limit
      * @return \Illuminate\Database\Eloquent\Collection
@@ -92,34 +213,8 @@ class CatalogProductService extends AbstractService
 
     }
 
-    private static function getProductStatusId(int $productQuantity)
-    {
-
-        if ($productQuantity > 0) {
-            $status = CatalogProductStatus::query()->where(
-                column: 'status_key',
-                operator: '=',
-                value: 'in-stock'
-            );
-        } else {
-            $status = CatalogProductStatus::query()->where(
-                column: 'status_key',
-                operator: '=',
-                value: 'out-of-stock'
-            );
-        }
-
-        if ($status->exists())
-            // Retorna o status do produto pela quantidade
-            return $status->first()->status_id;
-
-        // Caso nao encotrado sempre retorna o status "Aguardando Processamento"
-        return CatalogProductStatus::query()->find(2)->status_id;
-
-    }
-
     /**
-     * Normaliza os dados do Produto para inserção/atualização
+     * Normaliza os dados do produto
      * @param $payload
      * @param $payloadSku
      * @param $eavAttributeSet
@@ -129,7 +224,6 @@ class CatalogProductService extends AbstractService
     private static function productAttributes($payload, $payloadSku, $eavAttributeSet, $catalogProductBrand): array
     {
 
-        // Seta os Atributos do produto para ser cadastrado no sistema
         return [
             'status_id' => self::getProductStatusId(
                 productQuantity: $payloadSku['stock']['qty']
@@ -142,6 +236,7 @@ class CatalogProductService extends AbstractService
             'short_description' => $payload['shortDescription'],
             'slug_key' => Str::slug($payload['name']),
             'qty' => $payloadSku['stock']['qty'],
+            'manufacturing_time' => $payload['manufacturing_time'],
             'weight' => $payloadSku['dimensions']['weight'],
             'volume_weight' => $payloadSku['dimensions']['weight'],
             'height' => $payloadSku['dimensions']['height'],
@@ -157,6 +252,7 @@ class CatalogProductService extends AbstractService
      * metodo responsavel por salvar os atributos dos produtos (batch)
      * @param array $payload
      * @return void
+     * @throws \Throwable
      */
     private static function updateAttributes(array $payload): void
     {
@@ -181,7 +277,7 @@ class CatalogProductService extends AbstractService
     }
 
     /**
-     * Valida os dados do produto para ser salvo no Banco de Dados
+     * Valida os dados do produto
      * @param array $data
      * @return \App\Models\CatalogProduct|null
      * @throws \Throwable
@@ -203,6 +299,7 @@ class CatalogProductService extends AbstractService
                 'description' => $data['description'],
                 'shortDescription' => $data['short_description'],
                 'videoUrl' => $data['video_url'],
+                'manufacturing_time' => $data['manufacturing_time'],
                 'attributeSet' => [
                     'attributeSetKey' => $eavAttribute['attribute_set_key'],
                     'attributeSetName' => $eavAttribute['attribute_set_name']
@@ -230,7 +327,7 @@ class CatalogProductService extends AbstractService
                 ],
                 'stock' => [
                     'qty' => $data['qty'],
-                    'tempoDePreparacao' => 20, // Tempo de preparação precisa ser criado no Form
+                    'manufacturingTime' => $data['manufacturing_time']
                 ],
                 'dimensions' => [
                     'height' => $data['height'],
@@ -240,7 +337,7 @@ class CatalogProductService extends AbstractService
                 ]
             ];
 
-            // Retorna os atributos do produto que estao no banco de dados
+            // Retorna os atributos do produto
             $attributes = EavAttributesRepository::getAttributesBySetId($eavAttribute['attribute_set_id'])->get();
 
             if ($attributes) {
@@ -274,7 +371,7 @@ class CatalogProductService extends AbstractService
     }
 
     /**
-     * Metodo responsavel por inserir/atualizar os dados de um produto
+     * Inserir/atualiza um produto
      * @param string $productSku
      * @param array $payload
      * @return \App\Models\CatalogProduct|null
@@ -299,15 +396,15 @@ class CatalogProductService extends AbstractService
             $brand = CatalogProductBrandService::saveBrands([
                 'brandName' => $brandName,
                 'brandKey' => Str::slug($brandName),
-                'brandUrl' => '',
             ]);
+
             if (!$brand) return null;
 
             $product = CatalogProductsRepository::getBaseProduct($productSku);
 
             foreach ($payload['skus'] as $skuData) {
 
-                // Valida se as imagens estao sendo cadastradas
+                // Valida se existe imagens
                 if (count($skuData['images']) > 0)
                     $processImage = true;
 
@@ -387,7 +484,7 @@ class CatalogProductService extends AbstractService
                     ]
                 );
 
-                // Cria uma Tag para o produto baseado na última categoria
+                // Cria uma tag do produto baseado na última categoria
                 $payload['tags'][] = $eavAttributesCategory->category;
 
             }
@@ -454,14 +551,14 @@ class CatalogProductService extends AbstractService
     public static function saveSeo(CatalogProduct $catalogProduct, $payload): void
     {
 
-        // Salva as informacoes do SEO do produto
+        // Salva as informações do SEO do produto
         $seoPage = SeoPageRepository::saveOrUpdateByObject(
             object: 'product',
             objectId: $catalogProduct->product_id,
             seoPageData: [
                 'object' => 'product',
                 'object_id' => $catalogProduct->product_id,
-                'path' => trim("{$catalogProduct->slug_key}-{$catalogProduct->product_id}"),
+                'path' => trim("$catalogProduct->slug_key-$catalogProduct->product_id"),
                 'title' => $payload['seo']['title'] ?? $catalogProduct->name,
                 'title_source' => $payload['seo']['titleSource'] ?? 'manual',
                 'description' => $payload['seo']['description'] ?? '',
@@ -509,8 +606,15 @@ class CatalogProductService extends AbstractService
                 ->syncMetaTagsByProperty($seoPage->seo_page_id, $payload['seo']['metaTags']);
 
         }
+
     }
 
+    /**
+     * Atualiza um grupo de atributos do produto
+     * @param int $productId
+     * @param int $attributeSetId
+     * @return void
+     */
     public static function updateAttributeSet(int $productId, int $attributeSetId): void
     {
         CatalogProductsRepository::updateAttributeSetProduct(
@@ -520,11 +624,12 @@ class CatalogProductService extends AbstractService
     }
 
     /**
-     * Metodo responsavel por Exluir o Produto do Sistema.
-     * @param $productId
+     * Excluir um Produto do Sistema.
+     * @param int $productId
      * @return void
+     * @throws \Throwable
      */
-    public static function deleteProduct($productId): void
+    public static function deleteProduct(int $productId): void
     {
 
         // Exclui o produto definitivamente

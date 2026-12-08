@@ -20,7 +20,6 @@ namespace Modules\Catalog\View\Components;
 
 use Illuminate\View\Component;
 use Illuminate\View\View;
-use Modules\Catalog\Services\CatalogCategoryProductService;
 
 class ProductCategoryComponent extends Component
 {
@@ -33,24 +32,7 @@ class ProductCategoryComponent extends Component
     public function __construct($product)
     {
 
-        if (empty($product['category_name']) && empty($product['category_slug_key'])) {
-            // Retorna a categoria do Grupo de Atributos
-            $category = CatalogCategoryProductService::getCategoryByAttributeSetId(
-                attributeSetId:$product['attribute_set_id']
-            );
 
-            $this->category = [
-                'slug_key' => $category->slug_key,
-                'category' => $category->category,
-            ];
-
-        } else {
-            $this->category = [
-                'slug_key' => $product['category_slug_key'],
-                'category' => $product['category_name'],
-            ];
-
-        }
 
     }
 

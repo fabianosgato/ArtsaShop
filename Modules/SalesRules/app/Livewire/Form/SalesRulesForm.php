@@ -170,8 +170,8 @@ class SalesRulesForm extends FormComponent
                                 ->helperText('Valor máximo de usos desse cupom para ele ficar desativado'),
 
                             TextInput::make('min_subtotal')
-                                ->label('Valor minimo')
-                                ->helperText('Valor minimo no carrinho para a regra ser aplicada'),
+                                ->label('Valor mínimo')
+                                ->helperText('Valor mínimo no carrinho para a regra ser aplicada'),
 
                             TextInput::make('max_subtotal')
                                 ->label('Valor máximo')
@@ -198,7 +198,10 @@ class SalesRulesForm extends FormComponent
     protected function saveData(array $data): ?Model
     {
 
-        $salesDiscountRule = SalesDiscountRuleRepository::updateOrCreate($data);
+        $salesDiscountRule = SalesDiscountRuleRepository::updateOrCreate(
+            id:null,
+            values: $data
+        );
 
         if (!empty($data['rule_id'])) {
             Session::flash('success', 'Regra atualizada com sucesso!');

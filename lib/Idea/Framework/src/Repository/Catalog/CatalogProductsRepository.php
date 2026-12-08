@@ -31,12 +31,15 @@ use App\Models\CatalogProductStore;
 use App\Models\CatalogProductTagsEntity;
 use App\Models\SeoPage;
 use App\Models\SysUrlRewrite;
+use Exception;
 use Idea\Framework\Concerns\SearchScoring;
 use Idea\Framework\Repository\AbstractRepository;
 use Idea\Framework\Repository\Catalog\Concerns\CatalogProductTrait;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class CatalogProductsRepository extends AbstractRepository
 {
@@ -103,31 +106,36 @@ class CatalogProductsRepository extends AbstractRepository
      * Atualiza um produto na base de dados
      * @param int $id
      * @param array $attributes
-     * @return \App\Models\CatalogProduct|null
+     * @return CatalogProduct|null
      * @throws \Exception
      */
     public static function updateProduct(int $id, array $attributes = []): ?CatalogProduct
     {
-        try {
+        // Validação: SKU obrigatório para updateOrCreate
+        if (empty($attributes['sku'])) {
+            throw new \InvalidArgumentException('SKU é obrigatório para atualizar o produto');
+        }
 
-            return self::loadModel()::query()->updateOrCreate(
-                attributes: [
-                    'product_id' => $id,
-                    'sku' => $attributes['sku']
-                ],
+        try {
+            /** @var Model $model */
+            $model = self::loadModel()::query()->updateOrCreate(
+                attributes: ['product_id' => $id],
                 values: $attributes
             );
 
-        } catch (\Exception $e) {
+            // Garante que o retorno seja do tipo CatalogProduct
+            return $model instanceof CatalogProduct ? $model : null;
+
+        } catch (Exception $e) {
             // Log do erro para debugging
-            \Illuminate\Support\Facades\Log::error('Erro ao atualizar produto', [
+            Log::error('Erro ao atualizar produto', [
                 'product_id' => $id,
-                'sku' => $attributes['sku'] ?? null,
+                'sku' => $attributes['sku'],
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);
 
-            // Re-lança a exceção para o handler global do Laravel
+            // Lança a exceção para o handler global do Laravel
             throw $e;
         }
     }
@@ -151,6 +159,7 @@ class CatalogProductsRepository extends AbstractRepository
 
     /**
      * Metodo principal de retorno dos produtos
+     * @param array $colums
      * @return \Illuminate\Database\Eloquent\Builder
      */
     public static function getProducts(array $colums = []): Builder

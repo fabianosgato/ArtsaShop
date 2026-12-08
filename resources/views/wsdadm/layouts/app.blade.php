@@ -49,18 +49,7 @@
             </main>
         </div>
     </div>
-
-    <!-- /.content-wrapper -->
-    <footer class="main-footer">
-        <strong>Copyright &copy; 2014-{{ date('Y') }} <a href="https://adminlte.io">Examix</a>.</strong>
-        Todos os direitos reservados.
-        <div class="float-right d-none d-sm-inline-block">
-            <b>Version</b> 2.1.0
-        </div>
-    </footer>
-
     <div id="rightpad"></div>
-
 </div>
 
 @livewire('notifications')

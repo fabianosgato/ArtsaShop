@@ -36,12 +36,13 @@ class SalesOrderRepository extends AbstractRepository
 
     /**
      * Metodo usado para a criação de um pedido
-     * @param $attributes
+     * @param array $attributes
      * @return \App\Models\SalesOrder
      */
-    public static function createOrUpdateOrder($attributes): SalesOrder
+    public static function createOrUpdateOrder(array $attributes): SalesOrder
     {
-        return self::getData()->updateOrCreate(
+        /** @var SalesOrder $order */
+        $order = self::getData()->updateOrCreate(
             attributes: [
                 'increment_id' => $attributes['increment_id'],
                 'store_id' => $attributes['store_id'],
@@ -64,16 +65,20 @@ class SalesOrderRepository extends AbstractRepository
                 'base_shipping_amount' => $attributes['base_shipping_amount'],
             ]
         );
+
+        return $order;
     }
 
     /**
      * Metodo usado para a criação de um pedido
-     * @param $attributes
+     * @param array $attributes
      * @return \App\Models\SalesOrder
      */
-    public static function createOrder($attributes): SalesOrder
+    public static function createOrder(array $attributes): SalesOrder
     {
-        return self::loadModel()::query()->create($attributes);
+        /** @var SalesOrder $order */
+        $order = self::loadModel()::query()->create($attributes);
+        return $order;
     }
 
     /**
@@ -172,6 +177,7 @@ class SalesOrderRepository extends AbstractRepository
         $query->where("sales_orders.order_id", '=', $orderId);
 
         return $query;
+
     }
 
     /**
@@ -255,7 +261,7 @@ class SalesOrderRepository extends AbstractRepository
     }
 
     /**
-     * Retorna as informações de um pedido pelo icrementId
+     * Retorna as informações de um pedido pelo 'IncrementId'
      * @param string $incrementCode
      * @return \Illuminate\Database\Eloquent\Builder
      */
@@ -272,7 +278,7 @@ class SalesOrderRepository extends AbstractRepository
             value: $incrementCode
         );
 
-        // Retorna as informacoes do pedido
+        // Retorna as informações do pedido
         return $query;
 
     }

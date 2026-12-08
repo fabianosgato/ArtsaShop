@@ -4,24 +4,33 @@ import ProductPriceComponent from '../components/ProductPriceComponent.vue'
 import {Link} from "@inertiajs/vue3";
 
 defineProps<ProductListItemProps>()
+
 </script>
 
 <template>
     <div class="item">
         <div class="item-inner">
+
             <Link :href="product['slug_key']" :title="product['name']" class="product-image">
                 <img :src="product['image']" />
             </Link>
+
             <div class="free-shipp">
                 <div class="discount-badge">-10% de desconto no PIX</div>
                 Frete Grátis
             </div>
+
+            <div class="product-category">
+                <a :href="product['category']['slug_key']">{{ category['category']['category'] }}</a>
+            </div>
+
+
             <h2 class="product-name">
                 <Link :href="product['slug_key']" title="product['name']">{{ product['name'] }}</Link>
             </h2>
 
             <div class="brand-name">
-                <Link :href="product['brand_key']">{{ product['brand_name'] }}</Link>
+                <Link :href="product['brand']['brand_key']">{{ product['brand']['brand_name'] }}</Link>
             </div>
 
             <div v-if="product['status_key'] == 'in-stock'">

@@ -18,7 +18,7 @@
  */
 namespace Idea\Framework;
 
-class Debug {
+class IdeaDebug {
 
     /**
      * @var string

@@ -3,7 +3,7 @@
 namespace Modules\Sales\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Idea\Framework\Debug;
+use Idea\Framework\IdeaDebug;
 use Idea\Framework\Repository\Sales\SalesOrderQuoteAddressRepository;
 use Idea\Framework\Repository\Sales\SalesOrderRepository;
 use Illuminate\Http\Request;
@@ -55,7 +55,7 @@ class ApiSalesQuoteController extends Controller
             $customer = CheckoutCustomerService::resolveOrCreate($payload);
 
 
-            Debug::Dump($customer->customer_id);
+            IdeaDebug::Dump($customer->customer_id);
 
             dd($customer);
 
