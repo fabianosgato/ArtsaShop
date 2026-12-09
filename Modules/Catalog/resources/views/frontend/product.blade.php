@@ -8,13 +8,14 @@
         <div class="product-essential">
             <form action="{{ route('checkout.addTo') }}" method="post">
                 @csrf
-                <input type="hidden" name="product_id" value="{{ $product['product_id'] }}">
+
                 @if(session('error'))
                     <div class="mb-4 p-3 bg-red-100 border border-red-300 text-red-700">
                         {{ session('error') }}
                     </div>
                 @endif
 
+                <input type="hidden" name="product_id" value="{{ $product['product_id'] }}">
                 <div class="flex flex-col lg:flex-row gap-8">
 
                     <div class="product-img-box lg:w-9/12 w-full">

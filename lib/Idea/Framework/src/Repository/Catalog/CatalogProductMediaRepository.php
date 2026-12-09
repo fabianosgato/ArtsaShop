@@ -136,11 +136,11 @@ class CatalogProductMediaRepository extends AbstractRepository
 
             // Gera URLs para cada tamanho usando as chaves do config
             $imageData = [
-                'product_main' => $baseUrl . '_product_main.webp',
-                'product_page' => $baseUrl . '_product_page.webp',
-                'product_sharing' => $baseUrl . '_product_sharing.webp',
-                'product_listing' => $baseUrl . '_product_listing.webp',
-                'product_thumbnail' => $baseUrl . '_product_thumbnail.webp',
+                'product_main' => $baseUrl,
+                'product_page' => $baseUrl,
+                'product_sharing' => $baseUrl,
+                'product_listing' => $baseUrl,
+                'product_thumbnail' => $baseUrl,
                 'alt' => Str::limit($altText, 125)
             ];
 

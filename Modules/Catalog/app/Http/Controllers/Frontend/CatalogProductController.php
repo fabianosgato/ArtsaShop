@@ -46,8 +46,9 @@ class CatalogProductController extends Controller
 
         // Retorna via Inertia (Vue) - passa o DTO tipado com imagens
         return Inertia::render('Catalog::ProductPage', [
+            'title' => $response->product->getName(),  // Adiciona title para o layout
             'product' => $response->product,
-            'seoHtml' => $response->getSeoHtml(), // HTML das meta tags se necessário no Vue
+            'seoHtml' => $response->getSeoHtml(),
         ]);
     }
 

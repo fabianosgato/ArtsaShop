@@ -58,20 +58,17 @@ class ProductDetailFacade extends CatalogProductService
         $productDto = ProductDetailDto::fromArray($productData);
 
         // 4. Prepara SEO usando o DTO (com múltiplas imagens)
-        $this->productSeoService->prepareProductSeo(
+        $productSeo = $this->productSeoService->prepareProductSeo(
             product: $catalogProduct,
             images: $imagesData,
             price: $catalogProduct->final_price ?? null,
             inStock: ($catalogProduct->qty ?? 0) > 0
         );
 
-        dd($productDto);
-
-
         // 5. Retorna resposta completa
         return new ProductDetailResponse(
             product: $productDto,
-            seoManager: $this->productSeoService, // SeoManager já configurado
+            seoManager: $productSeo, // SeoManager já configurado
             eloquentModel: $catalogProduct // Para compatibilidade com HasSeoResponse se necessário
         );
 
