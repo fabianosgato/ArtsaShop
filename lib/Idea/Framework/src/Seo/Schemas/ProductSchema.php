@@ -10,7 +10,7 @@
  * É concedida permissão, gratuitamente, a qualquer pessoa que obtenha uma cópia
  * deste software e arquivos de documentação associados
  *
- *****************************************************
+ ******************************************************
  *
  * @copyright    Copyright (c) Fabiano Gato
  * @author       Fabiano Gato <fabianogattoti@gmail.com>
@@ -28,15 +28,15 @@ class ProductSchema extends AbstractSchema
 
     public function toArray(): array
     {
+        // Usa múltiplas imagens do produto (productImages) ou fallback para productImage
+        $productImages = $this->data->getProductImages();
 
         $schema = [
             '@context' => 'https://schema.org',
             '@type' => 'Product',
             'name' => $this->data->productName ?? $this->data->title,
             'description' => $this->data->description ?? $this->data->productDescription,
-            'image' => [
-                $this->data->productImage ?? asset('images/frontend/logo.webp')
-            ],
+            'image' => $productImages,  // AGORA USA MÚLTIPLAS IMAGENS
             'sku' => $this->data->productSku,
             'brand' => [
                 '@type' => 'Brand',
@@ -124,6 +124,5 @@ class ProductSchema extends AbstractSchema
         }
 
         return array_filter($schema, fn ($v) => !is_null($v));
-
     }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type {ProductListItemProps} from '../composables/product'
+import type {ProductListItemProps} from '../composables/productList'
 import ProductPriceComponent from '../components/ProductPriceComponent.vue'
 import {Link} from "@inertiajs/vue3";
 
@@ -21,9 +21,8 @@ defineProps<ProductListItemProps>()
             </div>
 
             <div class="product-category">
-                <a :href="product['category']['slug_key']">{{ category['category']['category'] }}</a>
+                <a :href="product['category']['categorySlug']">{{ product['category']['categoryName'] }}</a>
             </div>
-
 
             <h2 class="product-name">
                 <Link :href="product['slug_key']" title="product['name']">{{ product['name'] }}</Link>

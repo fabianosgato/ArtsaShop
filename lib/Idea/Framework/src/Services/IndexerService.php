@@ -24,7 +24,7 @@ use Idea\Framework\Contracts\ServiceInterface;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
 use Idea\Framework\Repository\Seo\SeoPageRepository;
 use Idea\Framework\Repository\System\SysUrlRewriteRepository;
-use Modules\Catalog\Services\CatalogProductMediaService;
+use Modules\Catalog\Services\Media\CatalogProductMediaService;
 
 class IndexerService implements ServiceInterface
 {

@@ -19,42 +19,36 @@
 namespace Modules\Catalog\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
-use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
-use Idea\Framework\Seo\Traits\HasSeoResponse;
-use Idea\Framework\Services\ServiceCache;
+use Inertia\Inertia;
+use Modules\Catalog\Services\Frontend\ProductDetailFacade;
 
 class CatalogProductController extends Controller
 {
 
-    use HasSeoResponse;
+    public function __construct(
+        protected ProductDetailFacade $productDetailFacade
+    )
+    {
+    }
 
     public function index(int $productId)
     {
 
-        $catalogProduct =  app(ServiceCache::class)->remember(
-            cacheKey: "product_page_{$productId}",
-            tags:['catalog_products'],
-            closure: function () use ($productId) {
-                return CatalogProductsRepository::getProductById($productId);
-            }
-        );
+        // Obtém resposta completa: Produto (DTO) + SEO (SeoManager) - tudo cacheado
+        $response = $this->productDetailFacade->getProductDetail($productId);
 
-        if (empty($catalogProduct)) {
+        if (!$response) {
             abort(404);
         }
 
-        // MetaTags da página
-        $this->getSeoMetaTags(
-            entity: $catalogProduct
-        );
+        // Compartilha SEO data na view (para blade/layout se necessário)
+        $response->shareSeoToView();
 
-        // Compartilha as informacoes do produto
-        view()->share('product', $catalogProduct);
-
-        return view('catalog::frontend.product', [
-            'product' => $catalogProduct
+        // Retorna via Inertia (Vue) - passa o DTO tipado com imagens
+        return Inertia::render('Catalog::ProductPage', [
+            'product' => $response->product,
+            'seoHtml' => $response->getSeoHtml(), // HTML das meta tags se necessário no Vue
         ]);
-
     }
 
 }

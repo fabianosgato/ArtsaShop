@@ -22,7 +22,7 @@ use App\Http\Controllers\Controller;
 use Idea\Framework\Repository\System\SysStoreRepository;
 use Idea\Framework\Seo\Traits\HasSeoResponse;
 use Inertia\Inertia;
-use Modules\Catalog\Services\CatalogProductService;
+use Modules\Catalog\Services\Frontend\ProductListingService;
 
 class IndexController extends Controller
 {
@@ -38,11 +38,9 @@ class IndexController extends Controller
         );
 
         // Busca produtos para a home
-        $newProducts = app(CatalogProductService::class)->getNewProducts(12);
+        $newProducts = app(ProductListingService::class)->getNewProducts(12);
 
-        dd($newProducts);
-
-        $featuredProducts = app(CatalogProductService::class)->getCategoryProductBlock(489, 20);
+        $featuredProducts = app(ProductListingService::class)->getCategoryProductBlock(489, 20);
 
         // Retorna via Inertia (Vue)
         return Inertia::render('Home', [

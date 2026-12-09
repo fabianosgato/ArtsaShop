@@ -10,11 +10,10 @@
  * É concedida permissão, gratuitamente, a qualquer pessoa que obtenha uma cópia
  * deste software e arquivos de documentação associados
  *
- *****************************************************
+ ******************************************************
  *
  * @copyright    Copyright (c) Fabiano Gato
  * @author       Fabiano Gato <fabianogattoti@gmail.com>
- *
  */
 namespace Idea\Framework\Seo\Data;
 
@@ -56,12 +55,17 @@ class SeoPageData
         public ?string $ogVideo = null,
         public ?string $ogAudio = null,
 
+        // Múltiplas imagens (gallery) - NOVO
+        public array $ogImages = [],
+
         public ?string $generator = null,
 
         // Product
         public ?string $productName = null,
         public ?string $productDescription = null,
         public ?string $productImage = null,
+        // Múltiplas imagens do produto - NOVO
+        public array $productImages = [],
         public ?string $productSku = null,
         public ?string $brand = null,
 
@@ -83,6 +87,15 @@ class SeoPageData
     )
     {
         $this->updatedAt ??= now();
+
+        // Fallback: se não tem ogImages mas tem ogImage, usa ogImage
+        if (empty($this->ogImages) && $this->ogImage) {
+            $this->ogImages = [$this->ogImage];
+        }
+        // Fallback: se não tem productImages mas tem productImage, usa productImage
+        if (empty($this->productImages) && $this->productImage) {
+            $this->productImages = [$this->productImage];
+        }
     }
 
     /**
@@ -90,7 +103,6 @@ class SeoPageData
      */
     public function resolvedUrl(): ?string
     {
-
         // Verifica se existe paginação.
         $currentPage = request()->get('page');
 
@@ -99,7 +111,6 @@ class SeoPageData
         } else {
             return $this->canonicalUrl ?? $this->url;
         }
-
     }
 
     /**
@@ -122,7 +133,21 @@ class SeoPageData
         $directives[] = $this->noFollow ? 'nofollow' : 'follow';
 
         return implode(',', $directives);
-
     }
 
+    /**
+     * Retorna todas as imagens para Open Graph (múltiplas)
+     */
+    public function getOgImages(): array
+    {
+        return $this->ogImages ?: [$this->ogImage ?? asset('images/frontend/logo.webp')];
+    }
+
+    /**
+     * Retorna todas as imagens do produto
+     */
+    public function getProductImages(): array
+    {
+        return $this->productImages ?: [$this->productImage ?? asset('images/frontend/logo.webp')];
+    }
 }

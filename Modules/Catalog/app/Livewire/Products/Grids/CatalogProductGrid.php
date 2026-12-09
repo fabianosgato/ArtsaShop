@@ -38,6 +38,7 @@ use Idea\Framework\Repository\Eav\EavAttributeSetRepository;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
+use Modules\Catalog\Services\Backend\ProductCrudService;
 
 final class CatalogProductGrid extends Grid
 {
@@ -253,8 +254,8 @@ final class CatalogProductGrid extends Grid
                         )
                         ->action(function (Collection $records, array $data): void {
                             foreach ($records as $record) {
-                                \Modules\Catalog\Services\CatalogProductService::deleteProduct(
-                                    productId: $record->product_id
+                                app(ProductCrudService::class)->deleteProduct(
+                                    productId:$record->product_id
                                 );
                             }
                         }),

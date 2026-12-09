@@ -20,6 +20,7 @@
                     <div class="product-img-box lg:w-9/12 w-full">
                         <x-catalog::product-image-component :product="$product" />
                     </div>
+
                     <div class="product-shop lg:w-3/12 w-full">
                         <div class="short-description">
                             {!! $product['short_description'] !!}
@@ -35,43 +36,43 @@
                         </div>
 
                         <div class="actions mt-6">
-                        @if($product['status_key'] == 'in-stock')
-                        <div class="add-to-cart">
-                            <label for="qty">Qtd:</label>
-                            <div class="qty-container">
-                                <input type="text" name="qty" id="qty" value="1" title="Qtd" class="input-text qty">
-{{--                                <input type="button" class="qty-decrease" onclick="var qty_el = document.getElementById('qty'); var qty = qty_el.value; if( !isNaN( qty ) &amp;&amp; qty &gt; 1 ) qty_el.value--;return false;">--}}
-{{--                                <input type="button" class="qty-increase" onclick="var qty_el = document.getElementById('qty'); var qty = qty_el.value; if( !isNaN( qty )) qty_el.value++;return false;">--}}
-                            </div>
-                            <button type="submit" id="product-addtocart-button" class="button btn-cart" data-original-title="Adicionar ao carrinho" rel="tooltip"><span><span>Adicionar ao carrinho</span></span></button>
-                            <ul class="add-to-links mt-3">
-                                <li class="add-to-favorites">
-                                    <x-catalog::product-wishlist-component productId="{{$product['product_id']}}" />
-                                </li>
-                            </ul>
-                        </div>
-                        @else
-                        <div class="p-4 bg-yellow-100 border border-yellow-300 text-yellow-800 rounded-lg" role="alert">
-
-                            <div class="flex items-start gap-3">
-
-                                <svg class="flex-shrink-0 mt-1" width="24" height="24" role="img" aria-label="Warning:">
-                                    <use xlink:href="#exclamation-triangle-fill"/>
-                                </svg>
-
-                                <div class="flex-1">
-                                    <p class="font-semibold text-base">
-                                        Produto indisponível no momento
-                                    </p>
-
-                                    <p class="text-sm mt-1">
-                                        Este item está temporariamente fora de estoque, mas podemos verificar disponibilidade, prazos ou até uma alternativa para você.
-                                    </p>
+                            @if($product['status_key'] == 'in-stock')
+                            <div class="add-to-cart">
+                                <label for="qty">Qtd:</label>
+                                <div class="qty-container">
+                                    <input type="text" name="qty" id="qty" value="1" title="Qtd" class="input-text qty">
+    {{--                                <input type="button" class="qty-decrease" onclick="var qty_el = document.getElementById('qty'); var qty = qty_el.value; if( !isNaN( qty ) &amp;&amp; qty &gt; 1 ) qty_el.value--;return false;">--}}
+    {{--                                <input type="button" class="qty-increase" onclick="var qty_el = document.getElementById('qty'); var qty = qty_el.value; if( !isNaN( qty )) qty_el.value++;return false;">--}}
                                 </div>
+                                <button type="submit" id="product-addtocart-button" class="button btn-cart" data-original-title="Adicionar ao carrinho" rel="tooltip"><span><span>Adicionar ao carrinho</span></span></button>
+                                <ul class="add-to-links mt-3">
+                                    <li class="add-to-favorites">
+                                        <x-catalog::product-wishlist-component productId="{{$product['product_id']}}" />
+                                    </li>
+                                </ul>
                             </div>
+                            @else
+                            <div class="p-4 bg-yellow-100 border border-yellow-300 text-yellow-800 rounded-lg" role="alert">
 
-                        </div>
-                        @endif
+                                <div class="flex items-start gap-3">
+
+                                    <svg class="flex-shrink-0 mt-1" width="24" height="24" role="img" aria-label="Warning:">
+                                        <use xlink:href="#exclamation-triangle-fill"/>
+                                    </svg>
+
+                                    <div class="flex-1">
+                                        <p class="font-semibold text-base">
+                                            Produto indisponível no momento
+                                        </p>
+
+                                        <p class="text-sm mt-1">
+                                            Este item está temporariamente fora de estoque, mas podemos verificar disponibilidade, prazos ou até uma alternativa para você.
+                                        </p>
+                                    </div>
+                                </div>
+
+                            </div>
+                            @endif
                         </div>
 
                         <div class="advisored mt-6">
@@ -110,7 +111,6 @@
             <h2>Avaliações do produto</h2>
             <div class="customer-reviews" id="reviews-list"></div>
         </div>
-
 
         <div class="product-tabs-content" x-data="{ tab: 'description' }">
 

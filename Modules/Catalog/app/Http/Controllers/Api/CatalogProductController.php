@@ -23,8 +23,8 @@ use Idea\Framework\Concerns\ResultApiResponse;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
 use Illuminate\Http\Request;
 use Modules\Catalog\Concerns\ProductsApiResponse;
-use Modules\Catalog\Services\CatalogProductMediaService;
 use Modules\Catalog\Services\CatalogProductService;
+use Modules\Catalog\Services\Media\CatalogProductMediaService;
 
 class CatalogProductController extends Controller
 {

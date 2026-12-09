@@ -1,5 +1,4 @@
 <?php
-
 /**
  * Fabiano Gato
  *
@@ -28,6 +27,7 @@ use Modules\Catalog\DTO\CategoryDto;
 
 class CatalogCategoryProductService
 {
+
     /**
      * Retorna a árvore de Categorias para o menu como DTOs tipados.
      *

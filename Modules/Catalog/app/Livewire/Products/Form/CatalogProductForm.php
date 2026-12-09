@@ -38,6 +38,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
+use Modules\Catalog\Services\Backend\ProductCrudService;
 use Modules\Catalog\Services\CatalogProductService;
 
 
@@ -186,6 +187,7 @@ class CatalogProductForm extends FormComponent
                                         productId: $this->data['product_id'],
                                         attributeSetId: $newId
                                     );
+
                                 }),
 
                             Select::make('brand_id')
@@ -290,7 +292,8 @@ class CatalogProductForm extends FormComponent
         try {
             // Usar transação para garantir atomicidade
             return DB::transaction(function () use ($data) {
-                $catalogProduct = CatalogProductService::saveCatalogProduct($data);
+
+                $catalogProduct = app(ProductCrudService::class)->saveCatalogProduct($data);
 
                 if ($catalogProduct) {
                     $isUpdating = !empty($data['product_id']);

@@ -16,28 +16,28 @@
  * @author       Fabiano Gato <fabianogattoti@gmail.com>
  *
  */
-namespace Modules\Catalog\Services;
+namespace Modules\Catalog\Services\Queue;
 
 use Idea\Framework\Repository\Catalog\CatalogProductCategoryRepository;
 use Idea\Framework\Repository\Catalog\CatalogProductQueueRepository;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
+use Modules\Catalog\Services\CatalogCategoryProductService;
 
 class CatalogProductQueueService
 {
 
     /**
-     *
-     * php artisan module:make-job ProcessCatalogProductQueue Catalog
-     *
      * Adiciona o produto a queue
+     *  php artisan module:make-job ProcessCatalogProductQueue Catalog
+     *
      * @param int $productId
      * @param string $productSku
      * @param string $productJson
      * @return void
      */
-    public static function addToQueue(int $productId, string $productSku, string $productJson): void
+    public function addToQueue(int $productId, string $productSku, string $productJson): void
     {
-        // Adiciona o produto a fila de edicao
+        // Adiciona o produto a fila de edição
         CatalogProductQueueRepository::saveOrUpdate(
             productId: $productId,
             productSku: $productSku,
@@ -50,10 +50,10 @@ class CatalogProductQueueService
      * @return void
      * @throws \Exception
      */
-    public static function processQueue()
+    public function processQueue(): void
     {
 
-        // Retorna os produtos que estao na Queue
+        // Retorna os produtos na Queue
         $productQueues = CatalogProductQueueRepository::getCatalogQueue();
 
         // Lista os produtos da Queue

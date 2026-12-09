@@ -28,11 +28,12 @@ trait ProductApiAttributes
      * @param int $productId
      * @return array
      */
-    protected function getProductAttributes(int $productId)
+    protected function getProductAttributes(int $productId): array
     {
 
         $eavAttributes = CatalogProductAttributeRepository::getAttributes($productId)
-            ->get()->toArray();
+            ->get()
+            ->toArray();
 
         $attributes = [];
 

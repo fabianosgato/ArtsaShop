@@ -16,7 +16,7 @@
  * @author       Fabiano Gato <fabianogattoti@gmail.com>
  *
  */
-namespace Modules\Catalog\Services;
+namespace Modules\Catalog\Services\Backend;
 
 use Idea\Framework\Repository\Catalog\CatalogProductAttributeRepository;
 
@@ -24,13 +24,14 @@ class CatalogProductAttributeService
 {
 
     /**
-     * Metodo responsavel por atualizar os atributos de um produto (batch)
+     * Metodo responsavel por atualizar os atributos do produto (batch)
      * @param int $productId
      * @param int $attributeSetId
-     * @param array $payloadAttributes  Formato: [['attributeCode' => 'cor', 'attributeValue' => 'vermelho'], ...]
+     * @param array $payloadAttributes Formato: [['attributeCode' => 'cor', 'attributeValue' => 'vermelho'], ...]
      * @return void
+     * @throws \Throwable
      */
-    public static function saveProductAttributeValues(int $productId, int $attributeSetId, array $payloadAttributes): void
+    public function saveProductAttributeValues(int $productId, int $attributeSetId, array $payloadAttributes): void
     {
         if (empty($payloadAttributes)) {
             return;

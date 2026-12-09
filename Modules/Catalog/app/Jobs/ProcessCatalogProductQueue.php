@@ -1,5 +1,21 @@
 <?php
-
+/**
+ * Fabiano Gato
+ *
+ * NOTICE OF LICENSE
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ *
+ * É concedida permissão, gratuitamente, a qualquer pessoa que obtenha uma cópia
+ * deste software e arquivos de documentação associados
+ *
+ *****************************************************
+ *
+ * @copyright    Copyright (c) Fabiano Gato
+ * @author       Fabiano Gato <fabianogattoti@gmail.com>
+ *
+ */
 namespace Modules\Catalog\Jobs;
 
 use Illuminate\Bus\Queueable;
@@ -7,7 +23,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Modules\Catalog\Services\CatalogProductQueueService;
+use Modules\Catalog\Services\Queue\CatalogProductQueueService;
 
 class ProcessCatalogProductQueue implements ShouldQueue
 {
@@ -26,9 +42,10 @@ class ProcessCatalogProductQueue implements ShouldQueue
     /**
      * Create a new job instance.
      */
-    public function __construct()
+    public function __construct(
+        protected CatalogProductQueueService $catalogProductQueueService
+    )
     {
-        //
     }
 
     /**
@@ -37,7 +54,7 @@ class ProcessCatalogProductQueue implements ShouldQueue
      */
     public function handle(): void
     {
-        CatalogProductQueueService::processQueue();
+        $this->catalogProductQueueService->processQueue();
     }
 
 }

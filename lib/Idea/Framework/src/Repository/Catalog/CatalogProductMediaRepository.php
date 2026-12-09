@@ -23,7 +23,6 @@ namespace Idea\Framework\Repository\Catalog;
 use App\Models\CatalogProduct;
 use App\Models\CatalogProductMedia;
 use Idea\Framework\Repository\AbstractRepository;
-use Idea\Framework\Services\ServiceCache;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
@@ -109,59 +108,51 @@ class CatalogProductMediaRepository extends AbstractRepository
      *      product_thumbnail: Thumbnail do produto
      *
      * @param \App\Models\CatalogProduct $product
-     * @return mixed
+     * @return array
      */
-    public static function getProductImagesData(CatalogProduct $product)
+    public static function getProductImagesData(CatalogProduct $product) : array
     {
 
-        return app(ServiceCache::class)->remember(
-            cacheKey: "product_images_component_{$product->product_id}",
-            tags: ['catalog_products'],
-            closure: function () use ($product) {
+        $contexts = [
+            0 => "",
+            1 => " - Detalhe da Marca {$product->brand_name}",
+            2 => " - Categoria {$product->attribute_set_name}",
+            3 => " - Especificações Técnicas e Modelo {$product->sku}",
+            4 => " - Vista Lateral e Acabamento",
+            5 => " - Aplicação e uso"
+        ];
 
-                $contexts = [
-                    0 => "",
-                    1 => " - Detalhe da Marca {$product->brand_name}",
-                    2 => " - Categoria {$product->attribute_set_name}",
-                    3 => " - Especificações Técnicas e Modelo {$product->sku}",
-                    4 => " - Vista Lateral e Acabamento",
-                    5 => " - Aplicação e uso"
-                ];
+        $images = [];
+        $productImages = CatalogProductMediaRepository::getProductImagesArray($product->product_id);
 
-                $images = [];
-                $productImages = CatalogProductMediaRepository::getProductImagesArray($product->product_id);
+        foreach ($productImages as $index => $productImage) {
 
-                foreach ($productImages as $index => $productImage) {
+            $suffix = $contexts[$index] ?? " - Foto {$index} {$product->brand_name}";
+            $shortName = Str::words($product->name, 5, '');
+            $altText = "{$shortName}{$suffix}";
 
-                    $suffix = $contexts[$index] ?? " - Foto {$index} {$product->brand_name}";
-                    $shortName = Str::words($product->name, 5, '');
-                    $altText = "{$shortName}{$suffix}";
+            // Extrai URL base removendo sufixo de tamanho (_product_main.webp, etc.)
+            $baseUrl = preg_replace('/_product_(main|page|sharing|listing|thumbnail)\.webp$/', '', $productImage['media_url']);
 
-                    // Extrai URL base removendo sufixo de tamanho (_product_main.webp, etc.)
-                    $baseUrl = preg_replace('/_product_(main|page|sharing|listing|thumbnail)\.webp$/', '', $productImage['media_url']);
+            // Gera URLs para cada tamanho usando as chaves do config
+            $imageData = [
+                'product_main' => $baseUrl . '_product_main.webp',
+                'product_page' => $baseUrl . '_product_page.webp',
+                'product_sharing' => $baseUrl . '_product_sharing.webp',
+                'product_listing' => $baseUrl . '_product_listing.webp',
+                'product_thumbnail' => $baseUrl . '_product_thumbnail.webp',
+                'alt' => Str::limit($altText, 125)
+            ];
 
-                    // Gera URLs para cada tamanho usando as chaves do config
-                    $imageData = [
-                        'product_main'      => $baseUrl . '_product_main.webp',
-                        'product_page'      => $baseUrl . '_product_page.webp',
-                        'product_sharing'   => $baseUrl . '_product_sharing.webp',
-                        'product_listing'   => $baseUrl . '_product_listing.webp',
-                        'product_thumbnail' => $baseUrl . '_product_thumbnail.webp',
-                        'alt' => Str::limit($altText, 125)
-                    ];
-
-                    if ($index === 0) {
-                        $images['default'] = $imageData;
-                    } else {
-                        $images["image_{$index}"] = $imageData;
-                    }
-
-                }
-
-                return $images;
-
+            if ($index === 0) {
+                $images['default'] = $imageData;
+            } else {
+                $images["image_{$index}"] = $imageData;
             }
-        );
+
+        }
+
+        return $images;
 
     }
 
@@ -197,7 +188,7 @@ class CatalogProductMediaRepository extends AbstractRepository
             attributes: [
                 'media_id' => $mediaId
             ],
-            values:[
+            values: [
                 'sort_order' => $sortOrder
             ]
         );

@@ -5,7 +5,7 @@ namespace Modules\Catalog\Tasks;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Modules\Catalog\Services\CatalogProductMediaService;
+use Modules\Catalog\Services\Media\CatalogProductMediaService;
 use Spatie\Async\Task;
 
 class ReindexProductImagesTask extends Task

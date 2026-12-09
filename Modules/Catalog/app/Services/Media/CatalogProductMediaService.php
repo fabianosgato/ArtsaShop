@@ -16,7 +16,7 @@
  * @author       Fabiano Gato <fabianogattoti@gmail.com>
  *
  */
-namespace Modules\Catalog\Services;
+namespace Modules\Catalog\Services\Media;
 
 use App\Models\CatalogProduct;
 use Idea\Framework\Media\Download\MediaDownloader;
@@ -82,7 +82,7 @@ class CatalogProductMediaService
      * @param \App\Models\CatalogProduct $catalogProduct
      * @return void
      */
-    public static function proccessAllImages(CatalogProduct $catalogProduct): void
+    public function proccessAllImages(CatalogProduct $catalogProduct): void
     {
 
         // Retorna as imagens do produto
@@ -161,7 +161,7 @@ class CatalogProductMediaService
      * @return void
      * @throws \Exception
      */
-    public static function processImages(array $dataPost, CatalogProduct $catalogProduct): void
+    public function processImages(array $dataPost, CatalogProduct $catalogProduct): void
     {
 
         // Exclui as imagens do produto

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import type {Product} from './composables/product'
+import type {ProductList} from './composables/productList'
 import ProductListItemComponent from './components/productListItemComponent.vue'
 
 defineProps<{
     title: string
-    featuredProducts: Product[]
+    featuredProducts: ProductList[]
 
 }>()
 </script>

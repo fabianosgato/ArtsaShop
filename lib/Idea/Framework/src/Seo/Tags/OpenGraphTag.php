@@ -10,7 +10,7 @@
  * É concedida permissão, gratuitamente, a qualquer pessoa que obtenha uma cópia
  * deste software e arquivos de documentação associados
  *
- *****************************************************
+ ******************************************************
  *
  * @copyright    Copyright (c) Fabiano Gato
  * @author       Fabiano Gato <fabianogattoti@gmail.com>
@@ -27,7 +27,7 @@ class OpenGraphTag extends AbstractSeoTag
 
     protected function handle(SeoPageData $data): void
     {
-        $image = $data->ogImage ?: asset('images/frontend/logo.webp');
+        $ogImages = $data->getOgImages(); // Array de imagens
 
         $this->tags = [
             'og:locale' => $data->ogLocale ?? 'pt_BR',
@@ -36,7 +36,8 @@ class OpenGraphTag extends AbstractSeoTag
             'og:description' => $data->ogDescription ?: $data->description,
             'og:url' => $data->ogUrl ?: $data->canonicalUrl,
             'og:site_name' => $data->ogSiteName,
-            'og:image' => $image,
+            // Múltiplas og:image - Open Graph suporta múltiplas tags com mesma property
+            'og:image' => $ogImages,
             'og:image:alt' => $data->ogImageAlt ?: $data->title,
             'og:image:width' => $data->ogImageWidth,
             'og:image:height' => $data->ogImageHeight,
@@ -52,16 +53,34 @@ class OpenGraphTag extends AbstractSeoTag
 
     public function render(): string
     {
-        return collect($this->tags)
-            ->filter(fn($value) => !empty($value))
-            ->map(function ($value, $property) {
-                return sprintf(
+        $html = [];
+
+        foreach ($this->tags as $property => $value) {
+            if (empty($value)) {
+                continue;
+            }
+
+            // Se for array (múltiplas og:image), renderiza cada uma
+            if (is_array($value)) {
+                foreach ($value as $item) {
+                    if (!empty($item)) {
+                        $html[] = sprintf(
+                            '<meta property="%s" content="%s">',
+                            $property,
+                            $this->escape((string)$item)
+                        );
+                    }
+                }
+            } else {
+                $html[] = sprintf(
                     '<meta property="%s" content="%s">',
                     $property,
                     $this->escape((string)$value)
                 );
-            })
-            ->implode(PHP_EOL);
+            }
+        }
+
+        return implode(PHP_EOL, $html);
     }
 
 }
