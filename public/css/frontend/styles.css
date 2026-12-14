@@ -692,12 +692,14 @@ label span.obs {
 .product-view .product-shop .special-price .price .discount{color:#a04f00}
 .product-view .product-shop .price-box .price-from .price,.product-view .product-shop .price-box .price-to .price{font-size:130%}
 .product-view .product-shop .product-brand{margin:12px 0;display:table;width:100%}
+
 .product-view .product-shop .product-brand strong{font-size:1.5em;font-weight:700}
-.product-view .product-shop .product-brand a{text-decoration:none;font-size:1.5em;line-height:28px;font-weight:700;color:#bf7c33;padding:0;cursor:pointer}
+.product-view .product-shop .product-brand a{text-decoration:none;font-size:1.5em;line-height:28px;font-weight:700;color:var(--primary);padding:0;cursor:pointer}
+
 .product-view .product-shop .actions{display:grid}
-.product-view .product-shop .add-to-cart{margin:0 0 18px}
-.product-shop .add-to-cart .btn-cart{position:relative;padding:2px;border-color:silver;border-radius:0;margin:0;font-size:116.7%;color:#FFF;background-color:silver}
-.product-shop .add-to-cart .btn-cart:hover{background-color:var(--primary);border-color:var(--primary)}
+.product-view .product-shop .add-to-cart{margin:0 0 18px;display: table;width: 100%;}
+.product-shop .add-to-cart .btn-cart{position:relative;border-color:var(--primary);color:#FFF;background-color:var(--primary)}
+.product-shop .add-to-cart .btn-cart:hover{background-color:var(--primary-dark);border-color:var(--primary-dark)}
 .product-shop .add-to-cart label{float:left;margin:0 10px 0 0;line-height:48px;font-weight:700}
 .product-shop .add-to-cart .qty-container{height:48px;float:left;margin:0 10px 0 0}
 .product-shop .add-to-cart .qty-container input.qty{padding:0;height:46px;width:46px;line-height:48px;margin:0;text-align:center;background:#FFF}

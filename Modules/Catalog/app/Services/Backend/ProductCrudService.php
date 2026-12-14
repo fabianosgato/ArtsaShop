@@ -48,11 +48,12 @@ class ProductCrudService extends CatalogProductService
     use ProductApi;
 
     public function __construct(
-        protected CatalogProductQueueService $catalogProductQueueService,
-        protected CatalogProductMediaService $catalogProductMediaService,
+        protected CatalogProductQueueService     $catalogProductQueueService,
+        protected CatalogProductMediaService     $catalogProductMediaService,
         protected CatalogProductAttributeService $catalogProductAttributeService,
-        protected ServiceCache $serviceCache
-    ) {
+        protected ServiceCache                   $serviceCache
+    )
+    {
         parent::__construct($serviceCache);
     }
 

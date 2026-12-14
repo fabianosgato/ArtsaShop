@@ -50,12 +50,11 @@ const props = defineProps<{
                                     <div class="add-to-cart">
                                         <label for="qty">Qtd:</label>
                                         <div class="qty-container">
-                                            <input type="text" name="qty" id="qty" value="1" title="Qtd"
-                                                   class="input-text qty">
-
+                                            <input type="text" name="qty" id="qty" value="1" title="Qtd" class="input-text qty">
                                         </div>
-                                        <button type="submit" id="product-addtocart-button" class="button btn-cart"
-                                                data-original-title="Adicionar ao carrinho" rel="tooltip"><span><span>Adicionar ao carrinho</span></span>
+                                        <button type="submit" id="product-addtocart-button" class="btn btn-default btn-cart"
+                                                data-original-title="Adicionar ao carrinho" rel="tooltip">
+                                            Adicionar ao carrinho
                                         </button>
                                         <ul class="add-to-links mt-3">
                                             <li class="add-to-favorites">

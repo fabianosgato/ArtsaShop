@@ -46,7 +46,7 @@ final readonly class ProductDetailDto implements JsonSerializable
         protected string $height,
         protected string $width,
         protected string $length,
-        protected string $videoUrl,
+        protected ?string $videoUrl,
         protected string $image,
         protected string $thumbnail,
         protected string $updatedAt,
@@ -121,8 +121,6 @@ final readonly class ProductDetailDto implements JsonSerializable
     public function getImage(): string { return $this->image; }
     public function getThumbnail(): string { return $this->thumbnail; }
     public function getUpdatedAt(): string { return $this->updatedAt; }
-
-    // ===== IMAGENS =====
 
     public function getImages(): array { return $this->images; }
 

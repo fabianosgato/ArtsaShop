@@ -16,6 +16,7 @@
  * @author       Fabiano Gato <fabianogattoti@gmail.com>
  *
  */
+
 namespace Modules\Catalog\Jobs;
 
 use Illuminate\Bus\Queueable;

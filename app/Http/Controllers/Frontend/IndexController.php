@@ -37,15 +37,19 @@ class IndexController extends Controller
             entity: SysStoreRepository::getStoreByCode(app('currentStore')->code)
         );
 
-        // Busca produtos para a home
+        // Novos produtos na Home
         $newProducts = app(ProductListingService::class)->getNewProducts(12);
 
-        $featuredProducts = app(ProductListingService::class)->getCategoryProductBlock(489, 20);
+        // Produtos em Destaque
+        $featuredProducts = app(ProductListingService::class)->getCategoryProductsBlock(
+            eavAttributeSetId:489,
+            limit:20
+        );
 
         // Retorna via Inertia (Vue)
         return Inertia::render('Home', [
-            'featuredProducts' => $featuredProducts,
             'newProducts' => $newProducts,
+            'featuredProducts' => $featuredProducts,
         ]);
 
     }
