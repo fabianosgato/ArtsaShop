@@ -62,5 +62,7 @@
 @vite(['resources/js/wsdadm/app.js'])
 
 <wireui:scripts/>
+
+@stack('scripts')
 </body>
 </html>
