@@ -17,19 +17,7 @@
  *
  */
 
-use Illuminate\Support\Facades\Route;
-use Modules\Brands\Http\Controllers\Wsdadm\BrandsController;
-
-Route::prefix('wsdadm')->middleware('auth')->group(function () {
-
-    Route::prefix('brands')->middleware('auth')->group(function () {
-
-        Route::get('/', [BrandsController::class, 'index'])->name('wsdadm.brands');
-
-        Route::get('/insert', [BrandsController::class, 'insert'])->name('wsdadm.brands.insert');
-
-        Route::get('/edit/{id}', [BrandsController::class, 'edit'])->name('wsdadm.brands.edit');
-
-    });
-
-});
+/**
+ * Rotas do frontend do módulo Brands
+ * As rotas de admin estão em routes/wsdadm.php
+ */

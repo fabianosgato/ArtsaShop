@@ -19,15 +19,22 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('sales-rules')->group(function () {
+/**
+ * Rotas para o admin wsdadm - SalesRules
+ */
+Route::prefix('wsdadm')->middleware('auth')->group(function () {
 
-    Route::get('/', [Modules\SalesRules\Http\Controllers\Wsdadm\SalesRulesController::class, 'index'])
-        ->name('wsdadm.sales-rules');
+    Route::prefix('sales-rules')->group(function () {
 
-    Route::get('/insert', [Modules\SalesRules\Http\Controllers\Wsdadm\SalesRulesController::class, 'insert'])
-        ->name('wsdadm.sales-rules.insert');
+        Route::get('/', [Modules\SalesRules\Http\Controllers\Wsdadm\SalesRulesController::class, 'index'])
+            ->name('wsdadm.sales-rules');
 
-    Route::get('/edit/{id}', [Modules\SalesRules\Http\Controllers\Wsdadm\SalesRulesController::class, 'edit'])
-        ->name('wsdadm.sales-rules.edit');
+        Route::get('/insert', [Modules\SalesRules\Http\Controllers\Wsdadm\SalesRulesController::class, 'insert'])
+            ->name('wsdadm.sales-rules.insert');
+
+        Route::get('/edit/{id}', [Modules\SalesRules\Http\Controllers\Wsdadm\SalesRulesController::class, 'edit'])
+            ->name('wsdadm.sales-rules.edit');
+
+    });
 
 });

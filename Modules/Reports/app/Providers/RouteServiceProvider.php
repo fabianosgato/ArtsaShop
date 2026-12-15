@@ -30,6 +30,8 @@ class RouteServiceProvider extends ServiceProvider
         $this->mapApiRoutes();
 
         $this->mapWebRoutes();
+
+        $this->mapWsdadmRoutes();
     }
 
     /**
@@ -55,5 +57,12 @@ class RouteServiceProvider extends ServiceProvider
             ->middleware('api')
             ->namespace($this->moduleNamespace)
             ->group(module_path('Reports', '/routes/api.php'));
+    }
+
+    protected function mapWsdadmRoutes(): void
+    {
+        Route::middleware('web')
+            ->namespace($this->moduleNamespace)
+            ->group(module_path('Reports', '/routes/wsdadm.php'));
     }
 }

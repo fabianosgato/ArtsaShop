@@ -20,35 +20,8 @@
 use Illuminate\Support\Facades\Route;
 
 /**
- * Rotas para o admin wsdadm
- */
-Route::prefix('wsdadm')->middleware('auth')->group(function () {
-
-    // Inicializa as rotas do Admin
-    Route::prefix('sales')->middleware('auth')->group(function () {
-
-        Route::prefix('orders')->group(function () {
-
-            Route::get('/', [\Modules\Sales\Http\Controllers\Wsdadm\SalesController::class, 'index'])
-                ->middleware('auth')
-                ->name('wsdadm.orders');
-
-            Route::get('view/{id}', [\Modules\Sales\Http\Controllers\Wsdadm\SalesController::class, 'view'])
-                ->middleware('auth')
-                ->name('wsdadm.orders.view');
-
-            Route::get('show/{id}', [\Modules\Sales\Http\Controllers\Wsdadm\SalesController::class, 'show'])
-                ->middleware('auth')
-                ->name('wsdadm.orders.show');
-
-        });
-
-    });
-
-});
-
-/**
- * Rotas para o frontend
+ * Rotas do frontend do módulo Sales
+ * As rotas de admin estão em routes/wsdadm.php
  */
 Route::prefix('sales')->middleware('auth.customer')->group(function () {
 

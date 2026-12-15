@@ -30,6 +30,8 @@ class RouteServiceProvider extends ServiceProvider
         $this->mapApiRoutes();
 
         $this->mapWebRoutes();
+
+        $this->mapWsdadmRoutes();
     }
 
     /**
@@ -55,5 +57,17 @@ class RouteServiceProvider extends ServiceProvider
             ->middleware('api')
             ->namespace($this->moduleNamespace)
             ->group(module_path('Catalog', '/routes/api.php'));
+    }
+
+    /**
+     * Define the "wsdadm" routes for the application.
+     *
+     * These routes are for the admin panel.
+     */
+    protected function mapWsdadmRoutes(): void
+    {
+        Route::middleware('web')
+            ->namespace($this->moduleNamespace)
+            ->group(module_path('Catalog', '/routes/wsdadm.php'));
     }
 }
