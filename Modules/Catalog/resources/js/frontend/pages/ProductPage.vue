@@ -3,12 +3,16 @@ import FrontendLayout from '@layouts/FrontendLayout.vue'
 import {Link} from '@inertiajs/vue3'
 import {route} from 'ziggy-js'
 import ProductImagesComponent from '../components/ProductImagesComponent.vue'
+import ProductPriceComponent from "../components/ProductPriceComponent.vue";
 import type {Product} from '../composables/product'
 
 const props = defineProps<{
     title: string
     product: Product
 }>()
+
+console.log(props.product)
+
 </script>
 
 <template>
@@ -38,6 +42,15 @@ const props = defineProps<{
                                 <div v-html="props.product.shortDescription"></div>
                             </div>
                             <div class="is-divider"></div>
+
+                            <h2>Prices</h2>
+                            <ProductPriceComponent :prices="{
+                                price_id: props.product.product_id,
+                                price: props.product.price,
+                                final_price: props.product.final_price,
+                                has_pix_discount: props.product.has_pix_discount  // <- adicione esse campo no backend se tiver
+                              }" />
+
 
                             <div class="product-brand mt-4">
                                 <Link :href="`/brand/${props.product.brandSlug}`">

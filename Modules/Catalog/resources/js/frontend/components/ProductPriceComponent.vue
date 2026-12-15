@@ -3,7 +3,9 @@
 import type {ProductPrices} from '../composables/productPrice'
 import {useProductPrice} from '../composables/useProductPrice'
 
-const props = defineProps<{ prices: ProductPrices }>()
+const props = defineProps<{
+    prices: ProductPrices
+}>()
 
 const { showPixPrice, showRegularPrice, showSalePrice, originalPrice, finalPrice, pixPrice, priceId } = useProductPrice(props.prices)
 

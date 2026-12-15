@@ -54,6 +54,9 @@ export interface Product {
     videoUrl: string
     image: string
     thumbnail: string
+    priceId: number
+    price: string
+    finalPrice: string
     updatedAt: string
     images: ProductImages
     // Computed helpers

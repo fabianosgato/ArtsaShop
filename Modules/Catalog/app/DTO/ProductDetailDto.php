@@ -50,6 +50,9 @@ final readonly class ProductDetailDto implements JsonSerializable
         protected string $image,
         protected string $thumbnail,
         protected string $updatedAt,
+        protected int $priceId,
+        protected float $price,
+        protected float $finalPrice,
         protected array $images = [],
     ) {}
 
@@ -87,6 +90,11 @@ final readonly class ProductDetailDto implements JsonSerializable
             image: $data['image'],
             thumbnail: $data['thumbnail'],
             updatedAt: $data['updated_at'],
+
+            priceId: $data['price_id'],
+            price: floatval($data['price']),
+            finalPrice: floatval($data['final_price']),
+
             images: $images,
         );
     }

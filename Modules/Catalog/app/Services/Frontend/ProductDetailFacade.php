@@ -54,6 +54,7 @@ class ProductDetailFacade extends CatalogProductService
 
         // 3. Converte para DTO tipado
         $productData = $catalogProduct->toArray();
+
         $productData['images_data'] = $imagesData;
         $productDto = ProductDetailDto::fromArray($productData);
 
