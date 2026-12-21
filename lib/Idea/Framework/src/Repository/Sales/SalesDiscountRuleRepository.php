@@ -23,6 +23,7 @@ namespace Idea\Framework\Repository\Sales;
 use App\Models\SalesDiscountRule;
 use Carbon\Carbon;
 use Idea\Framework\Repository\AbstractRepository;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 
 class SalesDiscountRuleRepository extends AbstractRepository
@@ -66,6 +67,19 @@ class SalesDiscountRuleRepository extends AbstractRepository
         return self::loadModel()::query()
             ->with('targets')
             ->find($ruleId);
+    }
+
+    /**
+     * Retorna as regras de desconto paginadas (com alvos)
+     * @param int $perPage
+     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
+     */
+    public static function getPaginationRules(int $perPage = 20): LengthAwarePaginator
+    {
+        return self::getData()
+            ->with('targets')
+            ->orderByDesc('rule_id')
+            ->paginate($perPage);
     }
 
     /**
