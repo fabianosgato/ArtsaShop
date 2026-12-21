@@ -17,7 +17,7 @@
  *
  */
 
-namespace Modules\System\Livewire\Grids;
+namespace Modules\Carriers\Livewire\Grids;
 
 use App\Models\SysCarrier;
 use Filament\Actions\Action;
@@ -29,7 +29,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Idea\Framework\Admin\Grids\Grid;
 
-class SysCarrierGrid extends Grid
+class CarrierGrid extends Grid
 {
 
     protected string $heading = 'Transportadoras do Sistema';
@@ -60,7 +60,7 @@ class SysCarrierGrid extends Grid
                     ->toggleable()
                     ->verticallyAlignCenter()
                     ->alignCenter()
-                    ->searchable(['sys_users.status'])
+                    ->searchable(['status'])
                     ->formatStateUsing(function ($state) {
                         return ($state == 1 ? 'Habilitado' : 'Desabilitado');
                     })

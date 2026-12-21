@@ -16,7 +16,8 @@
  * @author       Fabiano Gato <fabianogattoti@gmail.com>
  *
  */
-namespace Modules\System\Livewire\Form;
+
+namespace Modules\Carriers\Livewire\Form;
 
 use App\Models\SysCarrier;
 use Filament\Forms\Components\Hidden;
@@ -29,7 +30,7 @@ use Idea\Framework\View\Wsdadm\Components\FormComponent;
 use Illuminate\Support\Facades\Session;
 
 
-class SysCarrierForm extends FormComponent
+class CarrierForm extends FormComponent
 {
 
     public ?array $data = [];

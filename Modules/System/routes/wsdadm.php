@@ -155,26 +155,7 @@ Route::prefix('wsdadm')->middleware('auth')->group(function () {
 
     });
 
-    // Define as rotas do submodulo carriers
-    Route::prefix('carriers')->middleware('auth')->group(function () {
 
-        Route::get('/', [\Modules\System\Http\Controllers\Wsdadm\SysCarrierController::class, 'index'])
-            ->middleware('auth')
-            ->name('wsdadm.carriers');
-
-        Route::get('insert', [\Modules\System\Http\Controllers\Wsdadm\SysCarrierController::class, 'insert'])
-            ->middleware('auth')
-            ->name('wsdadm.carriers.insert');
-
-        Route::get('edit/{id}', [\Modules\System\Http\Controllers\Wsdadm\SysCarrierController::class, 'edit'])
-            ->middleware('auth')
-            ->name('wsdadm.carriers.edit');
-
-        Route::post('save', [\Modules\System\Http\Controllers\Wsdadm\SysCarrierController::class, 'save'])
-            ->middleware('auth')
-            ->name('wsdadm.carriers.save');
-
-    });
 
     // Rotas para SEO Config
     Route::prefix('seo-config')->middleware('auth')->group(function () {

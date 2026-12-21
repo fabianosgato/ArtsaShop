@@ -1,0 +1,11 @@
+{
+    "name": "Carriers",
+    "alias": "carriers",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Carriers\\Providers\\CarriersServiceProvider"
+    ],
+    "files": []
+}

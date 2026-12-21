@@ -39,7 +39,7 @@ class SeoConfigController extends AdminController
 
         // Retorna a View
         return view('wsdadm.partials.forms', [
-            'componentName' => 'system::form.sys-carrier-form',
+            'componentName' => 'system::form.seo-config-form',
             'data' => []
         ]);
     }
