@@ -27,23 +27,69 @@ class DiscountRuleService
 {
 
     /**
-     * Retorna uma regra de promoção pelo desconto
-     * @param $discountCode
+     * Retorna uma regra de promoção válida pelo cupom de desconto.
+     * Valida ativa/vigência (na consulta), subtotal mínimo/máximo e limite de usos.
+     * @param string $discountCode
+     * @param float|null $subtotal Subtotal atual do carrinho (quando informado, valida min/max)
      * @return \App\Models\SalesDiscountRule|null
      */
-    public function getRuleByCoupon($discountCode): ?\App\Models\SalesDiscountRule
+    public function getRuleByCoupon(string $discountCode, ?float $subtotal = null): ?SalesDiscountRule
     {
 
-        return SalesDiscountRuleRepository::getRuleByCode(
+        // Busca a regra ativa e dentro da vigência
+        $rule = SalesDiscountRuleRepository::getRuleByCode(
             code: $discountCode
         );
 
+        if (!$rule) {
+            return null;
+        }
+
+        // Valida o subtotal mínimo/máximo do carrinho
+        if ($subtotal !== null && !$this->isSubtotalValid($rule, $subtotal)) {
+            return null;
+        }
+
+        // Valida o limite de usos do cupom
+        if (!$this->hasUsageAvailable($rule)) {
+            return null;
+        }
+
+        return $rule;
+
     }
 
+    /**
+     * Valida se o subtotal informado está entre o mínimo e o máximo da regra
+     * @param \App\Models\SalesDiscountRule $rule
+     * @param float $subtotal
+     * @return bool
+     */
+    private function isSubtotalValid(SalesDiscountRule $rule, float $subtotal): bool
+    {
+
+        if ($rule->min_subtotal !== null && $subtotal < (float) $rule->min_subtotal) {
+            return false;
+        }
+
+        if ($rule->max_subtotal !== null && $subtotal > (float) $rule->max_subtotal) {
+            return false;
+        }
+
+        return true;
+
+    }
+
+    /**
+     * Valida se a regra ainda possui usos disponíveis
+     * @param \App\Models\SalesDiscountRule $rule
+     * @return bool
+     */
     public function hasUsageAvailable(SalesDiscountRule $rule): bool
     {
 
-        if ($rule->max_usage === 0) {
+        // Zero (0) significa sem limite de usos
+        if ((int) $rule->max_usage === 0) {
             return true;
         }
 

@@ -49,6 +49,9 @@ return [
             'banners' => [
                 'expire_in' => 0
             ],
+            'sales_rules' => [
+                'expire_in' => 3600
+            ],
         ]
     ]
 ];

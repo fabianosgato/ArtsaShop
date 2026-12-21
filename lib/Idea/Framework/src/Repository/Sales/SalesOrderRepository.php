@@ -95,6 +95,28 @@ class SalesOrderRepository extends AbstractRepository
     }
 
     /**
+     * Conta quantos pedidos utilizaram um cupom de desconto
+     * @param string $couponCode
+     * @return int
+     */
+    public static function countByCouponCode(string $couponCode): int
+    {
+        return self::loadModel()::query()
+            ->join(
+                'sales_discount_rule',
+                'sales_discount_rule.rule_id',
+                '=',
+                'sales_orders.discount_rule_id'
+            )
+            ->where(
+                column: 'sales_discount_rule.code',
+                operator: '=',
+                value: $couponCode
+            )
+            ->count();
+    }
+
+    /**
      * Retorna as informações do cliente de um Pedido específico
      * @param $orderId
      * @return Builder

@@ -28,6 +28,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Idea\Framework\Admin\Grids\Grid;
 use Idea\Framework\Repository\Sales\SalesDiscountRuleRepository;
+use Idea\Framework\Services\ServiceCache;
 
 
 class SalesRulesGrid extends Grid
@@ -58,10 +59,23 @@ class SalesRulesGrid extends Grid
                     ->toggleable(false)
                     ->searchable(['label']),
 
+                TextColumn::make('rule_type')
+                    ->label("Tipo")
+                    ->badge()
+                    ->formatStateUsing(fn(string $state) => match ($state) {
+                        'coupon' => 'Cupom',
+                        'payment' => 'Pagamento',
+                        'catalog' => 'Catálogo',
+                        default => $state,
+                    }),
+
                 TextColumn::make('discount_value')
-                    ->label("Valor do desconto em %")
+                    ->label("Desconto")
                     ->toggleable(false)
-                    ->searchable(['discount_value']),
+                    ->searchable(['discount_value'])
+                    ->formatStateUsing(fn($state, SalesDiscountRule $record) => $record->discount_type === 'percent'
+                        ? number_format((float)$state, 2, ',', '.') . '%'
+                        : 'R$ ' . number_format((float)$state, 2, ',', '.')),
 
                 TextColumn::make('updated_at')
                     ->label("Atualizado em")
@@ -86,6 +100,7 @@ class SalesRulesGrid extends Grid
                         ->icon('heroicon-o-trash')
                         ->modalHeading("Exclusão da Regra")
                         ->modalDescription("Deseja Excluir essa Regra de Desconto?")
+                        ->after(fn() => app(ServiceCache::class)->forgetByTags(['sales_rules']))
                         ->successNotification(
                             Notification::make()
                                 ->success()

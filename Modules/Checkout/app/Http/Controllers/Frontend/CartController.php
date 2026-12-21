@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Blade;
 use Inertia\Inertia;
 use Modules\Checkout\DTO\CartItemDTO;
 use Modules\Checkout\Services\CheckoutCartService;
+use Modules\SalesRules\Services\CatalogDiscountService;
 
 class CartController extends Controller
 {
@@ -50,11 +51,20 @@ class CartController extends Controller
 
         $product = CatalogProductsRepository::getProductById($productId);
 
+        // Preço efetivo do item: já com a regra de catálogo aplicada (por item)
+        $price = (float) $product['final_price'];
+
+        $catalogDiscount = app(CatalogDiscountService::class)->resolveForProduct($product);
+
+        if ($catalogDiscount) {
+            $price = $catalogDiscount['final_price'];
+        }
+
         $item = new CartItemDTO(
             product_id: $product['product_id'],
-            price: $product['final_price'],
+            price: $price,
             qty: $qty,
-            subtotal: $product['final_price'] * $qty,
+            subtotal: $price * $qty,
             product: $product->toArray()
         );
 

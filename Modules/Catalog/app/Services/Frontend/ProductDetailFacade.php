@@ -25,6 +25,7 @@ use Modules\Catalog\DTO\ProductDetailDto;
 use Modules\Catalog\DTO\ProductDetailResponse;
 use Modules\Catalog\Services\CatalogProductService;
 use Modules\Catalog\Services\Seo\ProductSeoService;
+use Modules\SalesRules\Services\CatalogDiscountService;
 
 class ProductDetailFacade extends CatalogProductService
 {
@@ -55,6 +56,14 @@ class ProductDetailFacade extends CatalogProductService
         // 3. Converte para DTO tipado
         $productData = $catalogProduct->toArray();
 
+        // Regra de catálogo aplicada ao produto (categoria/grupo de atributos)
+        $catalogDiscount = app(CatalogDiscountService::class)->resolveForProduct($catalogProduct);
+
+        if ($catalogDiscount) {
+            $productData['final_price'] = $catalogDiscount['final_price'];
+        }
+
+        $productData['catalog_discount'] = $catalogDiscount;
         $productData['images_data'] = $imagesData;
         $productDto = ProductDetailDto::fromArray($productData);
 
@@ -62,7 +71,7 @@ class ProductDetailFacade extends CatalogProductService
         $productSeo = $this->productSeoService->prepareProductSeo(
             product: $catalogProduct,
             images: $imagesData,
-            price: $catalogProduct->final_price ?? null,
+            price: $catalogDiscount['final_price'] ?? $catalogProduct->final_price ?? null,
             inStock: ($catalogProduct->qty ?? 0) > 0
         );
 

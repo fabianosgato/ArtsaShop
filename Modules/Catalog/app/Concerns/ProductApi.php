@@ -22,6 +22,7 @@ use App\Models\CatalogProduct;
 use App\Models\CatalogProductStatus;
 use Illuminate\Support\Number;
 use Modules\Catalog\Services\CatalogCategoryProductService;
+use Modules\SalesRules\Services\CatalogDiscountService;
 
 trait ProductApi
 {
@@ -37,6 +38,11 @@ trait ProductApi
         $store = null
             ? null
             : app('currentStore');
+
+        // Regra de catálogo aplicada ao produto (categoria/grupo de atributos)
+        $catalogDiscount = app(CatalogDiscountService::class)->resolveForProduct($product);
+
+        $finalPrice = $catalogDiscount['final_price'] ?? $product->final_price ?? $product->price;
 
         return [
             'product_id' => $product->product_id,
@@ -75,9 +81,16 @@ trait ProductApi
 
             'price_id' => $product->price_id,
             'price' => Number::currency($product->price, in: 'BRL', locale: 'pt_BR'),
-            'final_price' => Number::currency($product->final_price ?? $product->price, in: 'BRL', locale: 'pt_BR'),
+            'final_price' => Number::currency($finalPrice, in: 'BRL', locale: 'pt_BR'),
             'price_discount' => Number::currency($product->price_discount ?? 0, in: 'BRL', locale: 'pt_BR'),
             'has_pix_discount' => true, // (bool) ($product->has_pix_discount ?? false),
+            'catalog_discount' => $catalogDiscount ? [
+                'rule_id' => $catalogDiscount['rule_id'],
+                'label' => $catalogDiscount['label'],
+                'discount_type' => $catalogDiscount['discount_type'],
+                'discount_value' => $catalogDiscount['discount_value'],
+                'discount_amount' => Number::currency($catalogDiscount['discount_amount'], in: 'BRL', locale: 'pt_BR'),
+            ] : null,
 
             'currency' => [
                 'code' => $store->currency_code ?? 'BRL',

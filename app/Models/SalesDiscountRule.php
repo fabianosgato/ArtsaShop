@@ -42,10 +42,12 @@ class SalesDiscountRule extends Model
 		'max_subtotal' => 'float',
 		'starts_at' => 'datetime',
 		'ends_at' => 'datetime',
-		'priority' => 'int'
+		'priority' => 'int',
+		'max_usage' => 'int'
 	];
 
 	protected $fillable = [
+		'rule_type',
 		'code',
 		'label',
 		'is_active',
@@ -55,8 +57,17 @@ class SalesDiscountRule extends Model
 		'payment_method',
 		'min_subtotal',
 		'max_subtotal',
+		'max_usage',
 		'starts_at',
 		'ends_at',
 		'priority'
 	];
+
+	/**
+	 * Alvos da regra (categorias / grupos de atributos)
+	 */
+	public function targets()
+	{
+		return $this->hasMany(SalesDiscountRuleTarget::class, 'rule_id', 'rule_id');
+	}
 }

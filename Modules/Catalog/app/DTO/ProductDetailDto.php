@@ -54,6 +54,7 @@ final readonly class ProductDetailDto implements JsonSerializable
         protected float $price,
         protected float $finalPrice,
         protected array $images = [],
+        protected array $catalogDiscount = [],
     ) {}
 
     public static function fromArray(array $data): self
@@ -96,6 +97,7 @@ final readonly class ProductDetailDto implements JsonSerializable
             finalPrice: floatval($data['final_price']),
 
             images: $images,
+            catalogDiscount: $data['catalog_discount'] ?? [],
         );
     }
 
@@ -131,6 +133,8 @@ final readonly class ProductDetailDto implements JsonSerializable
     public function getUpdatedAt(): string { return $this->updatedAt; }
 
     public function getImages(): array { return $this->images; }
+
+    public function getCatalogDiscount(): array { return $this->catalogDiscount; }
 
     public function getMainImage(): ?array { return $this->images['default'] ?? null; }
 
@@ -224,6 +228,10 @@ final readonly class ProductDetailDto implements JsonSerializable
             'thumbnail' => $this->thumbnail,
             'updatedAt' => $this->updatedAt,
             'images' => $this->images,
+            // Preços (o final já considera desconto de catálogo)
+            'price' => $this->price,
+            'finalPrice' => $this->finalPrice,
+            'catalogDiscount' => $this->catalogDiscount,
             // Computed helpers
             'inStock' => $this->isInStock(),
             'hasStock' => $this->hasStock(),

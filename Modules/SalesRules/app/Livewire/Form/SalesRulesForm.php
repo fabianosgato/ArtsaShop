@@ -23,15 +23,23 @@ use App\Models\SalesDiscountRule;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\RawJs;
+use Idea\Framework\Repository\Catalog\CatalogCategoryRepository;
+use Idea\Framework\Repository\Eav\EavAttributeSetRepository;
 use Idea\Framework\Repository\Sales\SalesDiscountRuleRepository;
+use Idea\Framework\Repository\Sales\SalesDiscountRuleTargetRepository;
+use Idea\Framework\Services\ServiceCache;
 use Idea\Framework\View\Wsdadm\Components\FormComponent;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Str;
 
 class SalesRulesForm extends FormComponent
 {
@@ -78,6 +86,11 @@ class SalesRulesForm extends FormComponent
     protected function getFormSchema(): array
     {
 
+        // Opções de categorias (árvore achatada com indentação)
+        $categoryOptions = $this->categoryOptions(
+            CatalogCategoryRepository::getTree()
+        );
+
         return [
             Tabs::make('Tabs')->tabs([
 
@@ -95,15 +108,18 @@ class SalesRulesForm extends FormComponent
 
                             TextInput::make('code')
                                 ->label('Código/Cupom')
-                                ->helperText('Código da Regra ou Cupom de desconto que deve ser utilizado no site'),
+                                ->helperText('Código da Regra ou Cupom de desconto que deve ser utilizado no site')
+                                ->visible(fn(Get $get) => $get('rule_type') !== 'catalog'),
 
                             Select::make('rule_type')
                                 ->label('Tipo da Regra:')
                                 ->options([
                                     'coupon' => 'Código de Cupom',
-                                    'payment' => 'Usar em pagamentos'
+                                    'payment' => 'Usar em pagamentos',
+                                    'catalog' => 'Catálogo de Produtos'
                                 ])
                                 ->required()
+                                ->live()
                                 ->searchable(false),
 
                             TextInput::make('discount_value')
@@ -141,15 +157,6 @@ class SalesRulesForm extends FormComponent
                     Fieldset::make('Onde aplicar a Regra')
                         ->schema([
 
-                            Select::make('apply_to')
-                                ->label('Aplicar quando estiver no:')
-                                ->options([
-                                    'cart' => 'Carrinho de compras',
-                                    'product' => 'Catálogo de Produtos',
-                                ])
-                                ->required()
-                                ->searchable(false),
-
                             Select::make('payment_method')
                                 ->label('Tipo pagamento:')
                                 ->options([
@@ -158,7 +165,49 @@ class SalesRulesForm extends FormComponent
                                     'boleto' => 'Boleto',
                                 ])
                                 ->required(false)
-                                ->searchable(false),
+                                ->searchable(false)
+                                ->visible(fn(Get $get) => $get('rule_type') !== 'catalog'),
+
+                            Repeater::make('targets')
+                                ->label('Alvos da regra')
+                                ->helperText('Categorias ou grupos de atributos onde a regra será aplicada no catálogo')
+                                ->visible(fn(Get $get) => $get('rule_type') === 'catalog')
+                                ->schema([
+
+                                    Select::make('target_type')
+                                        ->label('Tipo do alvo')
+                                        ->options([
+                                            'category' => 'Categoria',
+                                            'attribute_set' => 'Grupo de Atributos',
+                                        ])
+                                        ->required()
+                                        ->live()
+                                        ->searchable(false),
+
+                                    Select::make('entity_id')
+                                        ->label('Alvo')
+                                        ->options(fn(Get $get) => $get('target_type') === 'attribute_set'
+                                            ? EavAttributeSetRepository::getData()
+                                                ->orderBy('attribute_set_name')
+                                                ->pluck('attribute_set_name', 'attribute_set_id')
+                                                ->toArray()
+                                            : $categoryOptions
+                                        )
+                                        ->searchable()
+                                        ->required(),
+
+                                    Toggle::make('include_children')
+                                        ->label('Aplicar nas subcategorias')
+                                        ->helperText('Vale para a categoria marcada e todos os filhos')
+                                        ->default(true)
+                                        ->visible(fn(Get $get) => $get('target_type') === 'category'),
+
+                                ])
+                                ->defaultItems(0)
+                                ->addActionLabel('Adicionar alvo')
+                                ->reorderable(false)
+                                ->collapsible()
+                                ->columns(3),
 
                         ])->columns(1),
 
@@ -167,7 +216,10 @@ class SalesRulesForm extends FormComponent
 
                             TextInput::make('max_usage')
                                 ->label('Valor máximo de usos')
-                                ->helperText('Valor máximo de usos desse cupom para ele ficar desativado'),
+                                ->helperText('Valor máximo de usos desse cupom para ele ficar desativado')
+                                ->numeric()
+                                ->default(0)
+                                ->dehydrateStateUsing(fn ($state) => (int) ($state ?? 0)),
 
                             TextInput::make('min_subtotal')
                                 ->label('Valor mínimo')
@@ -198,12 +250,40 @@ class SalesRulesForm extends FormComponent
     protected function saveData(array $data): ?Model
     {
 
+        // Alvos da regra (categorias/grupos de atributos)
+        $targets = $data['targets'] ?? [];
+        unset($data['targets']);
+
+        // Contexto derivado do tipo da regra
+        $data['apply_to'] = ($data['rule_type'] === 'catalog') ? 'product' : 'cart';
+
+        // Regras de catálogo não têm cupom: gera um código interno quando vazio
+        if ($data['rule_type'] === 'catalog' && empty($data['code'])) {
+            $data['code'] = 'CATALOG-' . Str::slug($data['label']);
+        }
+
+        // ID da regra (null quando é uma nova regra)
+        $ruleId = !empty($data['rule_id']) ? (int) $data['rule_id'] : null;
+
         $salesDiscountRule = SalesDiscountRuleRepository::updateOrCreate(
-            id:null,
+            id: $ruleId,
             values: $data
         );
 
-        if (!empty($data['rule_id'])) {
+        if ($salesDiscountRule) {
+
+            // Sincroniza os alvos (somente regras de catálogo)
+            SalesDiscountRuleTargetRepository::syncForRule(
+                ruleId: (int) $salesDiscountRule->rule_id,
+                targets: $data['rule_type'] === 'catalog' ? $targets : []
+            );
+
+            // Invalida o cache das regras (catálogo/produto)
+            app(ServiceCache::class)->forgetByTags(['sales_rules']);
+
+        }
+
+        if ($ruleId) {
             Session::flash('success', 'Regra atualizada com sucesso!');
 
         } else {
@@ -211,6 +291,31 @@ class SalesRulesForm extends FormComponent
         }
 
         return $salesDiscountRule;
+
+    }
+
+    /**
+     * Achata a árvore de categorias em opções (id => nome indentado)
+     * @param array $tree
+     * @param int $level
+     * @return array
+     */
+    private function categoryOptions(array $tree, int $level = 0): array
+    {
+
+        $options = [];
+
+        foreach ($tree as $node) {
+
+            $options[$node['id']] = str_repeat('— ', $level) . $node['name'];
+
+            if (!empty($node['children'])) {
+                $options += $this->categoryOptions($node['children'], $level + 1);
+            }
+
+        }
+
+        return $options;
 
     }
 

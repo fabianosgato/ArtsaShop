@@ -54,6 +54,7 @@ class SalesOrder extends Model
 	protected $casts = [
 		'store_id' => 'int',
 		'status_id' => 'int',
+		'discount_rule_id' => 'int',
 		'base_shipping_amount' => 'float',
 		'base_discount_amount' => 'float',
 		'base_subtotal' => 'float',
@@ -74,6 +75,7 @@ class SalesOrder extends Model
 		'payment_method',
 		'payment_description',
 		'base_shipping_amount',
+		'discount_rule_id',
 		'base_discount_amount',
 		'base_subtotal',
 		'base_grand_total',

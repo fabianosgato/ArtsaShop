@@ -21,7 +21,9 @@ declare(strict_types=1);
 namespace Idea\Framework\Repository\Sales;
 
 use App\Models\SalesDiscountRule;
+use Carbon\Carbon;
 use Idea\Framework\Repository\AbstractRepository;
+use Illuminate\Database\Eloquent\Collection;
 
 class SalesDiscountRuleRepository extends AbstractRepository
 {
@@ -29,14 +31,16 @@ class SalesDiscountRuleRepository extends AbstractRepository
     protected static $model = SalesDiscountRule::class;
 
     /**
-     * Retorna a regra pelo cupom de desconto
+     * Retorna a regra ativa, dentro da vigência, pelo cupom de desconto
      * @param string $code
      * @return \App\Models\SalesDiscountRule|null
      */
     public static function getRuleByCode(string $code): ?SalesDiscountRule
     {
 
-        $dicountRule = self::loadModel()::query()
+        $now = Carbon::now();
+
+        return self::loadModel()::query()
             ->where(
                 column: 'code',
                 operator: '=',
@@ -46,18 +50,54 @@ class SalesDiscountRuleRepository extends AbstractRepository
                 column: 'is_active',
                 operator: '=',
                 value: true
-            );
-
-        if ($dicountRule->exists())
-            return $dicountRule->first();
-
-        return null;
+            )
+            ->where(function ($q) use ($now) {
+                $q->whereNull('starts_at')->orWhere('starts_at', '<=', $now);
+            })
+            ->where(function ($q) use ($now) {
+                $q->whereNull('ends_at')->orWhere('ends_at', '>=', $now);
+            })
+            ->first();
 
     }
 
     public static function getRuleById($ruleId): ?SalesDiscountRule
     {
-        return self::loadModel()::query()->find($ruleId);
+        return self::loadModel()::query()
+            ->with('targets')
+            ->find($ruleId);
+    }
+
+    /**
+     * Retorna as regras de catálogo ativas e dentro da vigência, com seus alvos
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    public static function getCatalogRules(): Collection
+    {
+
+        $now = Carbon::now();
+
+        return self::loadModel()::query()
+            ->with('targets')
+            ->where(
+                column: 'rule_type',
+                operator: '=',
+                value: 'catalog'
+            )
+            ->where(
+                column: 'is_active',
+                operator: '=',
+                value: true
+            )
+            ->where(function ($q) use ($now) {
+                $q->whereNull('starts_at')->orWhere('starts_at', '<=', $now);
+            })
+            ->where(function ($q) use ($now) {
+                $q->whereNull('ends_at')->orWhere('ends_at', '>=', $now);
+            })
+            ->orderByDesc('priority')
+            ->get();
+
     }
 
 }

@@ -138,6 +138,7 @@ class SalesOrderPlacementService
                 'payment_method' => $quoteModel->payment_method,
                 'payment_description' => $this->paymentDescription($quoteModel->payment_method),
                 'base_shipping_amount' => $quoteModel->shipping_cost ?? 0,
+                'discount_rule_id' => $quoteModel->discount_rule_id,
                 'base_discount_amount' => $quoteModel->discount_amount ?? 0,
                 'base_subtotal' => $quoteModel->subtotal ?? 0,
                 'base_grand_total' => $quoteModel->grand_total ?? 0,
