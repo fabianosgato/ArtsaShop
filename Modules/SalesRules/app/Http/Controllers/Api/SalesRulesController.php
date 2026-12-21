@@ -26,8 +26,9 @@ use Idea\Framework\Repository\Sales\SalesDiscountRuleTargetRepository;
 use Idea\Framework\Services\ServiceCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Modules\SalesRules\Services\DiscountRuleService;
 use Modules\SalesRules\Transformers\SalesRulesResource;
 
 class SalesRulesController extends Controller
@@ -133,7 +134,7 @@ class SalesRulesController extends Controller
             );
         }
 
-        $data = $this->validateData($request, partial: true);
+        $data = $this->validateData($request, partial: true, ignoreId: (int) $rule->rule_id);
 
         // Mantém os dados atuais dos campos não enviados
         $current = $rule->only([
@@ -142,7 +143,7 @@ class SalesRulesController extends Controller
             'max_usage', 'starts_at', 'ends_at', 'priority',
         ]);
 
-        $ruleData = $this->prepareData(array_merge($current, $data));
+        $ruleData = $this->prepareData(array_merge($current, $data), ignoreRuleId: (int) $rule->rule_id);
 
         $rule = SalesDiscountRuleRepository::updateOrCreate(
             id: (int) $rule->rule_id,
@@ -196,14 +197,20 @@ class SalesRulesController extends Controller
      * Valida os dados recebidos pela API
      * @param \Illuminate\Http\Request $request
      * @param bool $partial Atualização parcial (PATCH)
+     * @param int|null $ignoreId Regra que está sendo atualizada (ignora na unicidade)
      * @return array
      */
-    private function validateData(Request $request, bool $partial = false): array
+    private function validateData(Request $request, bool $partial = false, ?int $ignoreId = null): array
     {
 
         return $request->validate([
             'rule_type' => 'sometimes|in:coupon,payment,catalog',
-            'code' => 'nullable|string|max:100',
+            'code' => [
+                'nullable',
+                'string',
+                'max:100',
+                Rule::unique('sales_discount_rule', 'code')->ignore($ignoreId, 'rule_id'),
+            ],
             'label' => ($partial ? 'sometimes|' : '') . 'required|string|max:255',
             'is_active' => 'sometimes|boolean',
             'discount_type' => ($partial ? 'sometimes|' : '') . 'required|in:percent,fixed',
@@ -226,10 +233,11 @@ class SalesRulesController extends Controller
     /**
      * Prepara os dados para persistência (contexto e código derivados)
      * @param array $data
+     * @param int|null $ignoreRuleId Regra que está sendo editada (não conta como duplicidade)
      * @return array
      * @throws \Illuminate\Validation\ValidationException
      */
-    private function prepareData(array $data): array
+    private function prepareData(array $data, ?int $ignoreRuleId = null): array
     {
 
         // Alvos são persistidos na tabela de alvos
@@ -240,9 +248,12 @@ class SalesRulesController extends Controller
         // Contexto derivado do tipo da regra
         $data['apply_to'] = ($data['rule_type'] === 'catalog') ? 'product' : 'cart';
 
-        // Regras de catálogo não têm cupom: gera um código interno quando vazio
+        // Regras de catálogo não têm cupom: gera um código interno único quando vazio
         if ($data['rule_type'] === 'catalog' && empty($data['code'])) {
-            $data['code'] = 'CATALOG-' . Str::slug($data['label'] ?? 'regra');
+            $data['code'] = app(DiscountRuleService::class)->generateCatalogCode(
+                label: $data['label'] ?? 'regra',
+                ignoreRuleId: $ignoreRuleId
+            );
         }
 
         // Demais regras exigem o código do cupom

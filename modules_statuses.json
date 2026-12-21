@@ -12,5 +12,6 @@
     "Payments": true,
     "SalesRules": true,
     "Site": false,
-    "Review": true
+    "Review": true,
+    "Carriers": true
 }

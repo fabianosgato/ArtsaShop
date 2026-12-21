@@ -22,9 +22,60 @@ use App\Models\SalesDiscountRule;
 use Carbon\Carbon;
 use Idea\Framework\Repository\Sales\SalesDiscountRuleRepository;
 use Idea\Framework\Repository\Sales\SalesOrderRepository;
+use Illuminate\Support\Str;
 
 class DiscountRuleService
 {
+
+    /**
+     * Gera um código único para regras de catálogo (que não possuem cupom)
+     * @param string $label
+     * @param int|null $ignoreRuleId Regra que está sendo editada (não conta como duplicidade)
+     * @return string
+     */
+    public function generateCatalogCode(string $label, ?int $ignoreRuleId = null): string
+    {
+
+        $base = 'CATALOG-' . Str::slug($label);
+        $code = $base;
+        $suffix = 1;
+
+        while ($this->codeExists($code, $ignoreRuleId)) {
+            $suffix++;
+            $code = "{$base}-{$suffix}";
+        }
+
+        return $code;
+
+    }
+
+    /**
+     * Valida se o código já existe
+     * @param string $code
+     * @param int|null $ignoreRuleId
+     * @return bool
+     */
+    private function codeExists(string $code, ?int $ignoreRuleId = null): bool
+    {
+
+        $query = SalesDiscountRuleRepository::getData()
+            ->where(
+                column: 'code',
+                operator: '=',
+                value: $code
+            );
+
+        if ($ignoreRuleId) {
+            $query->where(
+                column: 'rule_id',
+                operator: '!=',
+                value: $ignoreRuleId
+            );
+        }
+
+        return $query->exists();
+
+    }
 
     /**
      * Retorna uma regra de promoção válida pelo cupom de desconto.

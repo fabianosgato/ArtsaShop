@@ -39,7 +39,8 @@ use Idea\Framework\Services\ServiceCache;
 use Idea\Framework\View\Wsdadm\Components\FormComponent;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Session;
-use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Modules\SalesRules\Services\DiscountRuleService;
 
 class SalesRulesForm extends FormComponent
 {
@@ -109,7 +110,11 @@ class SalesRulesForm extends FormComponent
                             TextInput::make('code')
                                 ->label('Código/Cupom')
                                 ->helperText('Código da Regra ou Cupom de desconto que deve ser utilizado no site')
-                                ->visible(fn(Get $get) => $get('rule_type') !== 'catalog'),
+                                ->visible(fn(Get $get) => $get('rule_type') !== 'catalog')
+                                ->rule(fn(Get $get) => Rule::unique(
+                                    table: 'sales_discount_rule',
+                                    column: 'code'
+                                )->ignore($get('rule_id'), 'rule_id')),
 
                             Select::make('rule_type')
                                 ->label('Tipo da Regra:')
@@ -153,6 +158,9 @@ class SalesRulesForm extends FormComponent
                                 ->required(false),
 
                         ])->columns(1),
+                ]),
+
+                Tabs\Tab::make('Aplicar Regra')->schema([
 
                     Fieldset::make('Onde aplicar a Regra')
                         ->schema([
@@ -210,6 +218,9 @@ class SalesRulesForm extends FormComponent
                                 ->columns(3),
 
                         ])->columns(1),
+                ]),
+
+                Tabs\Tab::make('Descontos na Regra')->schema([
 
                     Fieldset::make('Configurações de valores')
                         ->schema([
@@ -254,16 +265,19 @@ class SalesRulesForm extends FormComponent
         $targets = $data['targets'] ?? [];
         unset($data['targets']);
 
+        // ID da regra (null quando é uma nova regra)
+        $ruleId = !empty($data['rule_id']) ? (int) $data['rule_id'] : null;
+
         // Contexto derivado do tipo da regra
         $data['apply_to'] = ($data['rule_type'] === 'catalog') ? 'product' : 'cart';
 
-        // Regras de catálogo não têm cupom: gera um código interno quando vazio
+        // Regras de catálogo não têm cupom: gera um código interno único quando vazio
         if ($data['rule_type'] === 'catalog' && empty($data['code'])) {
-            $data['code'] = 'CATALOG-' . Str::slug($data['label']);
+            $data['code'] = app(DiscountRuleService::class)->generateCatalogCode(
+                label: $data['label'],
+                ignoreRuleId: $ruleId
+            );
         }
-
-        // ID da regra (null quando é uma nova regra)
-        $ruleId = !empty($data['rule_id']) ? (int) $data['rule_id'] : null;
 
         $salesDiscountRule = SalesDiscountRuleRepository::updateOrCreate(
             id: $ruleId,

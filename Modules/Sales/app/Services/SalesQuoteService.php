@@ -279,11 +279,14 @@ class SalesQuoteService
         // Retorna a quote ativa
         $quote = $this->getActiveQuote();
 
+        // Sem quote ativa não há desconto a revalidar: mantém o carrinho consistente e encerra
         if (!$quote) {
             $cart['discount_rule_id'] = null;
             $cart['payment_method'] = null;
             $cart['discount_amount'] = null;
             $cart['grand_total'] = $cart['subtotal'];
+
+            return $cart;
         }
 
         // Define PIX como padrão apenas se ainda não existir método
@@ -300,52 +303,14 @@ class SalesQuoteService
         $rules = app(DiscountRuleService::class)
             ->getRulesForPayment($quote->payment_method, $subtotal);
 
-        if ($rules->isEmpty()) {
-            $this->clearDiscount($quote->quote_id);
-
-            $cart['discount_rule_id'] = null;
-            $cart['discount_amount'] = 0;
-
-            // NÃO apagar o payment_method
-            $cart['payment_method'] = $quote->payment_method;
-
-            $cart['grand_total'] = $cart['subtotal'];
-
-        }
-
         $rule = $rules->first();
 
-        if ($rule) {
+        // Sem regra para o método de pagamento: limpa o desconto e mantém o pagamento
+        if (!$rule) {
 
-            $discountAmount = app(DiscountCalculatorService::class)
-                ->calculate($subtotal, $rule);
+            $this->clearDiscount($quote->quote_id);
 
-            $grandTotal = $subtotal - $discountAmount;
-
-            SalesOrderQuoteRepository::loadModel()::query()
-                ->where(
-                    column: 'quote_id',
-                    operator: '=',
-                    value: $quote->quote_id
-                )
-                ->where(
-                    column: 'session_id',
-                    operator: '=',
-                    value: session()->getId()
-                )
-                ->update([
-                    'discount_rule_id' => $rule->rule_id,
-                    'payment_method' => $quote->payment_method,
-                    'discount_amount' => $discountAmount,
-                    'grand_total' => $grandTotal,
-                ]);
-
-            $cart['discount_rule_id'] = $rule->rule_id;
-            $cart['payment_method'] = $quote->payment_method;
-            $cart['discount_amount'] = $discountAmount;
-            $cart['grand_total'] = $grandTotal;
-
-        } else {
+            // clearDiscount() apaga payment_method/grand_total: restaura o método e o total
             SalesOrderQuoteRepository::loadModel()::query()
                 ->where(
                     column: 'quote_id',
@@ -362,7 +327,42 @@ class SalesQuoteService
                     'discount_amount' => 0,
                     'grand_total' => $subtotal,
                 ]);
+
+            $cart['discount_rule_id'] = null;
+            $cart['discount_amount'] = 0;
+            $cart['payment_method'] = $quote->payment_method;
+            $cart['grand_total'] = $subtotal;
+
+            return $cart;
         }
+
+        $discountAmount = app(DiscountCalculatorService::class)
+            ->calculate($subtotal, $rule);
+
+        $grandTotal = $subtotal - $discountAmount;
+
+        SalesOrderQuoteRepository::loadModel()::query()
+            ->where(
+                column: 'quote_id',
+                operator: '=',
+                value: $quote->quote_id
+            )
+            ->where(
+                column: 'session_id',
+                operator: '=',
+                value: session()->getId()
+            )
+            ->update([
+                'discount_rule_id' => $rule->rule_id,
+                'payment_method' => $quote->payment_method,
+                'discount_amount' => $discountAmount,
+                'grand_total' => $grandTotal,
+            ]);
+
+        $cart['discount_rule_id'] = $rule->rule_id;
+        $cart['payment_method'] = $quote->payment_method;
+        $cart['discount_amount'] = $discountAmount;
+        $cart['grand_total'] = $grandTotal;
 
         return $cart;
 

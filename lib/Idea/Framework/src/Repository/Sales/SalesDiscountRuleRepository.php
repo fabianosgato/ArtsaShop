@@ -32,7 +32,7 @@ class SalesDiscountRuleRepository extends AbstractRepository
     protected static $model = SalesDiscountRule::class;
 
     /**
-     * Retorna a regra ativa, dentro da vigência, pelo cupom de desconto
+     * Retorna a regra ativa de cupom, dentro da vigência, pelo código do cupom
      * @param string $code
      * @return \App\Models\SalesDiscountRule|null
      */
@@ -46,6 +46,11 @@ class SalesDiscountRuleRepository extends AbstractRepository
                 column: 'code',
                 operator: '=',
                 value: $code
+            )
+            ->where(
+                column: 'rule_type',
+                operator: '=',
+                value: 'coupon'
             )
             ->where(
                 column: 'is_active',
