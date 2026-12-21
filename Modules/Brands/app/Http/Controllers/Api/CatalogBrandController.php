@@ -36,10 +36,18 @@ class CatalogBrandController extends Controller
     {
 
         // Retorna os itens por página
-        $perPage = $request->get('per_page', 20);
+        $perPage = min((int) $request->get('per_page', 20), 100);
 
         // Retorna as Marcas do sistema
         $brands = CatalogProductBrandRepository::getBrands($perPage);
+
+        // Padroniza o contrato com store/update (camelCase)
+        $brands->through(fn($brand) => [
+            'brandId' => (int) $brand->brand_id,
+            'brandName' => $brand->brand_name,
+            'brandKey' => $brand->brand_key,
+            'brandUrl' => $brand->brand_url,
+        ]);
 
         // Response Json
         return response()->json(
@@ -54,42 +62,18 @@ class CatalogBrandController extends Controller
     public function store(Request $request)
     {
 
-        // Valida o nome e a key da Marca
-        if ($request->get('brandName') && $request->get('brandKey')) {
-
-            $catalogProductBrand = CatalogProductBrandService::saveBrands([
-                'brandName' => $request->get('brandName'),
-                'brandKey' => $request->get('brandKey'),
-                'brandUrl' => $request->get('brandUrl'),
-            ]);
-
-            if ($catalogProductBrand) {
-
-                return response()->json([
-                    'request_info' => [
-                        'success' => true
-                    ],
-                    'request_metadata' => [
-                        'created_at' => date('Y-m-d H:i:s'),
-                        'processed_at' => date('Y-m-d H:i:s'),
-                    ],
-                    'data' => $this->response($catalogProductBrand),
-                ]);
-
-            }
-
-        }
-
-        return response()->json([
-            'request_info' => [
-                'success' => false
-            ],
-            'request_metadata' => [
-                'created_at' => date('Y-m-d H:i:s'),
-                'processed_at' => date('Y-m-d H:i:s'),
-            ],
-            'data' => []
+        $data = $request->validate([
+            'brandName' => 'required|string|max:255',
+            'brandKey' => 'required|string|max:255',
+            'brandUrl' => 'nullable|string|max:255',
         ]);
+
+        $catalogProductBrand = CatalogProductBrandService::saveBrands($data);
+
+        return response()->json(
+            $this->response($catalogProductBrand),
+            201
+        );
 
     }
 
@@ -99,29 +83,77 @@ class CatalogBrandController extends Controller
     public function update(Request $request, $key)
     {
 
-        // Valida o nome e a key da Marca
-        if ($request->get('brandName') && $request->get('brandKey')) {
+        $data = $request->validate([
+            'brandName' => 'required|string|max:255',
+            'brandUrl' => 'nullable|string|max:255',
+        ]);
 
-            $catalogProductBrand = CatalogProductBrandService::saveBrands([
-                'brandName' => $request->get('brandName'),
-                'brandKey' => $request->get('brandKey'),
-                'brandUrl' => $request->get('brandUrl'),
-            ]);
+        // A marca é identificada pela key da rota
+        $catalogProductBrand = CatalogProductBrandRepository::getBrandByKey(
+            brandKey: $key
+        );
 
-            if ($catalogProductBrand) {
+        if (!$catalogProductBrand) {
+            return response()->json(
+                $this->error("Marca não encontrada para a key {$key}."),
+                404
+            );
+        }
 
-                return response()->json(
-                    $this->response($catalogProductBrand)
-                );
+        // Mantém a key da rota: evita criar uma nova marca quando a key do body muda
+        $catalogProductBrand = CatalogProductBrandService::saveBrands([
+            'brandName' => $data['brandName'],
+            'brandKey' => $key,
+            'brandUrl' => $data['brandUrl'] ?? null,
+        ]);
 
-            }
+        return response()->json(
+            $this->response($catalogProductBrand)
+        );
+
+    }
+
+    /**
+     * Remove uma marca do sistema.
+     * Bloqueia a exclusão quando existirem produtos associados.
+     */
+    public function destroy(string $key)
+    {
+
+        // Retorna a marca pela key
+        $catalogProductBrand = CatalogProductBrandRepository::getBrandByKey(
+            brandKey: $key
+        );
+
+        if (!$catalogProductBrand) {
+            return response()->json(
+                $this->error("Marca não encontrada para a key {$key}."),
+                404
+            );
+        }
+
+        try {
+
+            // Exclui a marca, o SEO e os UrlRewrites (bloqueia com produtos)
+            CatalogProductBrandRepository::deleteBrand(
+                brandId: (int) $catalogProductBrand->brand_id
+            );
+
+        } catch (\Throwable $e) {
+
+            return response()->json(
+                $this->error($e->getMessage()),
+                422
+            );
 
         }
 
-        return response()->json([
-            'error' => true,
-            'message' => 'Dados Vazios'
-        ]);
+        return response()->json(
+            $this->response([
+                'brand_id' => (int) $catalogProductBrand->brand_id,
+                'brand_key' => $catalogProductBrand->brand_key,
+            ])
+        );
 
     }
 

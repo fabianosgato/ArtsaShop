@@ -37,7 +37,7 @@ Route::middleware('auth:sanctum')->prefix('v1')->group(function () {
             ->name('api.v1.catalog.brand.update');
 
         // Deleta uma marca no sistema
-        Route::Delete('/', [\Modules\Brands\Http\Controllers\Api\CatalogBrandController::class, 'destroy'])
+        Route::Delete('/{key}', [\Modules\Brands\Http\Controllers\Api\CatalogBrandController::class, 'destroy'])
             ->name('api.v1.catalog.brand.delete');
 
     });

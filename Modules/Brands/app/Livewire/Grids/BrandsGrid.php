@@ -85,12 +85,29 @@ class BrandsGrid extends Grid
                         ->icon(null)
                         ->modalHeading("Exclusão da Marca")
                         ->modalDescription("Deseja Excluir essa Marca")
-                        ->successNotification(
-                            Notification::make()
-                                ->success()
-                                ->title('Exclusão da Marca')
-                                ->body('Marca Excluída com Sucesso')
-                        )
+                        ->action(function (CatalogProductBrand $record): void {
+
+                            try {
+                                // Bloqueia a exclusão quando existirem produtos associados
+                                CatalogProductBrandRepository::deleteBrand((int) $record->brand_id);
+
+                                Notification::make()
+                                    ->success()
+                                    ->title('Exclusão da Marca')
+                                    ->body('Marca Excluída com Sucesso')
+                                    ->send();
+
+                            } catch (\Throwable $e) {
+
+                                Notification::make()
+                                    ->danger()
+                                    ->title('Não foi possível excluir a marca')
+                                    ->body($e->getMessage())
+                                    ->send();
+
+                            }
+
+                        })
                 ]),
             ])
             ->toolbarActions([

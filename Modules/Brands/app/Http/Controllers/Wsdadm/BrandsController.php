@@ -20,6 +20,7 @@ namespace Modules\Brands\Http\Controllers\Wsdadm;
 
 use Idea\Framework\Admin\AdminController;
 use Idea\Framework\Repository\Brand\CatalogProductBrandRepository;
+use Illuminate\Support\Facades\Session;
 
 class BrandsController extends AdminController
 {
@@ -50,6 +51,14 @@ class BrandsController extends AdminController
     {
 
         $catalogProductBrand = CatalogProductBrandRepository::find($id);
+
+        if (!$catalogProductBrand) {
+
+            Session::flash('error', "Marca inexistente com o ID {$id}!");
+
+            return redirect()->route('wsdadm.brands');
+
+        }
 
         // Retorna a View
         return view('wsdadm.partials.forms', [

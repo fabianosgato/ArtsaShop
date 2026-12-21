@@ -29,6 +29,7 @@ use Idea\Framework\Repository\Brand\CatalogProductBrandRepository;
 use Idea\Framework\Repository\System\SysUrlRewriteRepository;
 use Idea\Framework\View\Wsdadm\Components\FormComponent;
 use Idea\Framework\View\Wsdadm\Concerns\HasSeoForm;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
 
@@ -93,38 +94,50 @@ class CatalogProductBrandForm extends FormComponent
     protected function saveData(array $data): CatalogProductBrand
     {
 
-        $catalogProductBrand = CatalogProductBrandRepository::updateOrCreate(
-            id: $data['brand_id'],
-            values: [
-                'brand_name' => $data['brand_name'],
-                'page_title' => $data['page_title'],
-                'brand_key' => Str::slug($data['page_title']),
-                'brand_url' => $data['brand_url'],
-                'content' => $data['content'],
-                'is_salable' => $data['is_salable'],
-            ]
-        );
+        // Marca + SEO + UrlRewrite de forma atômica
+        $catalogProductBrand = DB::transaction(function () use ($data) {
 
-        if ($catalogProductBrand) {
+            $catalogProductBrand = CatalogProductBrandRepository::updateOrCreate(
+                id: $data['brand_id'],
+                values: [
+                    'brand_name' => $data['brand_name'],
+                    'page_title' => $data['page_title'],
+                    'brand_key' => Str::slug($data['brand_name']),
+                    'brand_url' => $data['brand_url'],
+                    'content' => $data['content'],
+                    'is_salable' => $data['is_salable'],
+                ]
+            );
 
-            if (!empty($postData['brand_id'])) {
-                $message = "Marca atualizada com sucesso";
+            if ($catalogProductBrand) {
 
-            } else {
-                $message = 'Marca criada com sucesso!';
+                // Disponibiliza o ID e o slug atuais para o SEO
+                $this->data['brand_id'] = $catalogProductBrand->brand_id;
+                $this->data['slug_key'] = $catalogProductBrand->brand_key;
+
+                // Salva os dados do SEO
+                $this->saveSeo();
+
+                // Salva na tabela de UrlRewrite
+                SysUrlRewriteRepository::saveUrlRewrite([
+                    'request_path' => $catalogProductBrand->brand_key,
+                    'target_path' => 'brand/' . $catalogProductBrand->brand_id,
+                    'target_type' => 'brand',
+                    'is_system' => 1,
+                ]);
 
             }
 
-            // Salva os dados do SEO
-            $this->saveSeo();
+            return $catalogProductBrand;
 
-            // Salva na tabela de UrlRewrite
-            SysUrlRewriteRepository::saveUrlRewrite([
-                'request_path' => $catalogProductBrand->brand_key,
-                'target_path' => 'brand/' . $catalogProductBrand->brand_id,
-                'target_type' => 'brand',
-                'is_system' => 1,
-            ]);
+        });
+
+        if ($catalogProductBrand) {
+
+            // Mensagem conforme criação ou atualização
+            $message = $catalogProductBrand->wasRecentlyCreated
+                ? 'Marca criada com sucesso!'
+                : 'Marca atualizada com sucesso';
 
             // Mensagem de sucesso ao salvar os dados
             Session::flash('success', $message);

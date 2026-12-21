@@ -53,9 +53,10 @@ class CatalogProductBrandRepository extends AbstractRepository
     {
         return self::getData()
             ->select([
-                'brand_id as id',
-                'brand_name as brand',
-                'brand_key as slug'
+                'brand_id',
+                'brand_name',
+                'brand_key',
+                'brand_url',
             ])
             ->orderBy('brand_name')
             ->paginate($perPage);
@@ -94,8 +95,9 @@ class CatalogProductBrandRepository extends AbstractRepository
         DB::beginTransaction();
 
         try {
-            // Verifica se a marca tem produtos associados
-            $productsCount = CatalogProduct::query()
+            // Verifica se a marca tem produtos associados (em qualquer loja:
+            // o cascade do banco não respeita o global scope de loja)
+            $productsCount = CatalogProduct::withoutGlobalScope('store')
                 ->where(
                     column: 'brand_id',
                     operator: '=',
