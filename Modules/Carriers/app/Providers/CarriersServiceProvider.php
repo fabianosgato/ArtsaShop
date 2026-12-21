@@ -3,6 +3,10 @@
 namespace Modules\Carriers\Providers;
 
 use Illuminate\Support\Facades\Blade;
+use Modules\Carriers\Services\Methods\FixedShippingMethod;
+use Modules\Carriers\Services\Methods\FreeShippingMethod;
+use Modules\Carriers\Services\Methods\WeightShippingMethod;
+use Modules\Carriers\Services\ShippingMethodManager;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class CarriersServiceProvider extends ModuleServiceProvider
@@ -30,6 +34,20 @@ class CarriersServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->app->register(RouteServiceProvider::class);
+
+        // Estratégias de métodos de entrega (novo método = nova classe + tag)
+        $this->app->tag([
+            FixedShippingMethod::class,
+            FreeShippingMethod::class,
+            WeightShippingMethod::class,
+        ], 'shipping.methods');
+
+        // Manager que resolve a estratégia de cada transportadora
+        $this->app->singleton(ShippingMethodManager::class, function ($app) {
+            return new ShippingMethodManager(
+                methods: array_values(iterator_to_array($app->tagged('shipping.methods')))
+            );
+        });
     }
 
     /**

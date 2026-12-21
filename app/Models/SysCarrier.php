@@ -33,15 +33,25 @@ class SysCarrier extends Model
 		'multiplier' => 'int',
 		'weight_cost_kg' => 'float',
 		'highest_cost_kg' => 'float',
+		'fixed_cost' => 'float',
+		'min_subtotal' => 'float',
+		'sort_order' => 'int',
 		'status' => 'bool'
 	];
 
 	protected $fillable = [
 		'carrier_name',
+		'method_code',
+		'title',
 		'multiplier',
 		'pricing_type',
 		'weight_cost_kg',
 		'highest_cost_kg',
+		'fixed_cost',
+		'charge_type',
+		'min_subtotal',
+		'error_message',
+		'sort_order',
 		'status'
 	];
 }

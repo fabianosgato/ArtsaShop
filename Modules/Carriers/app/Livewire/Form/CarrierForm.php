@@ -23,8 +23,11 @@ use App\Models\SysCarrier;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Utilities\Get;
 use Idea\Framework\Repository\System\SysCarrierRepository;
 use Idea\Framework\View\Wsdadm\Components\FormComponent;
 use Illuminate\Support\Facades\Session;
@@ -55,7 +58,7 @@ class CarrierForm extends FormComponent
 
     protected function getSuccessBody(): string
     {
-        return 'O Status de produto foi inserido/atualizado com sucesso.';
+        return 'A Transportadora foi inserida/atualizada com sucesso.';
     }
 
     protected function getRedirectUrl(): ?string
@@ -65,6 +68,12 @@ class CarrierForm extends FormComponent
 
     protected function saveData(array $data): SysCarrier
     {
+
+        // Normaliza campos com default do banco (evita NULL explícito)
+        $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
+        $data['multiplier'] = (int) ($data['multiplier'] ?? 1);
+        $data['charge_type'] = $data['charge_type'] ?? 'order';
+        $data['fixed_cost'] = $data['fixed_cost'] ?? 0;
 
         $sysCarrier = SysCarrierRepository::updateOrCreate(
             id: $data['carrier_id'],
@@ -91,27 +100,118 @@ class CarrierForm extends FormComponent
 
                     Hidden::make('carrier_id'),
 
-                    TextInput::make('carrier_name')
-                        ->label('Nome da Transportadora')
-                        ->required(),
+                    Fieldset::make('Geral')
+                        ->schema([
 
-                    TextInput::make('multiplier')
-                        ->label('Multiplicador da Transportadora')
-                        ->numeric()
-                        ->required(),
+                            TextInput::make('carrier_name')
+                                ->label('Nome da Transportadora')
+                                ->helperText('Nome usado no painel administrativo')
+                                ->required(),
 
-                    Select::make('pricing_type')
-                        ->label('Tipo de Calculo')
-                        ->helperText('Informe o tipo de calculo usado para o calculo dos preços: Peso Pesado OU Maior Peso (Peso Pesado OU Peso Cubado)')
-                        ->options([
-                            'WEIGHT' => 'Peso Pesado',
-                            'GREATER_WEIGHT' => 'Maior peso',
-                        ]),
+                            Select::make('method_code')
+                                ->label('Método de Entrega')
+                                ->helperText('Método usado no cálculo do frete')
+                                ->options([
+                                    'fixed' => 'Valor Fixo',
+                                    'free' => 'Entrega Grátis',
+                                    'weight' => 'Correios (por peso)',
+                                ])
+                                ->required()
+                                ->live()
+                                ->searchable(false),
 
-                    Radio::make('status')
-                        ->label('Transportadora Ativa?')
-                        ->boolean()
-                        ->required()
+                            TextInput::make('title')
+                                ->label('Título no Site')
+                                ->helperText('Título exibido para o cliente no checkout'),
+
+                            TextInput::make('sort_order')
+                                ->label('Ordem')
+                                ->helperText('Ordem de exibição das opções de entrega')
+                                ->numeric()
+                                ->default(0),
+
+                            Radio::make('status')
+                                ->label('Transportadora Ativa?')
+                                ->boolean()
+                                ->required(),
+
+                        ])->columns(2),
+
+                    Fieldset::make('Valor Fixo')
+                        ->visible(fn(Get $get) => $get('method_code') === 'fixed')
+                        ->schema([
+
+                            Select::make('charge_type')
+                                ->label('Tipo de Cobrança')
+                                ->options([
+                                    'order' => 'Por Pedido',
+                                    'item' => 'Por Item',
+                                ])
+                                ->default('order')
+                                ->required(fn(Get $get) => $get('method_code') === 'fixed')
+                                ->searchable(false),
+
+                            TextInput::make('fixed_cost')
+                                ->label('Valor do Frete')
+                                ->numeric()
+                                ->prefix('R$')
+                                ->required(fn(Get $get) => $get('method_code') === 'fixed'),
+
+                        ])->columns(2),
+
+                    Fieldset::make('Entrega Grátis')
+                        ->visible(fn(Get $get) => $get('method_code') === 'free')
+                        ->schema([
+
+                            TextInput::make('min_subtotal')
+                                ->label('Valor Mínimo do Pedido')
+                                ->helperText('Deixe vazio para a entrega grátis estar sempre disponível')
+                                ->numeric()
+                                ->prefix('R$'),
+
+                        ])->columns(1),
+
+                    Fieldset::make('Correios / Peso')
+                        ->visible(fn(Get $get) => $get('method_code') === 'weight')
+                        ->schema([
+
+                            Select::make('pricing_type')
+                                ->label('Tipo de Cálculo')
+                                ->options([
+                                    'WEIGHT' => 'Peso',
+                                    'GREATER_WEIGHT' => 'Maior peso (peso cubado)',
+                                ])
+                                ->default('WEIGHT')
+                                ->required(fn(Get $get) => $get('method_code') === 'weight')
+                                ->searchable(false),
+
+                            TextInput::make('multiplier')
+                                ->label('Multiplicador')
+                                ->numeric()
+                                ->default(1),
+
+                            TextInput::make('weight_cost_kg')
+                                ->label('Custo por Kg')
+                                ->numeric()
+                                ->prefix('R$'),
+
+                            TextInput::make('highest_cost_kg')
+                                ->label('Custo Máximo')
+                                ->helperText('Limite máximo do frete por peso (0 = sem limite)')
+                                ->numeric()
+                                ->prefix('R$'),
+
+                        ])->columns(2),
+
+                    Fieldset::make('Mensagens')
+                        ->schema([
+
+                            Textarea::make('error_message')
+                                ->label('Mensagem de Erro Apresentada')
+                                ->helperText('Exibida quando a entrega não estiver disponível')
+                                ->rows(3),
+
+                        ])->columns(1),
 
                 ])
 

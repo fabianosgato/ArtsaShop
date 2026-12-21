@@ -55,6 +55,22 @@ class CarrierGrid extends Grid
                     ->toggleable()
                     ->searchable(['carrier_name']),
 
+                TextColumn::make('method_code')
+                    ->label("Método")
+                    ->badge()
+                    ->formatStateUsing(fn(?string $state) => match ($state) {
+                        'fixed' => 'Valor Fixo',
+                        'free' => 'Entrega Grátis',
+                        'weight' => 'Correios (peso)',
+                        default => $state ?? '-',
+                    })
+                    ->toggleable(),
+
+                TextColumn::make('title')
+                    ->label("Título no Site")
+                    ->toggleable()
+                    ->searchable(['title']),
+
                 TextColumn::make('status')
                     ->label("Ativo")
                     ->toggleable()
@@ -82,13 +98,13 @@ class CarrierGrid extends Grid
                     DeleteAction::make()
                         ->label('Excluir')
                         ->icon(null)
-                        ->modalHeading("Excluir Transpordadora")
-                        ->modalDescription("Deseja Excluir Essa Transpordadora?")
+                        ->modalHeading("Excluir Transportadora")
+                        ->modalDescription("Deseja Excluir Essa Transportadora?")
                         ->successNotification(
                             Notification::make()
                                 ->success()
-                                ->title('Transpordadora Excluída')
-                                ->body('Transpordadora foi excluida com sucesso'),
+                                ->title('Transportadora Excluída')
+                                ->body('A Transportadora foi excluída com sucesso'),
                         )
                 ])
 

@@ -24,6 +24,7 @@ use Idea\Framework\Admin\Components\GridsTitlesCompoments;
 use Idea\Framework\Admin\Components\MenuBuilderComponent;
 use Idea\Framework\View\Front\Breadcrumbs\BreadcrumbsManager;
 use Idea\Framework\View\Front\Breadcrumbs\Generator;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\View\Compilers\BladeCompiler;
 use Livewire\Livewire;
@@ -147,6 +148,11 @@ class IdeaFrameworkServiceProvider extends ServiceProvider
 
     protected function setupConfigModules(): void
     {
+
+        // Banco não migrado (instalação nova/testes): ainda não há configurações
+        if (!Schema::hasTable('sys_config_data')) {
+            return;
+        }
 
         // 1. Lista módulos
         $modules = Module::allEnabled();
