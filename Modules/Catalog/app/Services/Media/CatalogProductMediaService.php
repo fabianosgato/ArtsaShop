@@ -25,6 +25,7 @@ use Idea\Framework\Media\Storage\ImageStorage;
 use Idea\Framework\Media\Validation\ImageValidator;
 use Idea\Framework\Repository\Catalog\CatalogProductMediaRepository;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class CatalogProductMediaService
@@ -123,8 +124,8 @@ class CatalogProductMediaService
                                 'media_id' => $catalogProductImage->media_id,
                                 'product_id' => $catalogProduct->product_id,
                                 'media_type' => 'webp',
-                                'media_file' => $stored['product_main']['relative_path'] ?? $stored['product_listing']['relative_path'] ?? '',
-                                'media_url' => $stored['product_main']['url'] ?? $stored['product_listing']['url'] ?? '',
+                                'media_file' => $stored['product_main']->imageRelativePath ?? $stored['product_listing']->imageRelativePath ?? '',
+                                'media_url' => $stored['product_main']->imageUrl ?? $stored['product_listing']->imageUrl ?? '',
                                 'sort_order' => $idx
                             ]);
 
@@ -135,8 +136,8 @@ class CatalogProductMediaService
                                 CatalogProductsRepository::updateImageProduct(
                                     $catalogProduct->product_id,
                                     [
-                                        'image' => $stored['product_page']['url'] ?? '',
-                                        'thumbnail' => $stored['product_thumbnail']['url'] ?? ''
+                                        'image' => $stored['product_page']->imageUrl ?? '',
+                                        'thumbnail' => $stored['product_thumbnail']->imageUrl ?? ''
                                     ]
                                 );
 
@@ -155,79 +156,106 @@ class CatalogProductMediaService
     }
 
     /**
-     * Metodo que valida as imagens do produto e realiza os resizes
-     * @param array $dataPost
+     * Metodo que valida as imagens do produto e realiza os resizes.
+     * As imagens antigas só são substituídas quando ao menos uma nova é processada.
+     * @param array $images Lista de imagens (URL ou caminho no disco público)
      * @param \App\Models\CatalogProduct $catalogProduct
      * @return void
-     * @throws \Exception
      */
-    public function processImages(array $dataPost, CatalogProduct $catalogProduct): void
+    public function processImages(array $images, CatalogProduct $catalogProduct): void
     {
 
-        // Exclui as imagens do produto
+        if (empty($images)) {
+            return;
+        }
+
+        // Diretório criado UMA ÚNICA VEZ
+        $targetDir = MediaDownloader::createDispersedPath($catalogProduct->sku);
+
+        if (!$targetDir) {
+            Log::warning('Não foi possível criar o diretório de imagens do produto', ['sku' => $catalogProduct->sku]);
+            return;
+        }
+
+        $processed = [];
+
+        foreach ($images as $idx => $image) {
+
+            // Realiza o download da Imagem
+            $originalPath = MediaDownloader::getImageDownloadedPath(
+                $image,
+                $catalogProduct->sku,
+                $idx
+            );
+
+            // Imagem inválida: descarta apenas esta e continua
+            if (!$originalPath || !ImageValidator::isValid($originalPath)) {
+
+                if ($originalPath && file_exists($originalPath)) {
+                    @unlink($originalPath);
+                }
+
+                Log::warning('Imagem do produto inválida', ['sku' => $catalogProduct->sku, 'image' => $image]);
+                continue;
+            }
+
+            // Resize das imagens
+            $resized = ImageResizer::resize($originalPath);
+
+            if (count($resized) === 0) {
+                continue;
+            }
+
+            // Salva as imagens no disco
+            $stored = ImageStorage::save(
+                images: $resized,
+                absoluteTargetDir: $targetDir,
+                baseName: "{$catalogProduct->sku}_{$idx}"
+            );
+
+            if (empty($stored)) {
+                continue;
+            }
+
+            $processed[] = $stored;
+        }
+
+        // Nenhuma imagem nova processada: preserva as imagens atuais
+        if (empty($processed)) {
+            return;
+        }
+
+        // Substitui as imagens antigas
         CatalogProductMediaRepository::deleteImagesProduct(
             $catalogProduct->product_id
         );
 
-        if (count($dataPost['product']['images']) > 0) {
+        foreach ($processed as $position => $stored) {
 
-            foreach ($dataPost['product']['images'] as $idx => $image) {
+            // Salva a imagem no repositório - usa chaves do config
+            CatalogProductMediaRepository::create([
+                'product_id' => $catalogProduct->product_id,
+                'media_type' => 'webp',
+                'media_file' => $stored['product_main']->imageRelativePath ?? $stored['product_listing']->imageRelativePath ?? '',
+                'media_url' => $stored['product_main']->imageUrl ?? $stored['product_listing']->imageUrl ?? '',
+                'sort_order' => $position,
+            ]);
 
-                // Diretório criado UMA ÚNICA VEZ
-                $targetDir = MediaDownloader::createDispersedPath($catalogProduct->sku);
+            // Deverá salvar no produto somente a primeira imagem, pois é a principal
+            if ($position === 0) {
 
-                // Realiza o download da Imagem
-                $originalPath = MediaDownloader::getImageDownloadedPath(
-                    $image,
-                    $catalogProduct->sku,
-                    $idx
+                // Salva as imagens na tabela de produtos - usa chaves do config
+                CatalogProductsRepository::updateImageProduct(
+                    $catalogProduct->product_id,
+                    [
+                        'image' => $stored['product_page']->imageUrl ?? '',
+                        'thumbnail' => $stored['product_thumbnail']->imageUrl ?? ''
+                    ]
                 );
-
-                if (!$originalPath || !ImageValidator::isValid($originalPath)) {
-                    // remove lixo
-                    @unlink($originalPath);
-                }
-
-                // Resize das imagens
-                $resized = ImageResizer::resize($originalPath);
-
-                if (count($resized) > 0) {
-
-                    // Salva as imagens no disco
-                    $stored = ImageStorage::save(
-                        images: $resized,
-                        absoluteTargetDir: $targetDir,
-                        baseName: "{$catalogProduct->sku}_{$idx}"
-                    );
-
-                    // Salva a imagem no repositorio - usa chaves do config
-                    CatalogProductMediaRepository::create([
-                        'product_id' => $catalogProduct->product_id,
-                        'media_type' => 'webp',
-                        'media_file' => $stored['product_main']['relative_path'] ?? $stored['product_listing']['relative_path'] ?? '',
-                        'media_url' => $stored['product_main']['url'] ?? $stored['product_listing']['url'] ?? '',
-                    ]);
-
-                    // Deverá salvar no produto somente a primeira imagem, pois é a principal
-                    if ($idx == 0) {
-
-                        // Salva as imagens na tabela de produtos - usa chaves do config
-                        CatalogProductsRepository::updateImageProduct(
-                            $catalogProduct->product_id,
-                            [
-                                'image' => $stored['product_page']['url'] ?? '',
-                                'thumbnail' => $stored['product_thumbnail']['url'] ?? ''
-                            ]
-                        );
-
-                    }
-
-                }
 
             }
 
         }
-
 
     }
 

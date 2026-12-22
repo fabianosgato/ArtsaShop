@@ -150,6 +150,14 @@ trait ProductApi
                 attributeSetId:$product->attribute_set_id
             );
 
+            // O grupo de atributos pode não ter categoria vinculada
+            if (!$category) {
+                return [
+                    'categorySlug' => '',
+                    'categoryName' => '',
+                ];
+            }
+
             return [
                 'categorySlug' => $category->slug_key,
                 'categoryName' => $category->category,
@@ -157,8 +165,8 @@ trait ProductApi
 
         } else {
             return [
-                'categorySlug' => $product->category_slug_key,
-                'categoryName' => $product->category_name,
+                'categorySlug' => $product->category_slug_key ?? '',
+                'categoryName' => $product->category_name ?? '',
             ];
 
         }

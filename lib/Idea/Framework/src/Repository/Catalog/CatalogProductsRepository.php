@@ -158,16 +158,33 @@ class CatalogProductsRepository extends AbstractRepository
     }
 
     /**
+     * Sincroniza as tags do produto: insere as informadas e remove as que saíram.
+     * @param int $productId
+     * @param array $tagIds
+     * @return void
+     */
+    public static function syncProductTags(int $productId, array $tagIds): void
+    {
+        // Sem o global scope de loja: a sincronização vale para o produto, não para a loja atual
+        $product = self::loadModel()::withoutGlobalScope('store')
+            ->find($productId);
+
+        $product?->tags()->sync(
+            array_unique(array_map('intval', $tagIds))
+        );
+    }
+
+    /**
      * Metodo principal de retorno dos produtos
-     * @param array $colums
+     * @param array $columns
      * @return \Illuminate\Database\Eloquent\Builder
      */
-    public static function getProducts(array $colums = []): Builder
+    public static function getProducts(array $columns = []): Builder
     {
 
         // Inicializa a query do produto
         $query = self::loadModel()::query();
-        $arrayColumns = count($colums) == 0 ? self::catalogProductColums() : $colums;
+        $arrayColumns = count($columns) == 0 ? self::catalogProductColums() : $columns;
 
         $query->addSelect(
             $arrayColumns
@@ -402,7 +419,7 @@ class CatalogProductsRepository extends AbstractRepository
 
         if (empty($search)) {
             return self::getProducts(
-                colums: self::catalogSimpleColums()
+                columns: self::catalogSimpleColums()
             )
                 ->where('catalog_product.status_id', '=', 1)
                 ->orderByDesc('catalog_product.product_id')
@@ -411,7 +428,7 @@ class CatalogProductsRepository extends AbstractRepository
 
         // Query base
         $query = self::getProducts(
-            colums: self::catalogSimpleColums()
+            columns: self::catalogSimpleColums()
         );
 
         // Apenas produtos ativos
@@ -700,21 +717,14 @@ class CatalogProductsRepository extends AbstractRepository
     public static function getProductBySku($productSku): ?CatalogProduct
     {
 
-        // Inicializa a query do produto
-        $query = self::getData();
-
-        // Seleciona o produto pelo ID
-        $query->where(
-            column: 'catalog_product.sku',
-            operator: '=',
-            value: $productSku
-        );
-
-        if ($query->exists()) {
-            return $query->first();
-        }
-
-        return null;
+        // Query completa do produto (joins de marca, preço, status, categoria...)
+        return self::getProducts()
+            ->where(
+                column: 'catalog_product.sku',
+                operator: '=',
+                value: $productSku
+            )
+            ->first();
 
     }
 
@@ -809,8 +819,8 @@ class CatalogProductsRepository extends AbstractRepository
 
     /**
      * Metodo responsavel por alterar a Marca de um produto
-     * @param $productId
-     * @param $brandId
+     * @param int $productId
+     * @param int $brandId
      * @return void
      */
     public static function updateProductBrand(int $productId, int $brandId): void
@@ -828,6 +838,7 @@ class CatalogProductsRepository extends AbstractRepository
      */
     public static function deleteProduct(int $productId): void
     {
+
         DB::beginTransaction();
 
         try {
@@ -869,8 +880,12 @@ class CatalogProductsRepository extends AbstractRepository
                 ->where('object_id', '=', (string) $productId)
                 ->delete();
 
-            // 11. Por fim, exclui o produto
-            CatalogProduct::query()->where('product_id', '=', $productId)->delete();
+            // 11. Por fim, exclui o produto.
+            // Sem o global scope de loja: os dados relacionados já foram removidos
+            // e o produto não pode ficar órfão quando o admin está em outra loja.
+            CatalogProduct::withoutGlobalScope('store')
+                ->where('product_id', '=', $productId)
+                ->delete();
 
             DB::commit();
 
@@ -878,6 +893,7 @@ class CatalogProductsRepository extends AbstractRepository
             DB::rollBack();
             throw $e;
         }
+
     }
 
     public static function deleteByAttributeSet(int $eavAttributeSetId): void

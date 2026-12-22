@@ -25,6 +25,7 @@ use Idea\Framework\Repository\Catalog\CatalogProductCategoryRepository;
 use Idea\Framework\Repository\Catalog\CatalogProductPricesRepository;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
 use Idea\Framework\Repository\Catalog\CatalogProductStoreRepository;
+use Idea\Framework\Repository\Catalog\CatalogProductTagRepository;
 use Idea\Framework\Repository\Eav\EavAttributeSetRepository;
 use Idea\Framework\Repository\Eav\EavAttributesRepository;
 use Idea\Framework\Repository\System\SysStoreRepository;
@@ -47,6 +48,11 @@ class ProductCrudService extends CatalogProductService
 
     use ProductApi;
 
+    /**
+     * Fator do peso cubado (futuramente configurável)
+     */
+    private const VOLUME_WEIGHT_FACTOR = 5000;
+
     public function __construct(
         protected CatalogProductQueueService     $catalogProductQueueService,
         protected CatalogProductMediaService     $catalogProductMediaService,
@@ -55,6 +61,21 @@ class ProductCrudService extends CatalogProductService
     )
     {
         parent::__construct($serviceCache);
+    }
+
+    /**
+     * Calcula o peso cubado: (altura × largura × comprimento) / fator
+     * @param float $height
+     * @param float $width
+     * @param float $length
+     * @return float
+     */
+    public static function calculateVolumeWeight(float $height, float $width, float $length): float
+    {
+        return round(
+            ($height * $width * $length) / self::VOLUME_WEIGHT_FACTOR,
+            4
+        );
     }
 
     /**
@@ -82,7 +103,11 @@ class ProductCrudService extends CatalogProductService
             'qty' => $payloadSku['stock']['qty'],
             'manufacturing_time' => $payload['manufacturing_time'],
             'weight' => $payloadSku['dimensions']['weight'],
-            'volume_weight' => $payloadSku['dimensions']['weight'],
+            'volume_weight' => self::calculateVolumeWeight(
+                height: (float) $payloadSku['dimensions']['height'],
+                width: (float) $payloadSku['dimensions']['width'],
+                length: (float) $payloadSku['dimensions']['length'],
+            ),
             'height' => $payloadSku['dimensions']['height'],
             'width' => $payloadSku['dimensions']['width'],
             'length' => $payloadSku['dimensions']['length'],
@@ -156,6 +181,10 @@ class ProductCrudService extends CatalogProductService
             // Retorna os atributos do produto
             $attributes = EavAttributesRepository::getAttributesBySetId($eavAttribute['attribute_set_id'])->get();
 
+            // Tags selecionadas no form (IDs): sempre presentes no payload do admin,
+            // permitindo distinguir 'não enviado' de 'todas removidas' (array vazio)
+            $payload['tags'] = array_map('intval', (array) ($data['tags'] ?? []));
+
             if ($attributes) {
                 foreach ($attributes as $attribute) {
                     $payload['skus'][$data['sku']]['attributes'][] = [
@@ -204,17 +233,26 @@ class ProductCrudService extends CatalogProductService
             $processImage = false;
 
             $attributeSet = EavAttributeSetService::saveAttributeSet($payload['attributeSet'] ?? null);
-            if (!$attributeSet) return null;
+            if (!$attributeSet) {
+                DB::rollBack();
+                return null;
+            }
 
             $brandName = data_get($payload, 'brand.brandName');
-            if (!$brandName) return null;
+            if (!$brandName) {
+                DB::rollBack();
+                return null;
+            }
 
             $brand = CatalogProductBrandService::saveBrands([
                 'brandName' => $brandName,
                 'brandKey' => Str::slug($brandName),
             ]);
 
-            if (!$brand) return null;
+            if (!$brand) {
+                DB::rollBack();
+                return null;
+            }
 
             $product = CatalogProductsRepository::getBaseProduct($productSku);
 
@@ -300,20 +338,39 @@ class ProductCrudService extends CatalogProductService
                     ]
                 );
 
-                // Cria uma tag do produto baseado na última categoria
-                $payload['tags'][] = $eavAttributesCategory->category;
+                // Tag do produto baseada na última categoria
+                $categoryTag = CatalogProductTagRepository::firstOrCreateByName(
+                    $eavAttributesCategory->category
+                );
 
             }
 
-            // Vincula as Tags de Produtos
-            foreach ($payload['tags'] ?? [] as $tag) {
-                CatalogProductsRepository::syncTags($product->product_id, $tag);
+            // Tags explícitas do payload (form do admin ou API)
+            if (array_key_exists('tags', $payload)) {
+
+                // Sincroniza o conjunto completo (insere e remove)
+                CatalogProductsRepository::syncProductTags(
+                    productId: $product->product_id,
+                    tagIds: array_merge(
+                        (array) $payload['tags'],
+                        isset($categoryTag) ? [$categoryTag->tag_id] : []
+                    )
+                );
+
+            } elseif (isset($categoryTag)) {
+
+                // Sem tags explícitas: apenas garante a tag da categoria
+                CatalogProductsRepository::syncTags(
+                    $product->product_id,
+                    $categoryTag->tag_name
+                );
+
             }
 
             // Vincula as imagens ao Produto
             if ($processImage)
                 $this->catalogProductMediaService->processImages(
-                    dataPost: $payload,
+                    images: $skuData['images'] ?? [],
                     catalogProduct: $product
                 );
 
@@ -369,6 +426,17 @@ class ProductCrudService extends CatalogProductService
 
         // Exclui o produto definitivamente
         CatalogProductsRepository::deleteProduct($productId);
+
+        // Limpa os caches do produto e das listagens
+        app(ServiceCache::class)
+            ->forgetByKeyList([
+                "product_page_{$productId}",
+                "product_images_component_{$productId}",
+            ])
+            ->forgetByTags([
+                'catalog_products',
+                'catalog_category',
+            ]);
 
     }
 

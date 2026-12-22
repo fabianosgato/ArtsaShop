@@ -39,7 +39,7 @@ final readonly class ProductDetailDto implements JsonSerializable
         protected string $brandSlug,
         protected string $stockStatus,
         protected string $stockStatusKey,
-        protected string $ean,
+        protected ?string $ean,
         protected int $qty,
         protected string $weight,
         protected string $volumeWeight,
@@ -47,8 +47,8 @@ final readonly class ProductDetailDto implements JsonSerializable
         protected string $width,
         protected string $length,
         protected ?string $videoUrl,
-        protected string $image,
-        protected string $thumbnail,
+        protected ?string $image,
+        protected ?string $thumbnail,
         protected string $updatedAt,
         protected int $priceId,
         protected float $price,
@@ -80,16 +80,16 @@ final readonly class ProductDetailDto implements JsonSerializable
             brandSlug: $data['brand_key'],
             stockStatus: $data['status'],
             stockStatusKey: $data['status_key'],
-            ean: $data['ean'],
+            ean: $data['ean'] ?? null,
             qty: $data['qty'],
             weight: $data['weight'],
             volumeWeight: $data['volume_weight'],
             height: $data['height'],
             width: $data['width'],
             length: $data['length'],
-            videoUrl: $data['video_url'],
-            image: $data['image'],
-            thumbnail: $data['thumbnail'],
+            videoUrl: $data['video_url'] ?? null,
+            image: $data['image'] ?? null,
+            thumbnail: $data['thumbnail'] ?? null,
             updatedAt: $data['updated_at'],
 
             priceId: $data['price_id'],
@@ -120,16 +120,16 @@ final readonly class ProductDetailDto implements JsonSerializable
     public function getBrandSlug(): string { return $this->brandSlug; }
     public function getStockStatus(): string { return $this->stockStatus; }
     public function getStockStatusKey(): string { return $this->stockStatusKey; }
-    public function getEan(): string { return $this->ean; }
+    public function getEan(): ?string { return $this->ean; }
     public function getQty(): int { return $this->qty; }
     public function getWeight(): string { return $this->weight; }
     public function getVolumeWeight(): string { return $this->volumeWeight; }
     public function getHeight(): string { return $this->height; }
     public function getWidth(): string { return $this->width; }
     public function getLength(): string { return $this->length; }
-    public function getVideoUrl(): string { return $this->videoUrl; }
-    public function getImage(): string { return $this->image; }
-    public function getThumbnail(): string { return $this->thumbnail; }
+    public function getVideoUrl(): ?string { return $this->videoUrl; }
+    public function getImage(): ?string { return $this->image; }
+    public function getThumbnail(): ?string { return $this->thumbnail; }
     public function getUpdatedAt(): string { return $this->updatedAt; }
 
     public function getImages(): array { return $this->images; }

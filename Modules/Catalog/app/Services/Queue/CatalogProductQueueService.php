@@ -64,10 +64,19 @@ class CatalogProductQueueService
                 productId: $productQueue['product_id']
             );
 
+            // Produto removido/inconsistente: limpa a fila e segue para o próximo
+            if (!$catalogProduct) {
+                CatalogProductQueueRepository::deleteQueue($productQueue['product_id']);
+                continue;
+            }
+
             // Retorna a ultima categoria do produto
             $eavAttributesCategory = CatalogCategoryProductService::getCategoryByAttributeSetId(
                 attributeSetId: $catalogProduct->attribute_set_id
             );
+
+            // Tags apenas deste produto
+            $tags = [];
 
             // Valida se o produto possui
             if ($eavAttributesCategory) {
@@ -86,8 +95,8 @@ class CatalogProductQueueService
 
             }
 
-            // Vincula as Tags de Produtos
-            foreach ($tags ?? [] as $tag) {
+            // Vincula as Tags do produto atual
+            foreach ($tags as $tag) {
                 CatalogProductsRepository::syncTags($catalogProduct->product_id, $tag);
             }
 

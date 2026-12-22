@@ -137,8 +137,8 @@ class CatalogProduct extends Model implements SeoAware
         return $this->belongsToMany(
             CatalogProductTag::class,
             'catalog_product_tags_entity',
-            'catalog_product_tags_entity.product_id',
-            'catalog_product_tags_entity.tag_id'
+            'product_id',
+            'tag_id'
         );
     }
 

@@ -43,7 +43,7 @@ class ImageResizer
         $generatedImages = [];
 
         // Lê o arquivo original UMA vez
-        $originalImage = $manager->read($originalImagePath);
+        $originalImage = $manager->decodePath($originalImagePath);
 
         // Remove metadata EXIF/ICC (via Imagick)
         if ($originalImage->core() instanceof \Imagick) {
@@ -52,13 +52,13 @@ class ImageResizer
 
         foreach (config('idea.images.images_sizes') as $label => [$width, $height]) {
             // Clona a imagem original para não modificar a base
-            $image = $originalImage->clone();
+            $image = clone $originalImage;
 
             // Resize inteligente (mantém aspect ratio, não aumenta)
             $image->scaleDown(width: $width, height: $height);
 
             // Canvas fixo com fundo branco
-            $image->pad($width, $height, 'ffffff');
+            $image->resizeCanvas(width: $width, height: $height, background: 'ffffff');
 
             // Sharpen leve
             $image->sharpen(10);

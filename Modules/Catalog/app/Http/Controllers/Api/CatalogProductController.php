@@ -23,7 +23,7 @@ use Idea\Framework\Concerns\ResultApiResponse;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
 use Illuminate\Http\Request;
 use Modules\Catalog\Concerns\ProductsApiResponse;
-use Modules\Catalog\Services\CatalogProductService;
+use Modules\Catalog\Services\Backend\ProductCrudService;
 use Modules\Catalog\Services\Media\CatalogProductMediaService;
 
 class CatalogProductController extends Controller
@@ -65,43 +65,37 @@ class CatalogProductController extends Controller
     public function store(Request $request): \Illuminate\Http\JsonResponse
     {
 
-        if ($request->accepts(['application/json'])) {
-
-            // Array data vindos da API
-            $arrayData = $request->all();
-
-            if ($arrayData) {
-
-                foreach ($arrayData['skus'] as $skus) {
-
-                    if (!empty($skus['productSku'])) {
-
-                        // Realiza as validações do produto
-                        $catalogProduct = CatalogProductService::saveOrUpdate(
-                            productSku: $skus['productSku'],
-                            payload: json_decode($request->getContent(), true)
-                        );
-
-                        return response()->json(
-                            $this->resultCatalogProduct($catalogProduct)
-                        );
-
-                    }
-
-                }
-
-            } else {
-                return response()->json([
-                    'error' => true,
-                    'message' => 'Dados enviados sao incorretos ',
-                ]);
-            }
+        if (!$request->accepts(['application/json'])) {
+            return response()->json($this->resultError());
         }
 
-        return response()->json([
-            'error' => true,
-            'message' => 'Dados Vazios',
-        ]);
+        // Array data vindos da API
+        $arrayData = $request->all();
+
+        if (!$arrayData) {
+            return response()->json($this->resultErrorEmpty('Dados Vazios'));
+        }
+
+        // Retorna o primeiro SKU enviado
+        $productSku = collect($arrayData['skus'] ?? [])->pluck('productSku')->filter()->first();
+
+        if (!$productSku) {
+            return response()->json($this->resultErrorEmpty('SKU não informado'), 422);
+        }
+
+        // Insere o produto (o service percorre todos os skus do payload)
+        $catalogProduct = app(ProductCrudService::class)->saveOrUpdate(
+            productSku: $productSku,
+            payload: $arrayData
+        );
+
+        if (!$catalogProduct) {
+            return response()->json($this->resultErrorEmpty('Não foi possível salvar o produto'), 422);
+        }
+
+        return response()->json(
+            $this->resultCatalogProduct($catalogProduct)
+        );
 
     }
 
@@ -137,8 +131,8 @@ class CatalogProductController extends Controller
                     if (empty($productImages)) {
 
                         // Atualiza as imagens do produto
-                        CatalogProductMediaService::processImages(
-                            dataPost: $arrayData,
+                        app(CatalogProductMediaService::class)->processImages(
+                            images: $arrayData['product']['images'] ?? [],
                             catalogProduct: $catalogProduct
                         );
 
@@ -201,25 +195,25 @@ class CatalogProductController extends Controller
             );
         }
 
-        foreach ($arrayData['skus'] ?? [] as $skus) {
-            if (!empty($skus['productSku'])) {
-                $catalogProduct = CatalogProductService::saveOrUpdate(
-                    productSku: $skus['productSku'],
-                    payload: $arrayData
-                );
+        // Retorna o primeiro SKU enviado
+        $productSku = collect($arrayData['skus'] ?? [])->pluck('productSku')->filter()->first();
 
-                if ($catalogProduct)
-                    return response()->json(
-                        $this->resultCatalogProduct($catalogProduct)
-                    );
-                else
-                    return response()->json($this->resultNone());
-            }
+        if (!$productSku) {
+            return response()->json($this->resultErrorEmpty('SKU não informado'), 422);
+        }
+
+        // Atualiza o produto (o service percorre todos os skus do payload)
+        $catalogProduct = app(ProductCrudService::class)->saveOrUpdate(
+            productSku: $productSku,
+            payload: $arrayData
+        );
+
+        if (!$catalogProduct) {
+            return response()->json($this->resultErrorEmpty('Não foi possível atualizar o produto'), 422);
         }
 
         return response()->json(
-            $this->resultErrorEmpty('SKU não informado'),
-            422
+            $this->resultCatalogProduct($catalogProduct)
         );
 
     }

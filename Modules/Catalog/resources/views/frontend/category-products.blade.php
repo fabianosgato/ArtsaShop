@@ -13,7 +13,7 @@
             </div>
             <div class="toolbar-bottom">
                 <div class="toolbar">
-                    {{ $products->links('vendor.pagination.tailwind') }}
+                    {{ $products->links('pagination::tailwind') }}
                 </div>
             </div>
         </div>

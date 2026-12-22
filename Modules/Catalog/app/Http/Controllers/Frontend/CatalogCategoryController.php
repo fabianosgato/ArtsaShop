@@ -74,6 +74,9 @@ class CatalogCategoryController extends Controller
 
         }
 
+        // Categoria inexistente
+        abort(404);
+
     }
 
 }

@@ -49,6 +49,14 @@ class ProductController extends AdminController
         // Retorna as informacoes do produto
         $catalogProduct = CatalogProductsRepository::getProductById($id);
 
+        if (!$catalogProduct) {
+
+            Session::flash('error', "Produto inexistente com o ID {$id}!");
+
+            return redirect()->route('wsdadm.catalog.products');
+
+        }
+
         return view('catalog::wsdadm.products.show', [
             'catalogProduct' => $catalogProduct,
         ]);
@@ -64,22 +72,21 @@ class ProductController extends AdminController
         // Retorna as informacoes do produto
         $catalogProduct = CatalogProductsRepository::getProductById($id);
 
-        if ($catalogProduct) {
+        if (!$catalogProduct) {
 
-            // Retorna a View
-            return view('wsdadm.partials.forms', [
-                'componentName' => 'catalog::products.form.catalog-product-form',
-                'data' => $catalogProduct->toArray()
-            ]);
-
-        } else {
             // Cria a mensagem
             Session::flash('error', "Produto inexistente com o ID {$id}!");
 
+            // Redireciona para listagem de produtos
+            return redirect()->route('wsdadm.catalog.products');
+
         }
 
-        // Redireciona para listagem de produtos
-        return redirect('/catalog/products');
+        // Retorna a View
+        return view('wsdadm.partials.forms', [
+            'componentName' => 'catalog::products.form.catalog-product-form',
+            'data' => $catalogProduct->toArray()
+        ]);
 
     }
 
@@ -106,8 +113,8 @@ class ProductController extends AdminController
     public function reorderImages(Request $request)
     {
 
-        // Retorna a lista de imagens
-        $images = $request->input('ordered_ids');
+        // Retorna a lista de imagens (array)
+        $images = (array) $request->input('ordered_ids', []);
 
         if (count($images) > 0) {
 

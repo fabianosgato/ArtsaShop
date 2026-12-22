@@ -57,7 +57,7 @@ class ProductSeoService
             description: $product->short_description,
             canonicalUrl: $product->slug_key,
             url: $product->slug_key,
-            image: $mainImage['product_page'] ?? $ogImageUrls[0],
+            image: $images['default']['product_page'] ?? $ogImageUrls[0],
             ogTitle: $product->name,
             ogDescription: $product->short_description,
             ogType: 'product',

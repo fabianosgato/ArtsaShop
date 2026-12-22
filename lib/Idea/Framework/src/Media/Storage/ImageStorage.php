@@ -20,6 +20,7 @@ namespace Idea\Framework\Media\Storage;
 
 use Idea\Framework\Media\DTO\ImageListDTO;
 use Illuminate\Support\Facades\Storage;
+use Intervention\Image\Encoders\WebpEncoder;
 use Intervention\Image\Interfaces\ImageInterface;
 use RuntimeException;
 
@@ -76,7 +77,7 @@ class ImageStorage
             $absolutePath = rtrim($absoluteTargetDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $fileName;
 
             // Intervention Image v4 - encode para WebP com qualidade
-            $image->toWebp(quality: 80)->save($absolutePath);
+            $image->encode(new WebpEncoder(quality: 80))->save($absolutePath);
 
             // Converte para path público relativo
             $relativePath = self::toPublicPath($absolutePath);

@@ -65,19 +65,19 @@ class CatalogProductResource extends JsonResource
                     'productThumbnail' => $this->thumbnail,
                     'images' => $this->getProductImages($this->product_id),
                     'prices' => [
-                        'price' => number_format($this->price, 2, '.', ''),
-                        'finalPrice' => number_format($this->final_price, 2, '.', ''),
+                        'price' => number_format((float) $this->price, 2, '.', ''),
+                        'finalPrice' => number_format((float) $this->final_price, 2, '.', ''),
                     ],
                     'stock' => [
                         'qty' => intval($this->qty),
                         'stockStatus' => $this->status,
                     ],
                     'dimensions' => [
-                        'weight' => number_format($this->weight, 2, '.'),
-                        'volumeWeight' => number_format($this->volume_weight, 2, '.'),
-                        'height' => number_format($this->height, 2, '.'),
-                        'width' => number_format($this->width, 2, '.'),
-                        'length' => number_format($this->length, 2, '.'),
+                        'weight' => number_format((float) $this->weight, 2, '.', ''),
+                        'volumeWeight' => number_format((float) $this->volume_weight, 2, '.', ''),
+                        'height' => number_format((float) $this->height, 2, '.', ''),
+                        'width' => number_format((float) $this->width, 2, '.', ''),
+                        'length' => number_format((float) $this->length, 2, '.', ''),
                     ],
                     'attributes' => $this->getProductAttributes($this->product_id)
                 ]

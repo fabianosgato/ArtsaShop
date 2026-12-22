@@ -30,6 +30,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
 use Idea\Framework\Repository\Catalog\CatalogProductTagRepository;
 use Idea\Framework\Repository\Eav\EavAttributeSetRepository;
 use Idea\Framework\View\Wsdadm\Components\Catalog\HasProductForm;
@@ -38,6 +39,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Validation\Rule;
 use Modules\Catalog\Services\Backend\ProductCrudService;
 use Modules\Catalog\Services\CatalogProductService;
 
@@ -152,7 +154,9 @@ class CatalogProductForm extends FormComponent
                         ->schema([
                             TextInput::make('sku')
                                 ->label('SKU')
-                                ->readOnly()
+                                ->readOnly(fn() => $this->isEditing())
+                                ->rule(fn(Get $get) => Rule::unique('catalog_product', 'sku')
+                                    ->ignore($get('product_id'), 'product_id'))
                                 ->required(),
 
                             TextInput::make('ean')
@@ -178,14 +182,21 @@ class CatalogProductForm extends FormComponent
                                 ->required()
                                 ->searchable()
                                 ->live()
-                                ->afterStateUpdated(function ($newId, $oldId) {
-                                    if ($newId === $oldId) {
+                                ->afterStateUpdated(function ($state, $old, Get $get) {
+                                    if ($state === $old) {
+                                        return;
+                                    }
+
+                                    // Em um novo produto o grupo é aplicado no save
+                                    $productId = $get('product_id');
+
+                                    if (!$productId) {
                                         return;
                                     }
 
                                     CatalogProductService::updateAttributeSet(
-                                        productId: $this->data['product_id'],
-                                        attributeSetId: $newId
+                                        productId: (int) $productId,
+                                        attributeSetId: (int) $state
                                     );
 
                                 }),

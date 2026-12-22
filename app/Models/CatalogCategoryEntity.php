@@ -74,6 +74,26 @@ class CatalogCategoryEntity extends Model implements SeoAware
         return $this->entity_id;
     }
 
+    public function getDefaultTitle(): string
+    {
+        return $this->category;
+    }
+
+    public function getDefaultDescription()
+    {
+        return '';
+    }
+
+    public function getDefaultNoIndex(): bool
+    {
+        return false;
+    }
+
+    public function getDefaultNoFollow(): bool
+    {
+        return false;
+    }
+
     public function children(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(CatalogCategoryEntity::class, 'parent_id')

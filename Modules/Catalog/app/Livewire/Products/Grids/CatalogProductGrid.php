@@ -25,7 +25,6 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Notifications\Notification;
@@ -186,17 +185,26 @@ final class CatalogProductGrid extends Grid
                             'id' => $record->product_id
                         ])),
 
-                    DeleteAction::make()
+                    Action::make('delete')
                         ->label('Excluir')
                         ->icon(null)
+                        ->requiresConfirmation()
                         ->modalHeading("Excluir do Produto")
                         ->modalDescription("Deseja Excluir esse Produto")
-                        ->successNotification(
+                        ->action(function (Model $record): void {
+
+                            // Exclui o produto e os dados relacionados (mídia, preços, SEO, UrlRewrite...)
+                            ProductCrudService::deleteProduct(
+                                productId: $record->product_id
+                            );
+
                             Notification::make()
                                 ->success()
                                 ->title('Produto Excluído')
                                 ->body('Produto Excluído com sucesso')
-                        ),
+                                ->send();
+
+                        }),
 
                     Action::make('view_info')
                         ->label('Visualizar informações')
@@ -238,7 +246,21 @@ final class CatalogProductGrid extends Grid
                                 ->options(CatalogProductBrand::query()->pluck('brand_name', 'brand_id'))
                                 ->required()
                                 ->searchable()
-                        ]),
+                        ])
+                        ->action(function (Collection $records, array $data): void {
+                            foreach ($records as $record) {
+                                CatalogProductsRepository::updateProductBrand(
+                                    productId: $record->product_id,
+                                    brandId: (int) $data['brand_id']
+                                );
+                            }
+                        })
+                        ->deselectRecordsAfterCompletion()
+                        ->successNotification(
+                            Notification::make()->success()
+                                ->title('Sucesso !!!')
+                                ->body('Marcas Alteradas com Sucesso')
+                        ),
 
                     // Acao de Exluir os produtos em Massa
                     BulkAction::make('deleteProducts')

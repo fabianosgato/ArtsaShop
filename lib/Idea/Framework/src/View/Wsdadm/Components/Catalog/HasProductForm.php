@@ -63,10 +63,10 @@ trait HasProductForm
     public function mountFormAttributes($attributeSetId, $productId): void
     {
 
-        // Retorna os atributos do Grupo
-        $eavAttributes = EavAttributesRepository::getAttributesBySetId($attributeSetId)->get();
+        // Retorna os atributos do Grupo (pode não haver atributos visíveis)
+        $eavAttributes = EavAttributesRepository::getAttributesBySetId($attributeSetId)?->get() ?? collect();
 
-        if ($eavAttributes) {
+        if ($eavAttributes->isNotEmpty()) {
 
             foreach ($eavAttributes->toArray() as $eavAttribute) {
 
@@ -215,10 +215,10 @@ trait HasProductForm
         // Inicializa o array do formulario de Marketplaces
         $schema = [];
 
-        // Retorna os atributos do Grupo
-        $eavAttributes = EavAttributesRepository::getAttributesBySetId($attributeSetId)->get();
+        // Retorna os atributos do Grupo (pode não haver atributos visíveis)
+        $eavAttributes = EavAttributesRepository::getAttributesBySetId($attributeSetId)?->get() ?? collect();
 
-        if ($eavAttributes) {
+        if ($eavAttributes->isNotEmpty()) {
 
             foreach ($eavAttributes->toArray() as $eavAttribute) {
 
