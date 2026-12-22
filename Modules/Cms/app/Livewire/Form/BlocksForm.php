@@ -25,6 +25,7 @@ use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Tabs;
 use Idea\Framework\Repository\Cms\CmsBlockRepository;
+use Idea\Framework\Services\ServiceCache;
 use Idea\Framework\View\Wsdadm\Components\FormComponent;
 use Illuminate\Support\Facades\Session;
 
@@ -75,11 +76,15 @@ class BlocksForm extends FormComponent
             values: $data
         );
 
-        if (!empty($postData['block_id'])) {
-            Session::flash('success', 'Bloco Atualizado com sucesso!');
+        if ($cmsBlock) {
 
-        } else {
-            Session::flash('success', 'Bloco criado com sucesso!');
+            Session::flash('success', $cmsBlock->wasRecentlyCreated
+                ? 'Bloco criado com sucesso!'
+                : 'Bloco atualizado com sucesso!');
+
+            // Limpa o cache dos blocos do site
+            app(ServiceCache::class)->forgetByTags(['cms']);
+
         }
 
         return $cmsBlock;

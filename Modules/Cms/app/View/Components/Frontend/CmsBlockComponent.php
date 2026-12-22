@@ -19,6 +19,7 @@
 namespace Modules\Cms\View\Components\Frontend;
 
 use Idea\Framework\Repository\Cms\CmsBlockRepository;
+use Idea\Framework\Services\ServiceCache;
 use Illuminate\View\Component;
 use Illuminate\View\View;
 
@@ -32,10 +33,14 @@ class CmsBlockComponent extends Component
      */
     public function __construct(string $indentifier)
     {
-        $this->blockContent = CmsBlockRepository::getData()
-            ->where(['identifier' => $indentifier])
-            ->get()
-            ->first();
+        $this->blockContent = app(ServiceCache::class)->remember(
+            cacheKey: "cms_block_{$indentifier}",
+            tags: ['cms'],
+            closure: fn() => CmsBlockRepository::getData()
+                ->where('identifier', '=', $indentifier)
+                ->where('is_active', '=', 1)
+                ->first()
+        );
     }
 
     /**

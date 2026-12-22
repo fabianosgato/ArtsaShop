@@ -33,7 +33,10 @@ class CmsPageRepository extends AbstractRepository
 
     public static function getPage($pageId): ?CmsPage
     {
-        return self::getData()->find($pageId);
+        // Apenas páginas ativas no site
+        return self::getData()
+            ->where('is_active', '=', true)
+            ->find($pageId);
     }
 
     /**

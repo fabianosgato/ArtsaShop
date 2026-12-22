@@ -20,6 +20,7 @@ namespace Modules\Cms\Http\Controllers\Wsdadm;
 
 use Idea\Framework\Admin\AdminController;
 use Idea\Framework\Repository\Cms\CmsBannerRepository;
+use Illuminate\Support\Facades\Session;
 
 class BannersController extends AdminController
 {
@@ -66,9 +67,9 @@ class BannersController extends AdminController
 
         }
 
-        return redirect()->route('wsdadm.cms.pages')->withErrors(
-            'O banner escolhido não está mais disponível.'
-        );
+        Session::flash('error', 'O banner escolhido não está mais disponível.');
+
+        return redirect()->route('wsdadm.cms.banners');
 
     }
 

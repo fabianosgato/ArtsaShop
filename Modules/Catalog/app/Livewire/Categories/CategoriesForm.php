@@ -201,6 +201,8 @@ class CategoriesForm extends FormComponent
                 // SEO usa o slug atualizado pelo service
                 $this->data['entity_id'] = $catalogCategory->entity_id;
                 $this->data['slug_key'] = $catalogCategory->slug_key;
+                $this->data['seo_page']['path'] = $catalogCategory->slug_key;
+                $this->data['seo_page']['canonical_url'] = url($catalogCategory->slug_key);
                 $this->saveSeo();
 
                 Notification::make()

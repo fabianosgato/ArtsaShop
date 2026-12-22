@@ -42,10 +42,10 @@ class CmsBannerComponent extends Component
         // Inicializa a variavel de Banners
         $this->banners = null;
 
-        // Retorna a rota do sistema
-        $request = request()->route()->getName();
+        // Retorna a rota do sistema (pode não existir fora do contexto web)
+        $request = request()->route()?->getName();
 
-        if (($request == 'index.home') && ($bannerLocal == 'banner_main_top')) {
+        if (($request == 'index.home') && $bannerLocal) {
 
             $this->banners = app(ServiceCache::class)->remember(
                 cacheKey: "banner_home_{$bannerLocal}",
@@ -55,7 +55,7 @@ class CmsBannerComponent extends Component
                         ->where('is_active', '=', 1)
                         ->where('banner_type', '=', 'banner_home')
                         ->where('banner_local', '=', $bannerLocal)
-                        ->whereNotNull(['image'])
+                        ->whereNotNull('image')
                         ->orderBy('banner_order')
                         ->limit($limit)
                         ->get();
@@ -86,5 +86,8 @@ class CmsBannerComponent extends Component
         } else if ($this->bannerLocal == 'banner_bottom_home_tree') {
             return view('cms::components.frontend/cms-banner-main-upper-component');
         }
+
+        // Local sem view mapeada (ex.: banner de categoria)
+        return '';
     }
 }

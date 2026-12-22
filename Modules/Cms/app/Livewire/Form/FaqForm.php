@@ -89,7 +89,7 @@ class FaqForm extends FormComponent
             id: $data['faq_id'] ?? null,
             values: [
                 'faq_title' => $data['faq_title'],
-                'faq_content' => $data['faq_content'],
+                'faq_content' => $data['faq_content'] ?? null,
             ]
         );
 

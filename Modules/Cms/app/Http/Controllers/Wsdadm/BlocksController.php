@@ -20,6 +20,7 @@ namespace Modules\Cms\Http\Controllers\Wsdadm;
 
 use Idea\Framework\Admin\AdminController;
 use Idea\Framework\Repository\Cms\CmsBlockRepository;
+use Illuminate\Support\Facades\Session;
 
 class BlocksController extends AdminController
 {
@@ -66,9 +67,9 @@ class BlocksController extends AdminController
 
         }
 
-        return redirect()->route('wsdadm.cms.blocks')->withErrors(
-            'O Conteúdo estático não foi localizado'
-        );
+        Session::flash('error', 'O Conteúdo estático não foi localizado');
+
+        return redirect()->route('wsdadm.cms.blocks');
 
     }
 

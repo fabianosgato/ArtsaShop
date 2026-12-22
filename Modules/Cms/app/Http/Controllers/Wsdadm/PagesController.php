@@ -20,6 +20,7 @@ namespace Modules\Cms\Http\Controllers\Wsdadm;
 
 use Idea\Framework\Admin\AdminController;
 use Idea\Framework\Repository\Cms\CmsPageRepository;
+use Illuminate\Support\Facades\Session;
 
 class PagesController extends AdminController
 {
@@ -69,9 +70,9 @@ class PagesController extends AdminController
         }
 
         // Redireciona em caso de erro
-        return redirect()->route('wsdadm.cms.pages')->withErrors(
-            'A página escolhida não foi localizada!'
-        );
+        Session::flash('error', 'A página escolhida não foi localizada!');
+
+        return redirect()->route('wsdadm.cms.pages');
 
     }
 

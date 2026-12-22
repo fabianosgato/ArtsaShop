@@ -21,7 +21,6 @@ namespace Modules\Cms\Livewire\Grids;
 use App\Models\CmsBanner;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
@@ -85,17 +84,24 @@ class BannersGrid extends Grid
                             'id' => $record->banner_id
                         ])),
 
-                    DeleteAction::make()
+                    Action::make('delete')
                         ->label('Excluir')
                         ->icon(null)
+                        ->requiresConfirmation()
                         ->modalHeading("Excluir Banner")
-                        ->modalDescription("Deseja Excluir Essa Banner?")
-                        ->successNotification(
+                        ->modalDescription("Deseja Excluir Esse Banner?")
+                        ->action(function (CmsBanner $record): void {
+
+                            // Exclui o banner, a imagem e o cache
+                            $deleted = CmsBannerRepository::deleteBanner((int) $record->banner_id);
+
                             Notification::make()
-                                ->success()
-                                ->title('Banner Excluído')
-                                ->body('Banner foi excluido com sucesso'),
-                        )
+                                ->{$deleted ? 'success' : 'danger'}()
+                                ->title($deleted ? 'Banner Excluído' : 'Erro ao excluir o Banner')
+                                ->body($deleted ? 'Banner foi excluído com sucesso' : 'Banner não encontrado')
+                                ->send();
+
+                        }),
                 ]),
             ])
             ->paginationPageOptions(

@@ -32,6 +32,7 @@ use Idea\Framework\Services\ServiceCache;
 use Idea\Framework\View\Wsdadm\Components\FormComponent;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Storage;
 
 class BannersForm extends FormComponent
 {
@@ -71,24 +72,38 @@ class BannersForm extends FormComponent
     protected function saveData(array $data): ?Model
     {
 
+        // Normaliza o upload (single file pode vir como array)
+        if (is_array($data['image'] ?? null)) {
+            $data['image'] = reset($data['image']) ?: null;
+        }
+
+        // Imagem antiga (para remover do disco quando substituída)
+        $oldImage = !empty($data['banner_id'])
+            ? CmsBannerRepository::find((int) $data['banner_id'])?->image
+            : null;
+
         // Insere/Atualiza as informações do Banner
         $cmsBanner = CmsBannerRepository::updateOrCreate(
-            id: $data['banner_id'],
+            id: $data['banner_id'] ?? null,
             values: $data
         );
 
-        // Limpa o cache de banners
-        app(ServiceCache::class)->forgetByKey(
-            key: "{$cmsBanner->banner_type}_{$cmsBanner->banner_local}"
-        );
-
-        if (!empty($postData['banner_id'])) {
-            Session::flash('success', 'Banner Atualizado com sucesso!');
-
-        } else {
-            Session::flash('success', 'Banner Criado com sucesso!');
-
+        if (!$cmsBanner) {
+            Session::flash('error', 'Erro ao salvar o Banner');
+            return null;
         }
+
+        // Remove a imagem antiga quando substituída
+        if (!empty($oldImage) && $oldImage !== $cmsBanner->image) {
+            Storage::disk('public')->delete($oldImage);
+        }
+
+        // Limpa o cache de banners (os itens são gravados com tags)
+        app(ServiceCache::class)->forgetByTags(['homepage']);
+
+        Session::flash('success', $cmsBanner->wasRecentlyCreated
+            ? 'Banner criado com sucesso!'
+            : 'Banner atualizado com sucesso!');
 
         return $cmsBanner;
 

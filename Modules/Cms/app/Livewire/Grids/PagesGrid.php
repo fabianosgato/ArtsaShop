@@ -21,7 +21,6 @@ namespace Modules\Cms\Livewire\Grids;
 use App\Models\CmsPage;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
@@ -79,17 +78,24 @@ class PagesGrid extends Grid
                             'id' => $record->page_id
                         ])),
 
-                    DeleteAction::make()
+                    Action::make('delete')
                         ->label('Excluir')
                         ->icon(null)
+                        ->requiresConfirmation()
                         ->modalHeading("Excluir Página")
                         ->modalDescription("Deseja Excluir Essa Página?")
-                        ->successNotification(
+                        ->action(function (CmsPage $record): void {
+
+                            // Exclui a página, o UrlRewrite e o SEO
+                            CmsPageRepository::deletePage((int) $record->page_id);
+
                             Notification::make()
                                 ->success()
                                 ->title('Página Excluída')
-                                ->body('Página foi excluida com sucesso'),
-                        )
+                                ->body('Página foi excluída com sucesso')
+                                ->send();
+
+                        }),
                 ]),
             ])
             ->paginationPageOptions(

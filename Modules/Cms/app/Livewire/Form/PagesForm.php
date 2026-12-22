@@ -29,6 +29,7 @@ use Idea\Framework\Repository\Cms\CmsPageRepository;
 use Idea\Framework\Repository\System\SysUrlRewriteRepository;
 use Idea\Framework\View\Wsdadm\Components\FormComponent;
 use Idea\Framework\View\Wsdadm\Concerns\HasSeoForm;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
 
@@ -127,40 +128,50 @@ class PagesForm extends FormComponent
     /**
      * @param array $data
      * @return \App\Models\CmsPage
+     * @throws \Throwable
      */
     protected function saveData(array $data): CmsPage
     {
 
-        // Insere/Atualiza os dados da página
-        $cmsPage = CmsPageRepository::updateOrCreate(
-            id: $data['page_id'],
-            values: [
-                'title' => $data['title'],
-                'content' => $data['content'],
-                'slug_key' => Str::slug($data['title']),
-                'is_active' => $data['is_active'],
-            ]
-        );
+        // Página + SEO + UrlRewrite de forma atômica
+        $cmsPage = DB::transaction(function () use ($data) {
 
-        if (!empty($data['page_id'])) {
-            $message = "Página Atualizada com sucesso";
-        } else {
-            $message = "Página Criada com sucesso";
-        }
+            // Insere/Atualiza os dados da página
+            $cmsPage = CmsPageRepository::updateOrCreate(
+                id: $data['page_id'] ?? null,
+                values: [
+                    'title' => $data['title'],
+                    'content' => $data['content'],
+                    'slug_key' => Str::slug($data['title']),
+                    'is_active' => $data['is_active'],
+                ]
+            );
 
-        // Salva os dados do SEO
-        $this->saveSeo();
+            // SEO usa o slug atualizado (não o antigo do mount)
+            $this->data['page_id'] = $cmsPage->page_id;
+            $this->data['slug_key'] = $cmsPage->slug_key;
+            $this->data['seo_page']['path'] = $cmsPage->slug_key;
+            $this->data['seo_page']['canonical_url'] = url($cmsPage->slug_key);
 
-        // Salva na tabela de UrlRewrite
-        SysUrlRewriteRepository::saveUrlRewrite([
-            'request_path' => $cmsPage->slug_key,
-            'target_path' => 'cms/' . $cmsPage->page_id,
-            'target_type' => 'cms',
-            'is_system' => 1,
-        ]);
+            // Salva os dados do SEO
+            $this->saveSeo();
+
+            // Salva na tabela de UrlRewrite (o 301 do slug antigo é automático)
+            SysUrlRewriteRepository::saveUrlRewrite([
+                'request_path' => $cmsPage->slug_key,
+                'target_path' => 'cms/' . $cmsPage->page_id,
+                'target_type' => 'cms',
+                'is_system' => 1,
+            ]);
+
+            return $cmsPage;
+
+        });
 
         // Mensagem de sucesso ao salvar os dados
-        Session::flash('success', $message);
+        Session::flash('success', $cmsPage->wasRecentlyCreated
+            ? 'Página criada com sucesso'
+            : 'Página atualizada com sucesso');
 
         return $cmsPage;
 
