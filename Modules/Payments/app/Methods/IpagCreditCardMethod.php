@@ -122,9 +122,9 @@ class IpagCreditCardMethod extends AbstractMethod
     {
         $orderTotal = $context['quote']['grand_total'] ?? 0;
 
-        // Usar o serviço existente do IPag para buscar parcelas
-        $installments = app(\Modules\Payments\Gateways\Ipag\IpagPayment::class)
-            ->getInstallments($context['quote']['grand_total'] ?? 0);
+        // Busca as parcelas do IPag
+        $installments = app(\Modules\Payments\Gateways\Ipag\Support\InstallmentsService::class)
+            ->getInstallments((int) ($context['quote']['grand_total'] ?? 0));
 
         return [
             'installments' => $installments,

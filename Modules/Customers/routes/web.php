@@ -77,14 +77,6 @@ Route::prefix('customer')->group(function () {
             ->middleware('throttle:5,1')
             ->name('account.createpost');
 
-        // Realiza o POST para adicionar o produto aos favoritos do cliente
-        Route::post('wishlist', [\Modules\Customers\Http\Controllers\Frontend\WishlistController::class, 'addWishlist'])
-            ->name('account.wishlist.add');
-
-        // Realiza o POST para adicionar o produto aos favoritos do cliente
-        Route::post('wishlist-remove', [\Modules\Customers\Http\Controllers\Frontend\WishlistController::class, 'removeWishlist'])
-            ->name('account.wishlist.remove');
-
         Route::get('auth/{provider}', [\Modules\Customers\Http\Controllers\Frontend\SocialAuthController::class, 'redirect'])
             ->name('account.social.redirect');
 
@@ -127,6 +119,14 @@ Route::prefix('customer')->group(function () {
             // Edição dos dados Pessoais
             Route::get('wishlist', [\Modules\Customers\Http\Controllers\Frontend\WishlistController::class, 'index'])
                 ->name('account.wishlist.index');
+
+            // Realiza o POST para adicionar o produto aos favoritos do cliente
+            Route::post('wishlist', [\Modules\Customers\Http\Controllers\Frontend\WishlistController::class, 'addWishlist'])
+            ->name('account.wishlist.add');
+
+            // Realiza o POST para adicionar o produto aos favoritos do cliente
+            Route::post('wishlist-remove', [\Modules\Customers\Http\Controllers\Frontend\WishlistController::class, 'removeWishlist'])
+            ->name('account.wishlist.remove');
 
             // Logout da conta do cliente
             Route::get('logout', [\Modules\Customers\Http\Controllers\Frontend\CustomerController::class, 'logout'])->name('account.logout');

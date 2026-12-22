@@ -23,6 +23,7 @@ use Idea\Framework\Repository\Customer\CustomerEntityRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Session;
+use Modules\Customers\Services\CustomerAuditService;
 use Modules\Customers\Services\CustomerPrivacyService;
 
 class CustomersController extends AdminController
@@ -57,6 +58,9 @@ class CustomersController extends AdminController
             return redirect()->route('wsdadm.customers');
         }
 
+        // Auditoria de acesso (LGPD)
+        app(CustomerAuditService::class)->log((int) $customer->customer_id, 'view');
+
         return view('wsdadm.partials.forms', [
             'componentName' => 'customers::view.customer-view',
             'data' => $customer->toArray(),
@@ -78,6 +82,9 @@ class CustomersController extends AdminController
             Session::flash('error', "Cliente inexistente com o ID {$id}!");
             return redirect()->route('wsdadm.customers');
         }
+
+        // Auditoria de acesso (LGPD)
+        app(CustomerAuditService::class)->log((int) $customer->customer_id, 'export');
 
         return response()->json(
             app(CustomerPrivacyService::class)->exportData($customer),
@@ -104,6 +111,9 @@ class CustomersController extends AdminController
             Session::flash('error', "Cliente inexistente com o ID {$id}!");
             return redirect()->route('wsdadm.customers');
         }
+
+        // Auditoria de acesso (LGPD)
+        app(CustomerAuditService::class)->log((int) $customer->customer_id, 'anonymize');
 
         app(CustomerPrivacyService::class)->anonymize($customer);
 

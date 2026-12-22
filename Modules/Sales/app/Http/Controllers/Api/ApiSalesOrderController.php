@@ -22,6 +22,7 @@ use App\Http\Controllers\Controller;
 use Idea\Framework\Repository\Sales\SalesOrderRepository;
 use Idea\Framework\Repository\Sales\SalesOrderStatusRepository;
 use Idea\Framework\Repository\Sales\SalesOrdersTrackingRepository;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Modules\Sales\Concerns\OrdersApiResponse;
@@ -34,180 +35,149 @@ class ApiSalesOrderController extends Controller
 
     /**
      * Lista todos os pedidos
+     * @param \Illuminate\Http\Request $request
+     * @return \Illuminate\Http\JsonResponse
      */
-    public function index(Request $request): \Illuminate\Http\JsonResponse
+    public function index(Request $request): JsonResponse
     {
 
-        if ($request->accepts(['application/json'])) {
+        // Retorna os itens por página (limite de segurança)
+        $perPage = min((int) $request->get('per_page', 250), 500);
 
-            // Retorna os itens por página
-            $perPage = $request->get('per_page', 250);
-
-            // Retorna os pedidos do sistema
-            $salesOrder = SalesOrderRepository::getOrdersPagination($perPage);
-
-            // Response Json
-            return response()->json(
-                $this->paginatedResponse($salesOrder)
-            );
-
-        }
+        // Retorna os pedidos do sistema
+        $salesOrder = SalesOrderRepository::getOrdersPagination($perPage);
 
         return response()->json(
-            $this->resultError()
+            $this->paginatedResponse($salesOrder)
         );
 
     }
 
     /**
-     * Show the specified resource.
+     * Exibe as informações de um pedido
+     * @param \Illuminate\Http\Request $request
+     * @return \Illuminate\Http\JsonResponse
      */
-    public function details(Request $request): \Illuminate\Http\JsonResponse|array
+    public function details(Request $request): JsonResponse
     {
 
-        if ($request->accepts(['application/json'])) {
-
-            // Array data vindos da API
-            $arrayData = $request->all();
-
-            if ($arrayData) {
-
-                // Retorna o pedido
-                $order = SalesOrderRepository::getByIncrement($arrayData['orderId']);
-
-                if ($order->exists()) {
-
-                    // Retorna as informacoes do pedido
-                    return $this->resultSalesOrder(
-                        salesOrder: SalesOrderRepository::getOrder(
-                            $order->first()->order_id
-                        )->first()
-                    );
-
-                } else {
-                    return response()->json(
-                        $this->resultError()
-                    );
-
-                }
-
-            }
-
-        }
-
-        return response()->json(
-            $this->resultError()
-        );
-
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request)
-    {
-
-        if ($request->accepts(['application/json'])) {
-
-            // Array data vindos da API
-            $arrayData = $request->all();
-
-            if ($arrayData) {
-
-                // Retorna o pedido
-                $order = SalesOrderRepository::getByIncrement($arrayData['orderId']);
-
-                if ($order->exists()) {
-
-                    // Inicializa o status inicial do pedido
-                    $orderStatus = $order->first()->status_type;
-
-                    // Salva o pedido na base de dados
-                    $salesOrdersTracking = SalesOrdersTrackingRepository::saveOrUpdateTracking(
-                        orderId: $order->first()->order_id,
-                        values: [
-                            'order_id' => $order->first()->order_id,
-                            'tracking_code' => $arrayData['tracking']['tracking_number'],
-                            'carrier' => $arrayData['tracking']['carrier_name'],
-                            'method' => $arrayData['tracking']['carrier_name'],
-                            'url' => $arrayData['tracking']['carrier_url']
-                        ]
-                    );
-
-                    if ($salesOrdersTracking) {
-
-                        if ($arrayData['tracking']['statusOrder'] == 20) {
-                            // Retorna o status do pedido "Completo/Entregue"
-                            $statusOrder = SalesOrderStatusRepository::getByCode('complete');
-
-                        } else if ($arrayData['tracking']['statusOrder'] == 17) {
-                            // Retorna o status do pedido "Devolvido"
-                            $statusOrder = SalesOrderStatusRepository::getByCode('refunded');
-
-                        } else {
-
-                            // Retorna o status do pedido "em trasito"
-                            $statusOrder = SalesOrderStatusRepository::getByCode('transit');
-
-                        }
-
-                        SalesOrderRepository::updateOrder(
-                            orderId: $order->first()->order_id,
-                            attributes: [
-                                'status_id'    => $statusOrder->status_id,
-                                'status_type'  => $statusOrder->status,
-                                'status_code'  => $statusOrder->status,
-                                'status_label' => $statusOrder->label,
-                                'shipping_cost'=> $quoteModel->shipping_cost ?? 0,
-                                'canal'        => 'web',
-                            ]);
-
-                        // Se o status inicial do pedido for aprovado envia o email de tracking
-                        if ($orderStatus == 'approved')
-                            // Envia o email com o rastreio apenas para produtos Aprovados
-
-                            Mail::to('fabianogattoti@gmail.com')
-                                ->send(new SalesOrderTrackingMail(
-                                    SalesOrderRepository::getOrder(
-                                        orderId: $order->first()->order_id
-                                    )->first())
-                                );
-
-//                            Mail::to($order->first()->customer_email)
-//                                ->send(new SalesOrderTrackingMail(
-//                                    SalesOrderRepository::getOrder(
-//                                        orderId: $order->first()->order_id
-//                                    )->first())
-//                                );
-
-                        // Retorna o Pedido atualizado
-                        return $this->resultSalesOrder(
-                            salesOrder: SalesOrderRepository::getOrder(
-                                $order->first()->order_id
-                            )->first()
-                        );
-
-                    }
-
-                } else {
-                    return response()->json(
-                        $this->resultError()
-                    );
-                }
-
-
-            } else {
-                return response()->json([
-                    'error' => true,
-                    'message' => 'Dados enviados sao incorretos ',
-                ]);
-            }
-        }
-
-        return response()->json([
-            'error' => true,
-            'message' => 'Dados enviados sao incorretos ',
+        $data = $request->validate([
+            'orderId' => ['required', 'string', 'max:145'],
         ]);
+
+        // Retorna o pedido pelo increment_id
+        $order = SalesOrderRepository::getByIncrement($data['orderId'])->first();
+
+        if (!$order) {
+            return response()->json($this->resultError(), 404);
+        }
+
+        // Retorna as informações completas do pedido
+        return response()->json(
+            $this->resultSalesOrder(
+                salesOrder: SalesOrderRepository::getOrder(
+                    orderId: $order->order_id
+                )->first()
+            )
+        );
+
+    }
+
+    /**
+     * Atualiza o rastreio/status do pedido
+     * @param \Illuminate\Http\Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function update(Request $request): JsonResponse
+    {
+
+        $data = $request->validate([
+            'orderId' => ['required', 'string', 'max:145'],
+            'tracking' => ['required', 'array'],
+            'tracking.tracking_number' => ['nullable', 'string', 'max:255'],
+            'tracking.carrier_name' => ['nullable', 'string', 'max:255'],
+            'tracking.carrier_url' => ['nullable', 'string', 'max:255'],
+            'tracking.statusOrder' => ['nullable', 'integer'],
+        ]);
+
+        // Retorna o pedido
+        $order = SalesOrderRepository::getByIncrement($data['orderId'])->first();
+
+        if (!$order) {
+            return response()->json($this->resultError(), 404);
+        }
+
+        $tracking = $data['tracking'];
+
+        // Status inicial do pedido
+        $orderStatus = $order->status_type;
+
+        // Salva o rastreio do pedido
+        $salesOrdersTracking = SalesOrdersTrackingRepository::saveOrUpdateTracking(
+            orderId: $order->order_id,
+            values: [
+                'order_id' => $order->order_id,
+                'tracking_code' => $tracking['tracking_number'] ?? '',
+                'carrier' => $tracking['carrier_name'] ?? '',
+                'method' => $tracking['carrier_name'] ?? '',
+                'url' => $tracking['carrier_url'] ?? '',
+            ]
+        );
+
+        if (!$salesOrdersTracking) {
+            return response()->json($this->resultError(), 422);
+        }
+
+        // Status do pedido pelo código de rastreio
+        $statusCode = match ((int) ($tracking['statusOrder'] ?? 0)) {
+            20 => 'complete',
+            17 => 'refunded',
+            default => 'transit',
+        };
+
+        $statusOrder = SalesOrderStatusRepository::getByCode($statusCode);
+
+        if (!$statusOrder) {
+            return response()->json($this->resultError(), 422);
+        }
+
+        // Atualiza apenas o status (não sobrescreve frete/canal)
+        SalesOrderRepository::updateOrder(
+            orderId: $order->order_id,
+            attributes: [
+                'status_id' => $statusOrder->status_id,
+                'status_type' => $statusOrder->status,
+                'status_code' => $statusOrder->status,
+                'status_label' => $statusOrder->label,
+            ]
+        );
+
+        // Pedido estava aprovado: envia o e-mail de rastreio para o cliente
+        if ($orderStatus === 'approved') {
+
+            $customer = SalesOrderRepository::getOrderCustomer(
+                orderId: $order->order_id
+            )->first();
+
+            if (!empty($customer?->customer_email)) {
+                Mail::to($customer->customer_email)
+                    ->send(new SalesOrderTrackingMail(
+                        SalesOrderRepository::getOrder(
+                            orderId: $order->order_id
+                        )->first()
+                    ));
+            }
+
+        }
+
+        // Retorna o Pedido atualizado
+        return response()->json(
+            $this->resultSalesOrder(
+                salesOrder: SalesOrderRepository::getOrder(
+                    orderId: $order->order_id
+                )->first()
+            )
+        );
 
     }
 

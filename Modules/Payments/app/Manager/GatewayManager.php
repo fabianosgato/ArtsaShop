@@ -19,6 +19,7 @@
 namespace Modules\Payments\Manager;
 
 use Modules\Payments\Contracts;
+use Modules\Payments\Exceptions\GatewayException;
 use Modules\Payments\Gateways\IpagGateway;
 use Modules\Payments\Gateways\PagarMeConfig;
 use Modules\Payments\Gateways\PagarMeGateway;
@@ -28,10 +29,20 @@ class GatewayManager
 {
     protected array $gateways = [];
     protected ?string $activeGateway = null;
+    protected bool $registered = false;
 
-    public function __construct()
+    /**
+     * Registra os gateways apenas quando necessário (sem efeitos no construtor)
+     * @return void
+     */
+    protected function ensureRegistered(): void
     {
+        if ($this->registered) {
+            return;
+        }
+
         $this->registerGateways();
+        $this->registered = true;
     }
 
     protected function registerGateways(): void
@@ -49,7 +60,7 @@ class GatewayManager
         $ipagActive = getConfigData('payments/ipag/active') ?? config('ipag.active', false);
         $ipagApiId = getConfigData('payments/ipag/ipag_merchantid') ?? config('services.ipag.api_id');
         $ipagApiKey = getConfigData('payments/ipag/production_ipag_key') ?? config('services.ipag.api_key');
-        
+
         if (!empty($ipagApiId) && !empty($ipagApiKey) && $ipagActive) {
             $config = new \Modules\Payments\Gateways\IpagConfig();
             if ($config->isActive()) {
@@ -65,6 +76,8 @@ class GatewayManager
 
     public function getActive(): ?Contracts\GatewayInterface
     {
+        $this->ensureRegistered();
+
         if ($this->activeGateway && isset($this->gateways[$this->activeGateway])) {
             return $this->gateways[$this->activeGateway];
         }
@@ -90,30 +103,38 @@ class GatewayManager
 
     public function setActive(string $code): void
     {
+        $this->ensureRegistered();
+
         if (!isset($this->gateways[$code])) {
-            throw new \InvalidArgumentException("Gateway {$code} não registrado");
+            throw new GatewayException("Gateway {$code} não registrado");
         }
         if (!$this->gateways[$code]->isAvailable()) {
-            throw new \InvalidArgumentException("Gateway {$code} não está disponível");
+            throw new GatewayException("Gateway {$code} não está disponível");
         }
         $this->activeGateway = $code;
     }
 
     public function get(string $code): Contracts\GatewayInterface
     {
+        $this->ensureRegistered();
+
         if (!isset($this->gateways[$code])) {
-            throw new \InvalidArgumentException("Gateway {$code} não registrado");
+            throw new GatewayException("Gateway {$code} não registrado");
         }
         return $this->gateways[$code];
     }
 
     public function all(): array
     {
+        $this->ensureRegistered();
+
         return array_filter($this->gateways, fn($g) => $g->isAvailable());
     }
 
     public function getRegisteredCodes(): array
     {
+        $this->ensureRegistered();
+
         return array_keys($this->gateways);
     }
 }

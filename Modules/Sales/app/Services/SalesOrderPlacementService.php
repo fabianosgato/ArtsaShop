@@ -184,7 +184,6 @@ class SalesOrderPlacementService
             $salesOrder = $this->validatePayment(
                 $result['order'],
                 $result['payment'],
-                $result['quote'],
                 $payload
             );
 
@@ -199,8 +198,10 @@ class SalesOrderPlacementService
 
         }
 
-        // envio de email só após pagamento validado
-        // $this->sendCreatedOrderMail($salesOrder);
+        // Envio do e-mail de pedido criado (após a validação do pagamento)
+        if ($salesOrder) {
+            $this->sendCreatedOrderMail($salesOrder);
+        }
 
         return $salesOrder;
 

@@ -46,10 +46,12 @@ class SendOrderCreatedEmail
         // Retorna o cliente do E-mail
         $salesOrderCustomer = SalesOrderRepository::getOrderCustomer($event->order->order_id)->first();
 
+        // Pedido sem cliente vinculado: não há destinatário
+        if (empty($salesOrderCustomer?->customer_email)) {
+            return;
+        }
+
         Mail::to($salesOrderCustomer->customer_email)
-            ->bcc(
-                $this->getEmails()
-            )
             ->send(
                 new SalesOrderCreatedMail($event->order)
             );

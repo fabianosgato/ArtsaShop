@@ -26,6 +26,7 @@ class RouteServiceProvider extends ServiceProvider
     {
         $this->mapApiRoutes();
         $this->mapWebRoutes();
+        $this->mapWsdadmRoutes();
     }
 
     /**
@@ -46,5 +47,14 @@ class RouteServiceProvider extends ServiceProvider
     protected function mapApiRoutes(): void
     {
         Route::middleware('api')->prefix('api')->name('api.')->group(module_path($this->name, '/routes/api.php'));
+    }
+
+    /**
+     * Define as rotas do WsdAdmin do módulo
+     * @return void
+     */
+    protected function mapWsdadmRoutes(): void
+    {
+        Route::middleware('web')->group(module_path($this->name, '/routes/wsdadm.php'));
     }
 }

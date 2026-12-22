@@ -3,10 +3,7 @@
 namespace Modules\Sales\Providers;
 
 use Illuminate\Support\Facades\Blade;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
-use Modules\Sales\Events\OrderCreated;
-use Modules\Sales\Listeners\SendOrderCreatedEmail;
 
 class SalesServiceProvider extends ServiceProvider
 {
@@ -26,12 +23,6 @@ class SalesServiceProvider extends ServiceProvider
         $this->registerViews();
         $this->loadMigrationsFrom(module_path($this->moduleName, 'database/migrations'));
 
-        // Cria o evento para envio da Criação do Pedido
-        Event::listen(
-            OrderCreated::class,
-            SendOrderCreatedEmail::class
-        );
-
     }
 
     /**
@@ -40,6 +31,7 @@ class SalesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->register(EventServiceProvider::class);
     }
 
     /**

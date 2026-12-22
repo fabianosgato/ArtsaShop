@@ -25,17 +25,51 @@ enum ReviewStatus: int
     case APPROVED = 2;
     case REJECTED = 3;
 
-    public function hasDefaultValue(): bool
+    /**
+     * Nome do status
+     * @return string
+     */
+    public function label(): string
     {
         return match ($this) {
-            self::PENDING,
-            self::APPROVED,
-            self::REJECTED => true
+            self::PENDING => 'Pendente',
+            self::APPROVED => 'Aprovado',
+            self::REJECTED => 'Rejeitado',
         };
     }
 
+    /**
+     * Cor usada no admin
+     * @return string
+     */
+    public function color(): string
+    {
+        return match ($this) {
+            self::PENDING => 'warning',
+            self::APPROVED => 'success',
+            self::REJECTED => 'danger',
+        };
+    }
 
+    /**
+     * Opções para selects (id => label)
+     * @return array
+     */
+    public static function options(): array
+    {
+        return collect(self::cases())
+            ->mapWithKeys(fn(self $case) => [$case->value => $case->label()])
+            ->all();
+    }
 
-
+    /**
+     * Retorna o status pelo ID
+     * @param int|null $id
+     * @return self|null
+     */
+    public static function fromId(?int $id): ?self
+    {
+        return $id ? self::tryFrom($id) : null;
+    }
 
 }

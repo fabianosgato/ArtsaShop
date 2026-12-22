@@ -157,4 +157,40 @@
         </div>
     </div>
 
+    {{-- Auditoria de acesso --}}
+    <div class="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800">
+        <h2 class="mb-4 text-base font-semibold text-gray-800 dark:text-gray-100">
+            Acessos recentes (LGPD)
+        </h2>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="border-b text-xs uppercase text-gray-500">
+                    <tr>
+                        <th class="py-2">#</th>
+                        <th class="py-2">Usuário do admin</th>
+                        <th class="py-2">Ação</th>
+                        <th class="py-2">IP</th>
+                        <th class="py-2">Data</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                    @forelse($accessLogs as $log)
+                        <tr>
+                            <td class="py-2">{{ $log->log_id }}</td>
+                            <td class="py-2">{{ $log->user_name ?? $log->user_id }}</td>
+                            <td class="py-2">{{ $log->action }}</td>
+                            <td class="py-2">{{ $log->ip }}</td>
+                            <td class="py-2">{{ $formatDate($log->created_at) }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="py-3 text-gray-500">Nenhum acesso registrado.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
 </div>

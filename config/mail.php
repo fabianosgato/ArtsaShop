@@ -114,4 +114,19 @@ return [
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Cópia (BCC) dos e-mails transacionais
+    |--------------------------------------------------------------------------
+    |
+    | Lista de e-mails (separados por vírgula) que recebem cópia oculta de
+    | e-mails de venda. Nunca fixe endereços no código.
+    |
+    */
+
+    'sales_bcc' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('MAIL_SALES_BCC', ''))
+    ))),
+
 ];

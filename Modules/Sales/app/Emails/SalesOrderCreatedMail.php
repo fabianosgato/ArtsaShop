@@ -49,12 +49,17 @@ class SalesOrderCreatedMail extends Mailable
         // Retorna todos os dados do pedido
         $orderData = (new SalesOrderResource($this->order))->resolve();
 
-        // Retorna a store do pedido
-        $store = SysStoreRepository::getStoreByCodeOrder(
-            codeOrder: substr($orderData['incrementCode'], 0, strpos($orderData['incrementCode'], '-'))
-        );
+        // Retorna a store do pedido (pelo prefixo do increment code)
+        $incrementCode = (string) ($orderData['incrementCode'] ?? '');
+        $codeOrder = str_contains($incrementCode, '-')
+            ? substr($incrementCode, 0, strpos($incrementCode, '-'))
+            : $incrementCode;
 
-        return $this->subject("{$store->store_name} :: Pedido #{$orderData['incrementCode']} Realizado no site")
+        $store = SysStoreRepository::getStoreByCodeOrder(codeOrder: $codeOrder);
+
+        $storeName = $store?->store_name ?? config('app.name');
+
+        return $this->subject("{$storeName} :: Pedido #{$incrementCode} Realizado no site")
             ->bcc($this->getEmails())
             ->view('sales::frontend.emails.order-created', [
                 'store' => $store,

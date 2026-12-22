@@ -63,10 +63,26 @@ class CustomerView extends Component
                 'sales_orders.created_at',
             ]);
 
+        // Trilha de auditoria de acesso (LGPD)
+        $accessLogs = DB::table('customer_access_log')
+            ->leftJoin('sys_users', 'sys_users.user_id', '=', 'customer_access_log.user_id')
+            ->where('customer_access_log.customer_id', '=', $customerId)
+            ->orderByDesc('customer_access_log.log_id')
+            ->limit(10)
+            ->get([
+                'customer_access_log.log_id',
+                'customer_access_log.user_id',
+                'sys_users.name as user_name',
+                'customer_access_log.action',
+                'customer_access_log.ip',
+                'customer_access_log.created_at',
+            ]);
+
         return view('customers::wsdadm.view.customer-view', [
             'customer' => $this->data,
             'addresses' => $addresses,
             'orders' => $orders,
+            'accessLogs' => $accessLogs,
         ]);
 
     }

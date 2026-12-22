@@ -41,6 +41,7 @@ class RegisterCustomerRequest extends FormRequest
             ],
             'vat_number' => 'required|cpf_ou_cnpj',
             'customer_email' => ['required', 'email', Rule::unique('customer_entity', 'customer_email')],
+            'date_of_birth' => ['nullable', 'date'],
             'terms' => ['accepted'],
             'password' => [
                 'required',

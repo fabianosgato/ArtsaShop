@@ -74,7 +74,7 @@
                             <label class="block text-sm font-medium mb-1">
                                 Data de Nascimento
                             </label>
-                            <input type="text"
+                            <input type="date"
                                    name="date_of_birth"
                                    id="date_of_birth"
                                    value="{{ $customer->date_of_birth }}"

@@ -40,8 +40,8 @@ class SalesOrderResource extends JsonResource
             'stores' => $this->getStoreOrder($this->store_id),
             'createdAt' => $this->created_at,
             'updatedAt' => $this->updated_at,
-            'approvedAt' => $this->updated_at,
-            'estimatedDeliveryShift' => $this->updated_at,
+            'approvedAt' => $this->approved_date,
+            'estimatedDeliveryShift' => $this->estimated_delivery_date,
             'status' => [
                 'label' => $this->label,
                 'code' => $this->status,
@@ -95,8 +95,8 @@ class SalesOrderResource extends JsonResource
         $store = SysStoreRepository::getStoreById($storeId);
 
         return [
-            'store' => $store->store_name,
-            'host' => $store->host,
+            'store' => $store?->store_name,
+            'host' => $store?->host,
         ];
 
     }
@@ -120,9 +120,9 @@ class SalesOrderResource extends JsonResource
                 'productSku' => $salesOrderItem['product_sku'],
                 'productName' => $salesOrderItem['product_name'],
                 'qtyOrdered' => intval($salesOrderItem['qty_ordered']),
-                'salesPrice' => floatval($salesOrderItem['sales_price']),
-                'productPrice' => floatval($salesOrderItem['price']),
-                'productPromotionalPrice' => floatval($salesOrderItem['final_price']),
+                'salesPrice' => floatval($salesOrderItem['price']),
+                'productPrice' => floatval($salesOrderItem['base_price']),
+                'productPromotionalPrice' => floatval($salesOrderItem['original_price'] ?? $salesOrderItem['price']),
                 'shippingCost' => 0
             ];
         }
@@ -156,17 +156,17 @@ class SalesOrderResource extends JsonResource
                 'customerName' => $salesOrderAddressData['customer_name'],
                 'customerPhone' => $salesOrderAddressData['customer_phone'],
                 'customerCellPhone' => $salesOrderAddressData['customer_cellphone'],
-                'postcode' => $salesOrderAddressData['postcode'],
-                'street' => $salesOrderAddressData['street'],
-                'number' => $salesOrderAddressData['number'],
-                'complement' => $salesOrderAddressData['complement'],
-                'neighborhood' => $salesOrderAddressData['neighborhood'],
-                'region' => $salesOrderAddressData['region'],
-                'state' => SysAddressStateRepository::getStateByUf($salesOrderAddressData['region']),
-                'detail' => $salesOrderAddressData['detail'],
-                'reference' => $salesOrderAddressData['reference'],
-                'city' => $salesOrderAddressData['city'],
-                'country' => $salesOrderAddressData['country'],
+                'postcode' => $salesOrderAddressData['postcode'] ?? null,
+                'street' => $salesOrderAddressData['street'] ?? null,
+                'number' => $salesOrderAddressData['number'] ?? null,
+                'complement' => $salesOrderAddressData['complement'] ?? null,
+                'neighborhood' => $salesOrderAddressData['neighborhood'] ?? null,
+                'region' => $salesOrderAddressData['region'] ?? null,
+                'state' => SysAddressStateRepository::getStateByUf($salesOrderAddressData['region'] ?? ''),
+                'detail' => $salesOrderAddressData['detail'] ?? null,
+                'reference' => $salesOrderAddressData['reference'] ?? null,
+                'city' => $salesOrderAddressData['city'] ?? null,
+                'country' => $salesOrderAddressData['country'] ?? null,
             ];
 
         } else {

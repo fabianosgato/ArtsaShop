@@ -28,40 +28,37 @@ class SalesOrderController extends Controller
 
     /**
      * Mostra detalhes de um pedido na conta do cliente
+     * @param $id
+     * @return \Illuminate\Contracts\View\View
      */
     public function index($id)
     {
 
-        // Valida se o cliente esta realmente autenticado
-        if (Auth::guard('customer')->check()) {
+        // Cliente autenticado (middleware auth.customer)
+        $customer = Auth::guard('customer')->user();
 
-            $salesOrder = SalesOrderRepository::getOrder($id);
+        // Retorna apenas pedidos do próprio cliente
+        $salesOrder = SalesOrderRepository::getOrdersByCustomerId(
+            customerId: $customer->customer_id
+        )->where(
+            column: 'sales_orders.order_id',
+            operator: '=',
+            value: (int) $id
+        )->first();
 
-            if ($salesOrder->exists()) {
-                // Retorna o pedido do cliente
-                $customerSalesOrder = $salesOrder->first();
-
-                $salesOrderTracking = SalesOrdersTrackingRepository::getOrderTracking($customerSalesOrder->order_id);
-
-                if ($salesOrderTracking->exists()) {
-                    $orderTracking = $salesOrderTracking->first();
-                } else {
-                    $orderTracking = null;
-                }
-
-                // Retorna com os dados do Cliente
-                return view('sales::frontend.order-details', [
-                    'order' => $customerSalesOrder,
-                    'tracking' => $orderTracking
-                ]);
-
-            }
-
+        // Pedido inexistente ou de outro cliente
+        if (!$salesOrder) {
+            abort(404);
         }
 
-        // Redireciona para a página de login
-        return redirect()->route('account.login')->withErrors([
-            'Você precisa estar logado'
+        // Tracking do pedido (quando existir)
+        $salesOrderTracking = SalesOrdersTrackingRepository::getOrderTracking(
+            $salesOrder->order_id
+        );
+
+        return view('sales::frontend.order-details', [
+            'order' => $salesOrder,
+            'tracking' => $salesOrderTracking->exists() ? $salesOrderTracking->first() : null,
         ]);
 
     }

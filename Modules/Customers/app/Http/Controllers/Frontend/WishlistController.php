@@ -19,12 +19,12 @@
 namespace Modules\Customers\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
-use Idea\Framework\Contracts\Seo\SeoStaticPage;
 use Idea\Framework\Repository\Customer\CustomerWishlistEntityRepository;
+use Idea\Framework\Seo\Contracts\SeoStaticPage;
 use Idea\Framework\Seo\Traits\HasSeoResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use RalphJSmit\Laravel\SEO\Support\SEOData;
+use Illuminate\Support\Facades\Validator;
 
 class WishlistController extends Controller
 {
@@ -32,7 +32,8 @@ class WishlistController extends Controller
     use HasSeoResponse;
 
     /**
-     * Store a newly created resource in storage.
+     * Página de favoritos do cliente
+     * @return \Illuminate\Contracts\View\View|\\Illuminate\Http\RedirectResponse
      */
     public function index()
     {
@@ -42,66 +43,99 @@ class WishlistController extends Controller
             new SeoStaticPage('customer', 'Meus Favoritos')
         );
 
-        // Valida se o cliente esta realmente autenticado
-        if (Auth::guard('customer')->check()) {
+        $customer = Auth::guard('customer')->user();
 
-            // Retorna as informações do Customer pelo ID
-            $customer = Auth::guard('customer')->user();
+        // Retorna os produtos favoritos do cliente
+        $wishlistCatalogProducts = CustomerWishlistEntityRepository::getProduts(
+            customerId: $customer->customer_id
+        );
 
-            // Retorna os produtos favoritos do cliente
-            $wishlistCatalogProducts = CustomerWishlistEntityRepository::getProduts(
-                customerId: $customer->customer_id
-            );
-
-            return view('customers::frontend.wishlist', [
-                'wishlistCatalogProducts' => $wishlistCatalogProducts
-            ]);
-        }
-
-        // Redireciona para a página de login
-        return redirect()->route('account.login')->withErrors([
-            'Você precisa estar logado'
+        return view('customers::frontend.wishlist', [
+            'wishlistCatalogProducts' => $wishlistCatalogProducts
         ]);
-
 
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Adiciona o produto aos favoritos do cliente
+     * @param \Illuminate\Http\Request $request
+     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
      */
     public function addWishlist(Request $request)
     {
 
-        // Valida se o cliente esta realmente autenticado
-        if (Auth::guard('customer')->check()) {
-
-            // Dados do Cliente
-            $customer = Auth::guard('customer')->user();
-
-            CustomerWishlistEntityRepository::add(
-                customerId: $customer->customer_id,
-                productId:$request->get('product_id')
-            );
-
-        }
+        return $this->handleWishlist(
+            $request,
+            fn(int $customerId, int $productId) => CustomerWishlistEntityRepository::add(
+                customerId: $customerId,
+                productId: $productId
+            ),
+            'Produto adicionado aos favoritos!'
+        );
 
     }
 
+    /**
+     * Remove o produto dos favoritos do cliente
+     * @param \Illuminate\Http\Request $request
+     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+     */
     public function removeWishlist(Request $request)
     {
 
-        // Valida se o cliente esta realmente autenticado
-        if (Auth::guard('customer')->check()) {
+        return $this->handleWishlist(
+            $request,
+            fn(int $customerId, int $productId) => CustomerWishlistEntityRepository::remove(
+                customerId: $customerId,
+                productId: $productId
+            ),
+            'Produto removido dos favoritos!'
+        );
 
-            // Dados do Cliente
-            $customer = Auth::guard('customer')->user();
+    }
 
-            CustomerWishlistEntityRepository::remove(
-                customerId: $customer->customer_id,
-                productId:$request->get('product_id')
-            );
+    /**
+     * Valida o produto e executa a ação nos favoritos
+     * @param \Illuminate\Http\Request $request
+     * @param callable $action
+     * @param string $message
+     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+     */
+    private function handleWishlist(Request $request, callable $action, string $message)
+    {
 
+        // Valida o produto
+        $validator = Validator::make($request->all(), [
+            'product_id' => ['required', 'integer', 'exists:catalog_product,product_id'],
+        ]);
+
+        if ($validator->fails()) {
+
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'errors' => $validator->errors(),
+                ], 422);
+            }
+
+            return back()->withErrors($validator);
         }
+
+        $customer = Auth::guard('customer')->user();
+
+        $action(
+            (int) $customer->customer_id,
+            (int) $request->get('product_id')
+        );
+
+        if ($request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+            ]);
+        }
+
+        return back()->with('success', $message);
 
     }
 

@@ -11,7 +11,11 @@ class ReviewListRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [];
+        return [
+            'entity' => ['required', 'string', 'in:product,brand'],
+            'entityIdValue' => ['required', 'integer', 'min:1'],
+            'perPage' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ];
     }
 
     /**

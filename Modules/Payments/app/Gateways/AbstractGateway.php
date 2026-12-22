@@ -50,7 +50,7 @@ abstract class AbstractGateway implements GatewayInterface
     public function getMethod(string $methodCode): PaymentMethodInterface
     {
         if (!$this->supports($methodCode)) {
-            throw new \InvalidArgumentException("Método {$methodCode} não suportado pelo gateway " . $this->code());
+            throw new GatewayException("Método {$methodCode} não suportado pelo gateway " . $this->code());
         }
         return $this->methods[$methodCode];
     }

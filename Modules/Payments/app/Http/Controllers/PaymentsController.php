@@ -44,12 +44,32 @@ class PaymentsController extends Controller
         // Retorna o Pedido do Cliente
         $order = SalesOrderRepository::getOrder($orderId)->first();
 
-        if ($order->payment_method == 'pix') {
-            $gateway = $this->payments->gateway();
-            if ($gateway->supports('pix')) {
-                $method = $gateway->getMethod('pix');
-                $method->authorize($order, []);
-            }
+        if (!$order) {
+            abort(404);
+        }
+
+        try {
+
+            // Método de pagamento do gateway ativo (Strategy)
+            $method = $this->payments->method($order->payment_method);
+
+            // Autoriza o pagamento
+            $result = $method->authorize($order, []);
+
+            return response()->json([
+                'status' => $order->status,
+                'payment' => $result,
+            ]);
+
+        } catch (\Throwable $e) {
+
+            Log::error('Erro ao processar o pagamento do pedido', [
+                'order_id' => $order->order_id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return redirect()->route('checkout.onepage.fail')
+                ->with('error', 'Não foi possível processar o pagamento.');
 
         }
 

@@ -23,23 +23,27 @@ use App\Models\SalesOrderPayment;
 use Idea\Framework\Repository\Sales\SalesOrderPaymentRepository;
 use Idea\Framework\Repository\Sales\SalesOrderRepository;
 use Idea\Framework\Repository\Sales\SalesOrderStatusRepository;
-use Modules\Payments\Factories\PaymentGatewayFactory;
+use Illuminate\Support\Facades\Log;
+use Modules\Payments\Facade\PaymentFacade;
 
 trait ValidatePayments
 {
 
-    public function paymentDescription($paymentMethod)
+    /**
+     * Descrição amigável do método de pagamento
+     * @param string|null $paymentMethod
+     * @return string
+     */
+    public function paymentDescription(?string $paymentMethod): string
     {
 
-        if ($paymentMethod == 'boleto') {
-            return "Boleto Bancário";
-        } elseif ($paymentMethod == 'credit_card') {
-            return "Cartão de Crédito";
-        } elseif ($paymentMethod == 'pix') {
-            return "Pix";
-        }
-
-        return null;
+        return match ($paymentMethod) {
+            'boleto' => 'Boleto Bancário',
+            'credit_card' => 'Cartão de Crédito',
+            'debit_card' => 'Cartão de Débito',
+            'pix' => 'Pix',
+            default => 'Pagamento',
+        };
 
     }
 
@@ -47,115 +51,63 @@ trait ValidatePayments
      * Metodo responsavel por validar os Pagamentos
      * @param \App\Models\SalesOrder $salesOrder
      * @param \App\Models\SalesOrderPayment $salesOrderPayment
-     * @param $quoteModel
-     * @param $payload
+     * @param array $payload
      * @return \App\Models\SalesOrder|null
      */
-    public function validatePayment(SalesOrder $salesOrder, SalesOrderPayment $salesOrderPayment, $quoteModel, $payload): ?SalesOrder
+    public function validatePayment(
+        SalesOrder $salesOrder,
+        SalesOrderPayment $salesOrderPayment,
+        array $payload = []
+    ): ?SalesOrder
     {
 
-        // Se o Pagamento for "Cartão de Crédito"
-        if ($salesOrderPayment->method === 'credit_card') {
+        // Status padrão: pagamento não processado
+        $statusCode = 'canceled';
+        $paymentInformation = null;
 
-            // Realiza o pagamento do "Cartão de crédito"
-            $paymentInformation = app(PaymentGatewayFactory::class)->paymentCreditCard(
-                salesOrder: SalesOrderRepository::getOrder($salesOrder->order_id)->get()->first(),
-                paymentCard: $payload['payment']
+        try {
+
+            // Método de pagamento do gateway ativo (Strategy)
+            $paymentMethod = app(PaymentFacade::class)
+                ->method($salesOrderPayment->method);
+
+            // Autoriza o pagamento no gateway ativo
+            $paymentInformation = $paymentMethod->authorize(
+                $salesOrder,
+                $payload['payment'] ?? []
             );
 
-            // Valida se o pagamento possui validação 3ds
-            if ($paymentInformation['requires_3ds']) {
+            // Status retornado pelo gateway
+            $paymentStatus = $paymentInformation['status'] ?? 'failed';
 
-                // Atualiza o metodo com as informacoes do cartão
-                SalesOrderPaymentRepository::getData()
-                    ->find(
-                        $salesOrderPayment->entity_id
-                    )
-                    ->update([
-                        'additional_information' => json_encode($paymentInformation)
-                    ]);
+            $statusCode = match (true) {
+                in_array($paymentStatus, ['paid', 'approved', 'captured'], true) => 'approved',
+                $paymentStatus === 'authorized' => 'pending_payment',
+                default => 'canceled',
+            };
 
-                // Retorna o status do pagamento "Pagamento Pendente"
-                $statusOrder = SalesOrderStatusRepository::getByCode('pending_payment');
+        } catch (\Throwable $e) {
 
-            } else {
-
-                // Valida se o pagamento foi executado com Sucesso
-                if (!$paymentInformation['success']) {
-                    // Retorna o status do Pagamento como "Cancelado"
-                    $statusOrder = SalesOrderStatusRepository::getByCode('canceled');
-                } else {
-                    // Retorna o status do pedido como "Aprovado"
-                    $statusOrder = SalesOrderStatusRepository::getByCode('approved');
-                }
-
-            }
-
-        } else if ($salesOrderPayment->method === 'pix') {
-
-            // Retorna as informações do pagamento "PIX"
-            $paymentInformation = app(PaymentGatewayFactory::class)->paymentPix(
-                salesOrder: SalesOrderRepository::getOrder($salesOrder->order_id)->get()->first()
-            );
-
-            // Valida se o pagamento foi executado com Sucesso
-            if ($paymentInformation['status_payment'] == 'canceled') {
-                // Retorna o status do Pagamento como "Cancelado"
-                $statusOrder = SalesOrderStatusRepository::getByCode('canceled');
-
-            } else {
-
-                // Atualiza o metodo com as informacoes do PIX
-                SalesOrderPaymentRepository::getData()
-                    ->find(
-                        $salesOrderPayment->entity_id
-                    )
-                    ->update([
-                        'additional_information' => json_encode($paymentInformation)
-                    ]);
-
-                // Retorna o status do pedido como "Pagamento Pendente"
-                $statusOrder = SalesOrderStatusRepository::getByCode('pending_payment');
-
-            }
-
-        } else if ($salesOrderPayment->method === 'boleto') {
-
-            // Retorna as informações do pagamento "Boleto"
-            $paymentInformation = app(PaymentGatewayFactory::class)->paymentBankSlips(
-                salesOrder: SalesOrderRepository::getOrder($salesOrder->order_id)->get()->first()
-            );
-
-            // Valida se o pagamento foi executado com Sucesso
-            if ($paymentInformation['status_payment'] == 'canceled') {
-                // Retorna o status do Pagamento como "Cancelado"
-                $statusOrder = SalesOrderStatusRepository::getByCode('canceled');
-
-            } else {
-
-                // Atualiza o metodo com as informacoes do PIX
-                SalesOrderPaymentRepository::getData()
-                    ->find(
-                        $salesOrderPayment->entity_id
-                    )
-                    ->update([
-                        'additional_information' => json_encode($paymentInformation)
-                    ]);
-
-
-                // Retorna o status do pedido como "Pagamento Pendente"
-                $statusOrder = SalesOrderStatusRepository::getByCode('pending_payment');
-
-            }
-
-        } else {
-
-            // Retorna o status do pagamento "Cancelado"
-            $statusOrder = SalesOrderStatusRepository::getByCode('canceled');
+            Log::error('Erro ao validar pagamento', [
+                'order_id' => $salesOrder->order_id,
+                'method' => $salesOrderPayment->method,
+                'error' => $e->getMessage(),
+            ]);
 
         }
 
-        // Atualiza o status do pedido
+        // Salva as informações retornadas pelo gateway
+        if (!empty($paymentInformation)) {
+            $this->savePaymentInformation($salesOrderPayment, $paymentInformation);
+        }
+
+        $statusOrder = SalesOrderStatusRepository::getByCode($statusCode);
+
+        if (!$statusOrder) {
+            return $salesOrder;
+        }
+
+        // Atualiza apenas o status (frete e canal do pedido são preservados)
         SalesOrderRepository::updateOrder(
             orderId: $salesOrder->order_id,
             attributes: [
@@ -163,12 +115,28 @@ trait ValidatePayments
                 'status_type' => $statusOrder->status,
                 'status_code' => $statusOrder->status,
                 'status_label' => $statusOrder->label,
-                'shipping_cost' => $quoteModel->shipping_cost ?? 0,
-                'canal' => 'web',
-            ]);
+            ]
+        );
 
         // Retorna as informações do pedido
         return SalesOrderRepository::getOrder($salesOrder->order_id)->first();
+
+    }
+
+    /**
+     * Salva as informações do gateway no pagamento
+     * @param \App\Models\SalesOrderPayment $salesOrderPayment
+     * @param array $paymentInformation
+     * @return void
+     */
+    private function savePaymentInformation(SalesOrderPayment $salesOrderPayment, array $paymentInformation): void
+    {
+
+        SalesOrderPaymentRepository::getData()
+            ->find($salesOrderPayment->entity_id)
+            ?->update([
+                'additional_information' => json_encode($paymentInformation),
+            ]);
 
     }
 

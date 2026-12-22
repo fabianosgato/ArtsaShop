@@ -20,10 +20,13 @@ namespace Modules\Review\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Idea\Framework\Concerns\ResultApiResponse;
-use Idea\Framework\Repository\Reviews\ReviewEntityRepository;
-use Illuminate\Http\Request;
+use Idea\Framework\Repository\Reviews\ReviewRepository;
+use Illuminate\Http\JsonResponse;
 use Modules\Review\Http\Requests\ReviewListRequest;
+use Modules\Review\Http\Requests\ReviewStoreRequest;
+use Modules\Review\Http\Requests\ReviewUpdateRequest;
 use Modules\Review\Services\ReviewService;
+use RuntimeException;
 
 class ReviewController extends Controller
 {
@@ -31,90 +34,135 @@ class ReviewController extends Controller
     use ResultApiResponse;
 
     /**
-     * Lista os reviews
+     * Lista as avaliações aprovadas de uma entidade
+     * @param \Modules\Review\Http\Requests\ReviewListRequest $request
+     * @return \Illuminate\Http\JsonResponse
      */
-    public function index(ReviewListRequest $request)
+    public function index(ReviewListRequest $request): JsonResponse
     {
 
-        // Retorna os valores específicos para maior segurança
-        $queryParams = $request->only(['entity', 'entityIdValue', 'perPage']);
+        $queryParams = $request->validated();
 
-        // Valida se a entidade está vindo corretamente
-        $reviewEntity = ReviewEntityRepository::getEntity(
-            entity: $queryParams['entity']
+        try {
+            $reviewEntity = app(ReviewService::class)->getEntity($queryParams['entity']);
+        } catch (\Throwable $e) {
+            return response()->json($this->error($e->getMessage()), 422);
+        }
+
+        $service = app(ReviewService::class);
+
+        $reviews = $service->getReviewsFrom(
+            reviewEntity: $reviewEntity,
+            entityIdValue: (int) $queryParams['entityIdValue'],
+            perPage: (int) ($queryParams['perPage'] ?? 20)
         );
 
-        if ($reviewEntity) {
+        return response()->json(
+            array_merge(
+                $this->paginatedResponse($reviews),
+                [
+                    'average_rating' => $service->getAverageRating(
+                        $reviewEntity,
+                        (int) $queryParams['entityIdValue']
+                    ),
+                ]
+            )
+        );
 
-            // Retorna as reviews de uma entidade
-            $reviews = app(ReviewService::class)->getReviewsFrom(
-                reviewEntity: $reviewEntity,
-                entityIdValue: $request->input('entityIdValue'),
-                perPage:$request->input('perPage')
+    }
+
+    /**
+     * Cria uma avaliação
+     * @param \Modules\Review\Http\Requests\ReviewStoreRequest $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function store(ReviewStoreRequest $request): JsonResponse
+    {
+
+        try {
+
+            $review = app(ReviewService::class)->createReview(
+                $request->validated()
             );
 
-            if ($reviews) {
-                return response()->json(
-                    $this->paginatedResponse($reviews)
-                );
+            return response()->json($this->response($review), 201);
 
-            } else {
-                return response()->json(
-                    $this->response([])
-                );
+        } catch (\Throwable $e) {
 
-            }
-
-        } else {
-            return response()->json(
-                $this->error('Entidade de Review não econtrada')
-            );
+            return response()->json($this->error($e->getMessage()), 422);
 
         }
 
-
-
-
-        return response()->json([]);
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Retorna uma avaliação
+     * @param $id
+     * @return \Illuminate\Http\JsonResponse
      */
-    public function store(Request $request)
+    public function show($id): JsonResponse
     {
-        //
 
-        return response()->json([]);
+        $review = ReviewRepository::find((int) $id);
+
+        if (!$review) {
+            return response()->json($this->error("Avaliação inexistente com o ID {$id}!"), 404);
+        }
+
+        return response()->json($this->response($review));
+
     }
 
     /**
-     * Show the specified resource.
+     * Modera a avaliação
+     * @param \Modules\Review\Http\Requests\ReviewUpdateRequest $request
+     * @param $id
+     * @return \Illuminate\Http\JsonResponse
      */
-    public function show($id)
+    public function update(ReviewUpdateRequest $request, $id): JsonResponse
     {
-        //
 
-        return response()->json([]);
+        try {
+
+            $review = app(ReviewService::class)->moderate(
+                (int) $id,
+                (int) $request->validated()['status_id']
+            );
+
+            return response()->json($this->response($review));
+
+        } catch (RuntimeException $e) {
+
+            return response()->json($this->error($e->getMessage()), 404);
+
+        } catch (\Throwable $e) {
+
+            return response()->json($this->error($e->getMessage()), 422);
+
+        }
+
     }
 
     /**
-     * Update the specified resource in storage.
+     * Exclui a avaliação
+     * @param $id
+     * @return \Illuminate\Http\JsonResponse
      */
-    public function update(Request $request, $id)
+    public function destroy($id): JsonResponse
     {
-        //
 
-        return response()->json([]);
+        try {
+
+            app(ReviewService::class)->deleteReview((int) $id);
+
+            return response()->json($this->response(['review_id' => (int) $id]));
+
+        } catch (RuntimeException $e) {
+
+            return response()->json($this->error($e->getMessage()), 404);
+
+        }
+
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy($id)
-    {
-        //
-
-        return response()->json([]);
-    }
 }

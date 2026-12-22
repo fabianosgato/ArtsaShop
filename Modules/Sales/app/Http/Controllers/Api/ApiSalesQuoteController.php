@@ -1,96 +1,103 @@
 <?php
-
+/**
+ * Fabiano Gato
+ *
+ * NOTICE OF LICENSE
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ *
+ * É concedida permissão, gratuitamente, a qualquer pessoa que obtenha uma cópia
+ * deste software e arquivos de documentação associados
+ *
+ *****************************************************
+ *
+ * @copyright    Copyright (c) Fabiano Gato
+ * @author       Fabiano Gato <fabianogattoti@gmail.com>
+ *
+ */
 namespace Modules\Sales\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Idea\Framework\IdeaDebug;
-use Idea\Framework\Repository\Sales\SalesOrderQuoteAddressRepository;
-use Idea\Framework\Repository\Sales\SalesOrderRepository;
+use Idea\Framework\Concerns\ResultApiResponse;
+use Idea\Framework\Repository\Sales\SalesOrderQuoteRepository;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
-use Modules\Customers\Services\CheckoutCustomerService;
-use Modules\Sales\Emails\SalesOrderCreatedMail;
 
 class ApiSalesQuoteController extends Controller
 {
+
+    use ResultApiResponse;
+
     /**
-     * Display a listing of the resource.
+     * Lista os quotes ativos
+     * @param \Illuminate\Http\Request $request
+     * @return \Illuminate\Http\JsonResponse
      */
-    public function index()
+    public function index(Request $request): JsonResponse
     {
 
-        $quoteAddress = SalesOrderQuoteAddressRepository::getQuoteAddressByQuote(
-            quoteId: 1
-        );
+        $perPage = min((int) $request->get('per_page', 20), 100);
 
-        dd($quoteAddress);
+        $quotes = SalesOrderQuoteRepository::getData()
+            ->where('is_active', '=', true)
+            ->orderByDesc('quote_id')
+            ->paginate($perPage);
 
-        Mail::to('fabianogattoti@gmail.com')
-            ->send(new SalesOrderCreatedMail(
-                SalesOrderRepository::getOrder(14)->first())
-            );
-
-//        event(new OrderCreated(
-//            SalesOrderRepository::getOrder(4)->first()
-//        ));
-
-        return response()->json([
-            'Email enviado'
+        // Contrato enxuto (sem session_id/tokens)
+        $quotes->through(fn($quote) => [
+            'quoteId' => (int) $quote->quote_id,
+            'customerName' => $quote->customer_name,
+            'customerEmail' => $quote->customer_email,
+            'totalQty' => (int) $quote->total_qty,
+            'subtotal' => (float) $quote->subtotal,
+            'discountAmount' => (float) $quote->discount_amount,
+            'shippingCost' => (float) $quote->shipping_cost,
+            'grandTotal' => (float) $quote->grand_total,
+            'paymentMethod' => $quote->payment_method,
+            'isActive' => (bool) $quote->is_active,
+            'createdAt' => $quote->created_at,
         ]);
 
+        return response()->json($this->paginatedResponse($quotes));
+
     }
 
     /**
-     * Atualiza uma Quote no Sistema
+     * Atualiza um quote ativo
+     * @param \Illuminate\Http\Request $request
+     * @return \Illuminate\Http\JsonResponse
      */
-    public function updateQuote(Request $request)
+    public function updateQuote(Request $request): JsonResponse
     {
 
-        if ($request->accepts(['application/json'])) {
+        $data = $request->validate([
+            'quote_id' => ['required', 'integer', 'exists:sales_order_quote,quote_id'],
+            'payment_method' => ['nullable', 'string', 'max:145'],
+            'customer_name' => ['nullable', 'string', 'max:255'],
+            'customer_email' => ['nullable', 'email', 'max:255'],
+        ]);
 
-            // Array data vindos da API
-            $payload = $request->all();
+        $quote = SalesOrderQuoteRepository::find((int) $data['quote_id']);
 
-            /** 1. Resolve ou cria cliente */
-            $customer = CheckoutCustomerService::resolveOrCreate($payload);
-
-
-            IdeaDebug::Dump($customer->customer_id);
-
-            dd($customer);
-
+        if (!$quote) {
+            return response()->json($this->error('Quote não encontrado.'), 404);
         }
 
-        return response()->json([]);
+        // Atualiza apenas os campos enviados
+        $quote->update(array_filter([
+            'payment_method' => $data['payment_method'] ?? null,
+            'customer_name' => $data['customer_name'] ?? null,
+            'customer_email' => $data['customer_email'] ?? null,
+        ], fn($value) => $value !== null));
+
+        return response()->json($this->response([
+            'quoteId' => (int) $quote->quote_id,
+            'paymentMethod' => $quote->payment_method,
+            'customerName' => $quote->customer_name,
+            'customerEmail' => $quote->customer_email,
+        ]));
+
     }
 
-    /**
-     * Show the specified resource.
-     */
-    public function show($id)
-    {
-        //
-
-        return response()->json([]);
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, $id)
-    {
-        //
-
-        return response()->json([]);
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy($id)
-    {
-        //
-
-        return response()->json([]);
-    }
 }

@@ -21,18 +21,19 @@ namespace Modules\Sales\Emails\Concerns;
 trait Configuration
 {
 
+    /**
+     * Retorna os e-mails de cópia (BCC) dos e-mails transacionais.
+     * Configurado em config/mail.php (MAIL_SALES_BCC)
+     * @return array
+     */
     public function getEmails(): array
     {
 
-        if (config('app.env') == 'production') {
-            return [
-                'fabianogattoti@gmail.com'
-            ];
-        } else {
-            return [
-                'fabianogattoti@gmail.com'
-            ];
-        }
+        $bcc = config('mail.sales_bcc', []);
+
+        return array_values(array_filter(
+            is_array($bcc) ? $bcc : [$bcc]
+        ));
 
     }
 

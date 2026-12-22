@@ -20,6 +20,7 @@ namespace Modules\Payments\Facade;
 
 use App\Models\SalesOrder;
 use Modules\Payments\Contracts;
+use Modules\Payments\Exceptions\GatewayException;
 use Modules\Payments\Manager\GatewayManager;
 
 class PaymentFacade
@@ -36,10 +37,15 @@ class PaymentFacade
      */
     public function gateway(?string $code = null): Contracts\GatewayInterface
     {
-        if ($code) {
-            return $this->manager->get($code);
+        $gateway = $code
+            ? $this->manager->get($code)
+            : $this->manager->getActive();
+
+        if (!$gateway) {
+            throw new GatewayException('Nenhum gateway de pagamento ativo ou configurado.');
         }
-        return $this->manager->getActive();
+
+        return $gateway;
     }
 
     /**

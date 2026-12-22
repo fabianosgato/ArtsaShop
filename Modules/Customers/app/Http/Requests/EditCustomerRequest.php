@@ -14,6 +14,7 @@ class EditCustomerRequest extends FormRequest
         return [
             'customer_name' => 'required|string|max:255',
             'vat_number' => 'required|cpf',
+            'date_of_birth' => 'nullable|date',
         ];
     }
 

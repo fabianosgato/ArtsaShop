@@ -1,3 +1,4 @@
+@if (!empty($address))
 <address>
     <strong>{{ $address['customer_name'] }}</strong><br>
     {{ $address['customer_phone'] }}<br>
@@ -20,3 +21,4 @@
     Celular: {{ $address['customer_phone'] }}<br>
 
 </address>
+@endif
