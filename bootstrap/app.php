@@ -91,6 +91,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
+            // Erros de validação seguem o fluxo padrão (redirect + errors na sessão)
+            if ($exception instanceof \Illuminate\Validation\ValidationException) {
+                return null;
+            }
+
             $status = $exception instanceof HttpExceptionInterface
                 ? $exception->getStatusCode()
                 : 500;

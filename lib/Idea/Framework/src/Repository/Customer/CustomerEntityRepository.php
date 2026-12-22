@@ -39,8 +39,13 @@ class CustomerEntityRepository extends AbstractRepository
         // Inicializa a Query
         $query = self::loadModel()::query();
 
-        // Cria ou atualiza o usuário
-        return $query->firstOrCreate($attributes);
+        // Cria pelo e-mail (evita duplicidade do cliente)
+        return $query->firstOrCreate(
+            attributes: [
+                'customer_email' => $attributes['customer_email'],
+            ],
+            values: $attributes
+        );
 
     }
 

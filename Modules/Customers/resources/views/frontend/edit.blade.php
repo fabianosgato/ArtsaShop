@@ -147,6 +147,56 @@
 
         </form>
 
+        {{-- LGPD: privacidade dos dados --}}
+        <div class="mt-8 bg-white border border-gray-200 rounded-md shadow-sm">
+            <div class="p-6 space-y-4">
+                <h3 class="text-lg font-semibold">Privacidade dos meus dados (LGPD)</h3>
+
+                <p class="text-sm text-gray-600">
+                    Você pode baixar uma cópia dos seus dados ou solicitar a remoção definitiva da sua conta.
+                    Os registros de compras são mantidos pelo prazo legal.
+                </p>
+
+                <div class="flex flex-wrap items-center gap-4">
+                    <a href="{{ route('account.dataExport') }}"
+                       class="px-4 py-2 border border-gray-300 rounded text-sm hover:bg-gray-50">
+                        Baixar meus dados (JSON)
+                    </a>
+
+                    <button type="button"
+                            onclick="document.getElementById('deletion-form').classList.toggle('hidden')"
+                            class="px-4 py-2 bg-red-600 text-white rounded text-sm hover:opacity-90">
+                        Remover minha conta
+                    </button>
+                </div>
+
+                <form id="deletion-form" method="POST" action="{{ route('account.dataDeletion') }}"
+                      class="hidden border-t pt-4 space-y-3"
+                      onsubmit="return confirm('Tem certeza? Esta ação não pode ser desfeita.')">
+                    @csrf
+
+                    <p class="text-sm text-gray-600">
+                        Seus dados pessoais serão anonimizados. Informe sua senha para confirmar:
+                    </p>
+
+                    <input type="password" name="password" required placeholder="Senha"
+                           class="w-full border border-gray-300 px-2 py-2 text-sm">
+
+                    <label class="flex items-center gap-2 text-sm text-gray-700">
+                        <input type="checkbox" name="confirm_deletion" value="1" required>
+                        Confirmo a exclusão dos meus dados pessoais.
+                    </label>
+
+                    @error('password') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+                    @error('confirm_deletion') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+
+                    <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded text-sm hover:opacity-90">
+                        Confirmar remoção
+                    </button>
+                </form>
+            </div>
+        </div>
+
     </div>
 
     {{-- JS TOGGLE PASSWORD --}}

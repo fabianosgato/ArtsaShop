@@ -50,6 +50,9 @@ class CustomerAuthService
             'vat_number'      => $data['vat_number'],
             'date_of_birth'   => $data['date_of_birth'] ?? null,
             'customer_passwd' => Hash::make($data['password']),
+            // Consentimento LGPD registrado no cadastro
+            'terms_accepted_at' => now(),
+            'privacy_accepted_at' => now(),
         ]);
 
         Auth::guard('customer')->login($customer);

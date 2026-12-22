@@ -119,7 +119,9 @@ class CheckoutCustomerService
             /**
              *  Carrega itens do quote do cliente para a sessão
              */
-            $this->quoteService->loadQuoteItemsToSession($customerQuote, $sessionCart);
+            if ($customerQuote) {
+                $this->quoteService->loadQuoteItemsToSession($customerQuote, $sessionCart);
+            }
 
         }
 

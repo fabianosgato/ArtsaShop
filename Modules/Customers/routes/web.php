@@ -55,6 +55,7 @@ Route::prefix('customer')->group(function () {
 
         // Rota de Esqueci Minha Senha do usuario
         Route::post('reset-password-post', [\Modules\Customers\Http\Controllers\Frontend\CustomerController::class, 'resetPasswordPost'])
+            ->middleware('throttle:3,1')
             ->name('account.resetPassword.post');
 
         // Rota de Esqueci Minha Senha do usuario
@@ -63,14 +64,17 @@ Route::prefix('customer')->group(function () {
 
         // Rota eue valida o "Esqueci Minha Senha" do usuario
         Route::post('forgotpassword-post', [\Modules\Customers\Http\Controllers\Frontend\CustomerController::class, 'forgotpasswordPost'])
+            ->middleware('throttle:3,1')
             ->name('account.forgotpassword.post');
 
         // Rota do POST de Login
         Route::post('loginPost', [\Modules\Customers\Http\Controllers\Frontend\CustomerController::class, 'loginPost'])
+            ->middleware('throttle:5,1')
             ->name('account.loginPost');
 
         // Rota do POST de Login
         Route::post('createpost', [\Modules\Customers\Http\Controllers\Frontend\CustomerController::class, 'createpost'])
+            ->middleware('throttle:5,1')
             ->name('account.createpost');
 
         // Realiza o POST para adicionar o produto aos favoritos do cliente
@@ -126,6 +130,14 @@ Route::prefix('customer')->group(function () {
 
             // Logout da conta do cliente
             Route::get('logout', [\Modules\Customers\Http\Controllers\Frontend\CustomerController::class, 'logout'])->name('account.logout');
+
+            // LGPD: exportação dos dados do titular
+            Route::get('data-export', [\Modules\Customers\Http\Controllers\Frontend\CustomerPrivacyController::class, 'export'])
+                ->name('account.dataExport');
+
+            // LGPD: anonimização dos dados do titular
+            Route::post('data-deletion', [\Modules\Customers\Http\Controllers\Frontend\CustomerPrivacyController::class, 'anonymize'])
+                ->name('account.dataDeletion');
 
             // Edição dos dados Pessoais
             Route::post('editpost', [\Modules\Customers\Http\Controllers\Frontend\CustomerController::class, 'editPost'])

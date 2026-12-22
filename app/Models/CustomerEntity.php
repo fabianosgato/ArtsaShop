@@ -44,11 +44,18 @@ class CustomerEntity extends Authenticatable
 		'customer_email',
 		'vat_number',
 		'date_of_birth',
-		'customer_passwd'
+		'customer_passwd',
+		'terms_accepted_at',
+		'privacy_accepted_at'
 	];
 
     protected $hidden = [
         'customer_passwd',
+    ];
+
+    protected $casts = [
+        'terms_accepted_at' => 'datetime',
+        'privacy_accepted_at' => 'datetime',
     ];
 
     /**

@@ -3,6 +3,7 @@
         <h1 class="text-2xl font-semibold mb-8">Esqueci minha senha</h1>
         <form action="{{ route('account.resetPassword.post', ['token' => $token]) }}" method="post" autocomplete="off">
             @csrf
+            <input type="hidden" name="email" value="{{ $email }}">
             @if ($errors->any())
                 <div class="mb-6 p-4 rounded bg-red-100 text-red-700 text-sm">
                     <ul class="list-disc pl-5 space-y-1">

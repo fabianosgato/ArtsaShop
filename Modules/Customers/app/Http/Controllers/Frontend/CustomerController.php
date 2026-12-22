@@ -20,7 +20,6 @@ namespace Modules\Customers\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
 use App\Mail\ForgotPasswordMail;
-use Carbon\Carbon;
 use Idea\Framework\Repository\Customer\CustomerAddressRepository;
 use Idea\Framework\Repository\Customer\CustomerEntityRepository;
 use Illuminate\Http\Request;
@@ -29,6 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 use Modules\Customers\Http\Requests\EditCustomerAddressRequest;
 use Modules\Customers\Http\Requests\EditCustomerRequest;
 use Modules\Customers\Http\Requests\ForgotPasswordRequest;
@@ -128,39 +128,49 @@ class CustomerController extends Controller
     {
 
         // Valida se o cliente esta realmente autenticado
-        if (Auth::guard('customer')->check()) {
-
-            // Dados do Cliente
-            $customer = Auth::guard('customer')->user();
-
-            // Realiza as validações do cadastro do Cliente
-            $validated = $request->validated();
-
-            if ($validated) {
-
-                if ($request->boolean('change_password')) {
-                    $request->validate([
-                        'password' => ['required', 'confirmed', 'min:6'],
-                    ]);
-
-                    $customer->password = bcrypt($request->password);
-                }
-
-                CustomerEntityRepository::getData()->find($customer->customer_id)
-                    ->update($request->all());
-
-
-                return redirect()->route('account.edit')
-                    ->with('success', 'Seus dados foram atualizados com sucesso');
-
-            }
-
+        if (!Auth::guard('customer')->check()) {
+            return redirect()->route('account.login')->withErrors([
+                'Você precisa estar logado'
+            ]);
         }
 
-        // Redireciona para a página de login
-        return redirect()->route('account.login')->withErrors([
-            'Você precisa estar logado'
-        ]);
+        // Dados do Cliente
+        $customer = Auth::guard('customer')->user();
+
+        // Realiza as validações do cadastro do Cliente
+        $validated = $request->validated();
+
+        // Whitelist dos campos que o cliente pode alterar
+        $attributes = [
+            'customer_name' => $validated['customer_name'],
+            'vat_number' => $validated['vat_number'],
+            'date_of_birth' => $validated['date_of_birth'] ?? null,
+        ];
+
+        // Troca de senha (opcional)
+        if ($request->boolean('change_password')) {
+
+            $request->validate([
+                'password' => [
+                    'required',
+                    'confirmed',
+                    PasswordRule::min(8)
+                        ->letters()
+                        ->mixedCase()
+                        ->numbers()
+                        ->symbols(),
+                ],
+            ]);
+
+            $attributes['customer_passwd'] = Hash::make($request->get('password'));
+        }
+
+        CustomerEntityRepository::getData()
+            ->find($customer->customer_id)
+            ->update($attributes);
+
+        return redirect()->route('account.edit')
+            ->with('success', 'Seus dados foram atualizados com sucesso');
 
     }
 
@@ -173,39 +183,45 @@ class CustomerController extends Controller
     {
 
         // Valida se o cliente esta realmente autenticado
-        if (Auth::guard('customer')->check()) {
-
-            $customer = Auth::guard('customer')->user();
-
-            // Realiza as validações do cadastro do Cliente
-            $request->validated();
-
-            // Retorna os atributos a serem enviados para atualizar o endereço
-            $attributes = $request->all();
-
-            // Se o endereço for padrao de cobrança, desativa os outros para cobrança
-            if (isset($attributes['is_default_billing'])) {
-                CustomerAddressRepository::disableAllBillingShipping($customer->customer_id);
-            }
-
-            // Se o endereço for padrao de entrega, desativa os outros para entrega
-            if (isset($attributes['is_default_shipping'])) {
-                CustomerAddressRepository::disableAllBillingShipping($customer->customer_id, 'shipping');
-            }
-
-            // Atualiza os dados do cliente
-            CustomerAddressRepository::updateAddress($attributes);
-
-            // Redireciona para a página de login
-            return redirect()->route('account.addressedit', ['id' => $attributes['address_id']])
-                ->with('success', 'Endereço atualizado com sucesso!');
-
+        if (!Auth::guard('customer')->check()) {
+            return redirect()->route('account.login')->withErrors([
+                'Você precisa estar logado'
+            ]);
         }
 
-        // Redireciona para a página de login
-        return redirect()->route('account.login')->withErrors([
-            'Você precisa estar logado'
-        ]);
+        $customer = Auth::guard('customer')->user();
+
+        // Dados validados (whitelist)
+        $attributes = $request->validated();
+
+        // O endereço precisa pertencer ao cliente logado
+        $address = CustomerAddressRepository::getAddressForCustomerId(
+            customerId: $customer->customer_id,
+            addressId: (int) ($attributes['address_id'] ?? 0)
+        );
+
+        if (!$address) {
+            abort(404);
+        }
+
+        // Se o endereço for padrao de cobrança, desativa os outros para cobrança
+        if (!empty($attributes['is_default_billing'])) {
+            CustomerAddressRepository::disableAllBillingShipping($customer->customer_id);
+        }
+
+        // Se o endereço for padrao de entrega, desativa os outros para entrega
+        if (!empty($attributes['is_default_shipping'])) {
+            CustomerAddressRepository::disableAllBillingShipping($customer->customer_id, 'shipping');
+        }
+
+        // Atualiza os dados do endereço (escopado pelo cliente)
+        CustomerAddressRepository::updateAddress(
+            attributes: $attributes,
+            customerId: (int) $customer->customer_id
+        );
+
+        return redirect()->route('account.addressedit', ['id' => $address->address_id])
+            ->with('success', 'Endereço atualizado com sucesso!');
 
     }
 
@@ -226,8 +242,10 @@ class CustomerController extends Controller
             // Realiza as validações do cadastro do Cliente
             $request->validated();
 
-            // Retorna os atributos a serem enviados para atualizar o endereço
-            $attributes = $request->all();
+            // Retorna os atributos validados (whitelist)
+            $attributes = $request->validated();
+
+            unset($attributes['address_id']);
 
             // Se o endereço for padrao de cobrança, desativa os outros para cobrança
             if (isset($attributes['is_default_billing'])) {
@@ -312,30 +330,31 @@ class CustomerController extends Controller
             )
             ->first();
 
-        if (!$customer)
-            return back()
-                ->withErrors(['Este e-mail não existe em nossa base de dados'])
-                ->withInput();
+        // Envia somente se existir, mas responde sempre igual (não revela a base)
+        if ($customer) {
 
-        // Cria o Token para o reenvio de senha
-        $token = Password::broker('customers')->createToken($customer);
+            // Cria o Token para o reenvio de senha
+            $token = Password::broker('customers')->createToken($customer);
 
-        // Cria o LINK para ser enviado para o cliente por e-mail
-        $link = route('account.resetPassword', [
-            'token' => $token
-        ]);
+            // Cria o LINK para ser enviado para o cliente por e-mail
+            $link = route('account.resetPassword', [
+                'token' => $token,
+                'email' => $customer->customer_email,
+            ]);
 
-        // Envia para o e-mail do site
-        Mail::to($customer->customer_email)->send(
-            new ForgotPasswordMail(
-                data: $customer,
-                link: $link
-            )
-        );
+            // Envia para o e-mail do site
+            Mail::to($customer->customer_email)->send(
+                new ForgotPasswordMail(
+                    data: $customer,
+                    link: $link
+                )
+            );
+
+        }
 
         return redirect()
             ->back()
-            ->with('success', 'Foi enviado para você um e-mail para poder alterar sua senha.');
+            ->with('success', 'Se o e-mail existir em nossa base, enviaremos as instruções para redefinir a senha.');
 
     }
 
@@ -345,34 +364,48 @@ class CustomerController extends Controller
         // Retorna os dados validados
         $validated = $request->validated();
 
-        $isValidToken = $this->validateResetToken(
-            $request->get('token')
+        // Valida o token do e-mail informado
+        $record = $this->validateResetToken(
+            token: (string) $request->get('token'),
+            email: $validated['email']
         );
 
-        if (!$isValidToken) {
-            return back()->withErrors(['Token inválido ou expirado']);
+        if (!$record) {
+            return back()
+                ->withErrors(['token' => 'Token inválido ou expirado'])
+                ->withInput();
         }
 
         $customer = CustomerEntityRepository::getData()
             ->where(
-            column: 'customer_email',
-            operator: '=',
-            value: $isValidToken->email
-        )->first();
+                column: 'customer_email',
+                operator: '=',
+                value: $record->email
+            )->first();
 
-        // Salva a senha do cliente
-        $customer->customer_passwd = bcrypt($validated['password']);
+        if (!$customer) {
+            return back()
+                ->withErrors(['email' => 'Cliente não encontrado.'])
+                ->withInput();
+        }
+
+        // Salva a nova senha do cliente
+        $customer->customer_passwd = Hash::make($validated['password']);
         $customer->save();
 
-        // Remove da tabela o email do cliente
+        // Remove o token do cliente
         DB::table('sys_password_reset_tokens')
-            ->where('email', '=', $isValidToken->email)
+            ->where('email', '=', $record->email)
             ->delete();
+
+        // Encerra a sessão atual
+        Auth::guard('customer')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return redirect()
             ->route('account.login')
             ->with('success', 'Senha alterada com sucesso.');
-
 
     }
 
@@ -387,25 +420,30 @@ class CustomerController extends Controller
         return redirect()->route('index.home');
     }
 
-    private function validateResetToken(string $token)
+    private function validateResetToken(string $token, string $email)
     {
-        $records = DB::table('sys_password_reset_tokens')->get();
 
-        foreach ($records as $record) {
+        // Remove tokens expirados (retenção máxima de 1 hora)
+        DB::table('sys_password_reset_tokens')
+            ->where('created_at', '<', now()->subHour())
+            ->delete();
 
-            if (Hash::check($token, $record->token)) {
+        // Busca o token do e-mail informado
+        $record = DB::table('sys_password_reset_tokens')
+            ->where('email', '=', $email)
+            ->first();
 
-                $created = Carbon::parse($record->created_at);
-
-                if ($created->addMinutes(60)->isPast()) {
-                    return null;
-                }
-
-                return $record;
-            }
+        if (!$record) {
+            return null;
         }
 
-        return null;
+        // Valida o hash do token
+        if (!Hash::check($token, $record->token)) {
+            return null;
+        }
+
+        return $record;
+
     }
 
 }

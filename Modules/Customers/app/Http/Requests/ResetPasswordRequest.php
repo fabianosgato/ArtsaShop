@@ -31,6 +31,7 @@ class ResetPasswordRequest extends FormRequest
     {
 
         return [
+            'email' => ['required', 'email'],
             'password' => ['required', 'confirmed', Password::min(8)
                 ->letters()
                 ->mixedCase()

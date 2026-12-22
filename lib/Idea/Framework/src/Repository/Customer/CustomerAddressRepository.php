@@ -160,20 +160,20 @@ class CustomerAddressRepository extends AbstractRepository
         // Inicializa a Query
         self::getData()->create([
             'customer_id' => $customerId,
-            'address_type' => $attributes['address_type'],
-            'recipient_name' => $customerName,
+            'address_type' => $attributes['address_type'] ?? 'billing',
+            'recipient_name' => $attributes['recipient_name'] ?? $customerName,
             'postcode' => $attributes['postcode'],
-            'street' => $attributes['street'],
+            'street' => $attributes['street'] ?? null,
             'number' => $attributes['number'],
-            'complement' => $attributes['complement'],
+            'complement' => $attributes['complement'] ?? null,
             'neighborhood' => $attributes['neighborhood'],
             'city' => $attributes['city'],
             'region' => $attributes['region'],
             'country' => 'BR',
-            'phone' => $attributes['phone'],
+            'phone' => $attributes['phone'] ?? null,
             'cellphone' => $attributes['cellphone'],
-            'is_default_billing' => $attributes['is_default_billing'],
-            'is_default_shipping' => $attributes['is_default_shipping'],
+            'is_default_billing' => $attributes['is_default_billing'] ?? 0,
+            'is_default_shipping' => $attributes['is_default_shipping'] ?? 0,
         ]);
 
     }
@@ -183,12 +183,23 @@ class CustomerAddressRepository extends AbstractRepository
      * @param $attributes
      * @return void
      */
-    public static function updateAddress($attributes)
+    public static function updateAddress(array $attributes, int $customerId): bool
     {
 
-        // Inicializa a Query
-        self::getData()->find($attributes['address_id'])
-            ->update($attributes);
+        // O endereço precisa pertencer ao cliente informado
+        $address = self::getData()
+            ->where(
+                column: 'customer_id',
+                operator: '=',
+                value: $customerId
+            )
+            ->find($attributes['address_id']);
+
+        if (!$address) {
+            return false;
+        }
+
+        return $address->update($attributes);
 
     }
 

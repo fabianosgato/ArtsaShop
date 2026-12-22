@@ -108,7 +108,8 @@ class AccountController extends Controller
         );
 
         return view('customers::frontend.resetpassword', [
-            'token' => $token
+            'token' => $token,
+            'email' => request()->get('email', '')
         ]);
 
     }

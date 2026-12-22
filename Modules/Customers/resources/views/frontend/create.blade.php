@@ -110,6 +110,22 @@
 
                     </div>
 
+                    {{-- Consentimento LGPD --}}
+                    <div class="px-6 pt-4">
+                        <div class="flex items-start gap-2">
+                            <input type="checkbox" name="terms" id="terms" value="1"
+                                   @checked(old('terms'))
+                                   class="mt-1 rounded border-gray-300">
+                            <label for="terms" class="text-sm text-gray-600">
+                                Li e aceito os Termos de Uso e a Política de Privacidade,
+                                autorizando o tratamento dos meus dados conforme a LGPD.
+                            </label>
+                        </div>
+                        @error('terms')
+                        <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+
                 </div>
 
                 <div class="border-t p-6 flex justify-between items-center">
