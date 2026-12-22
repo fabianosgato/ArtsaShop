@@ -44,4 +44,28 @@ class CatalogProductStatusRepository extends AbstractRepository
         );
 
     }
+
+    /**
+     * Exclui um status de produto.
+     * Bloqueia quando existem produtos vinculados (a FK os excluiria em cascade).
+     * @param int $statusId
+     * @return bool
+     * @throws \RuntimeException
+     */
+    public static function deleteStatus(int $statusId): bool
+    {
+
+        $productsCount = \App\Models\CatalogProduct::withoutGlobalScope('store')
+            ->where('status_id', '=', $statusId)
+            ->count();
+
+        if ($productsCount > 0) {
+            throw new \RuntimeException("Não é possível excluir o Status: existem {$productsCount} produto(s) vinculado(s).");
+        }
+
+        return (bool) self::getData()
+            ->where('status_id', '=', $statusId)
+            ->delete();
+
+    }
 }

@@ -20,6 +20,7 @@ namespace Modules\System\Http\Controllers\Wsdadm;
 
 use App\Models\CatalogProductStatus;
 use Idea\Framework\Admin\AdminController;
+use Illuminate\Support\Facades\Session;
 
 class CatalogProductStatusController extends AdminController
 {
@@ -51,16 +52,20 @@ class CatalogProductStatusController extends AdminController
     public function edit($id)
     {
 
-        $catalogProductStatus = CatalogProductStatus::query()->where('status_id', '=', $id)
-            ->first()->toArray();
+        $catalogProductStatus = CatalogProductStatus::query()
+            ->where('status_id', '=', $id)
+            ->first();
 
-        if ($catalogProductStatus) {
-            // Retorna a View
-            return view('wsdadm.partials.forms', [
-                'componentName' => 'system::form.catalog-product-status-form',
-                'data' => $catalogProductStatus
-            ]);
+        if (!$catalogProductStatus) {
+            Session::flash('error', "Status de produto inexistente com o ID {$id}!");
+            return redirect()->route('wsdadm.product-status');
         }
+
+        // Retorna a View
+        return view('wsdadm.partials.forms', [
+            'componentName' => 'system::form.catalog-product-status-form',
+            'data' => $catalogProductStatus->toArray()
+        ]);
 
     }
 

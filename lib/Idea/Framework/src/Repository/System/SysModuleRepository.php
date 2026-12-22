@@ -22,11 +22,48 @@ namespace Idea\Framework\Repository\System;
 
 use App\Models\SysModule;
 use Idea\Framework\Repository\AbstractRepository;
+use Illuminate\Support\Facades\DB;
 
 class SysModuleRepository extends AbstractRepository
 {
 
     protected static $model = SysModule::class;
+
+    /**
+     * Exclui um módulo, seus menus e permissões
+     * @param int $moduleId
+     * @return bool
+     */
+    public static function deleteModule(int $moduleId): bool
+    {
+
+        return DB::transaction(function () use ($moduleId) {
+
+            $menuIds = SysModuleMenuRepository::getData()
+                ->where('module_id', '=', $moduleId)
+                ->pluck('module_menu_id');
+
+            if ($menuIds->isNotEmpty()) {
+
+                // Permissões dos menus
+                SysGroupProfileRepository::getData()
+                    ->whereIn('module_menu_id', $menuIds)
+                    ->delete();
+
+                // Menus do módulo
+                SysModuleMenuRepository::getData()
+                    ->whereIn('module_menu_id', $menuIds)
+                    ->delete();
+
+            }
+
+            return (bool) self::getData()
+                ->where('module_id', '=', $moduleId)
+                ->delete();
+
+        });
+
+    }
 
     /**
      * Retorna os modulos ativos do sistema

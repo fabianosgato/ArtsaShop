@@ -35,28 +35,25 @@ class SysModuleMenusController extends AdminController
     public function index($moduleId)
     {
 
-        if ($moduleId) {
+        // Retorna o Modulo do Menu de Acesso
+        $module = SysModuleRepository::find((int) $moduleId);
 
-            // Retorna o Modulo do Menu de Acesso
-            $module = SysModuleRepository::find($moduleId);
-
-            View::share('actionInsert', route(
-                name:'wsdadm.sysmenu.insert',
-                parameters:[
-                    'moduleId' => $module->module_id
-                ]
-            ));
-
-            return view('system::sysmodulemenus.grid', [
-                'moduleId' => $module->module_id,
-                'moduleName' => $module->module_name,
-            ]);
-
+        if (!$module) {
+            Session::flash('error', 'Módulo não foi definido!');
+            return redirect()->route('wsdadm.sysmodules');
         }
 
-        Session::flash('error', 'Modulo não foi definido!');
+        View::share('actionInsert', route(
+            name:'wsdadm.sysmenu.insert',
+            parameters:[
+                'moduleId' => $module->module_id
+            ]
+        ));
 
-        return redirect('/admin/sysmodules');
+        return view('system::sysmodulemenus.grid', [
+            'moduleId' => $module->module_id,
+            'moduleName' => $module->module_name,
+        ]);
 
     }
 
@@ -83,13 +80,18 @@ class SysModuleMenusController extends AdminController
     {
 
         // Busca pelo registro
-        $sysModuleMenu = SysModuleMenuRepository::find($id)->toArray();
+        $sysModuleMenu = SysModuleMenuRepository::find((int) $id);
+
+        if (!$sysModuleMenu) {
+            Session::flash('error', "Menu inexistente com o ID {$id}!");
+            return redirect()->route('wsdadm.sysmenu', ['moduleId' => $moduleId]);
+        }
 
         View::share('moduleId', $moduleId);
 
         return view('wsdadm.partials.forms', [
             'componentName' => 'system::form.sys-module-menu-form',
-            'data' => $sysModuleMenu,
+            'data' => $sysModuleMenu->toArray(),
             'params' => [
                 'moduleId' => $moduleId,
             ],
@@ -106,23 +108,31 @@ class SysModuleMenusController extends AdminController
         // Retorna os dados do POST
         $postData = $request->post();
 
-        if ($postData['_token']) {
-            unset($postData['_token']);
+        unset($postData['_token']);
 
-            if (!empty($postData['module_menu_id'])) {
-                SysModuleMenuRepository::update($postData['module_menu_id'], $postData);
-                Session::flash('success', 'Menu atualizado com sucesso!');
+        $moduleId = $postData['module_id'] ?? null;
 
-            } else {
-                SysModuleMenuRepository::create($postData);
-                Session::flash('success', 'Menu criado com sucesso!');
-            }
+        if (!$moduleId) {
+            Session::flash('error', 'Módulo não informado!');
+            return redirect()->route('wsdadm.sysmodules');
+        }
 
-        } else
-            Session::flash('error', 'Voce nao tem permissao ao acessar esses dados');
+        // Insere/Atualiza o Menu
+        $sysModuleMenu = SysModuleMenuRepository::updateOrCreate(
+            id: !empty($postData['module_menu_id']) ? (int) $postData['module_menu_id'] : null,
+            values: $postData
+        );
+
+        if ($sysModuleMenu) {
+            Session::flash('success', !empty($postData['module_menu_id'])
+                ? 'Menu atualizado com sucesso!'
+                : 'Menu criado com sucesso!');
+        } else {
+            Session::flash('error', 'Erro ao salvar o Menu');
+        }
 
         // Redireciona para o grid de menus
-        return redirect()->to('/admin/sysmenus?module_id='.$postData['module_id']);
+        return redirect()->route('wsdadm.sysmenu', ['moduleId' => $moduleId]);
 
     }
 

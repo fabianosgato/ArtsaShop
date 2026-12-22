@@ -21,12 +21,12 @@ namespace Modules\System\Livewire\Grids;
 use App\Models\CatalogProductStatus;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Idea\Framework\Admin\Grids\Grid;
+use Idea\Framework\Repository\Catalog\CatalogProductStatusRepository;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -76,17 +76,36 @@ class CatalogProductStatusGrid extends Grid
                             'id' => $record->status_id
                         ])),
 
-                    DeleteAction::make()
+                    Action::make('delete')
                         ->label('Excluir')
                         ->icon(null)
+                        ->requiresConfirmation()
                         ->modalHeading("Exclusão do Status de Produto")
                         ->modalDescription("Deseja Excluir esse status de Produto")
-                        ->successNotification(
-                            Notification::make()
-                                ->success()
-                                ->title('Status de Produto Excluído')
-                                ->body('Status de Produto foi excluido com sucesso')
-                        )
+                        ->action(function (CatalogProductStatus $record): void {
+
+                            try {
+
+                                CatalogProductStatusRepository::deleteStatus((int) $record->status_id);
+
+                                Notification::make()
+                                    ->success()
+                                    ->title('Status de Produto Excluído')
+                                    ->body('Status de Produto foi excluído com sucesso')
+                                    ->send();
+
+                            } catch (\Throwable $e) {
+
+                                Notification::make()
+                                    ->danger()
+                                    ->title('Não foi possível excluir o Status')
+                                    ->body($e->getMessage())
+                                    ->send();
+
+                            }
+
+                        }),
+
 
                 ])
             ])

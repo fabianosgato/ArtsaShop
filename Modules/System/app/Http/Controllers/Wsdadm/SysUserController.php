@@ -38,16 +38,18 @@ class SysUserController extends AdminController
     public function edit($id)
     {
         // Seleciona o usuario
-        $sysUser = SysUserRepository::find($id)->toArray();
+        $sysUser = SysUserRepository::find((int) $id);
 
-        if ($sysUser) {
-            // Retorna a View
-            return view('wsdadm.partials.forms', [
-                'componentName' => 'system::form.sys-user-form',
-                'data' => $sysUser
-            ]);
-
+        if (!$sysUser) {
+            Session::flash('error', "Usuário inexistente com o ID {$id}!");
+            return redirect()->route('wsdadm.sysusers');
         }
+
+        // Retorna a View
+        return view('wsdadm.partials.forms', [
+            'componentName' => 'system::form.sys-user-form',
+            'data' => $sysUser->toArray()
+        ]);
     }
 
     public function insert()
@@ -64,34 +66,31 @@ class SysUserController extends AdminController
         // Retorna os dados do POST
         $postData = $request->post();
 
-        if ($postData['_token']) {
-            unset($postData['_token']);
+        unset($postData['_token']);
 
-            if ($postData['password'] == '') {
-                unset($postData['password']);
-            } else {
-                $postData['password'] = Hash::make($postData['password']);
-            }
+        // Senha vazia não é alterada
+        if (empty($postData['password'])) {
+            unset($postData['password']);
+        } else {
+            $postData['password'] = Hash::make($postData['password']);
+        }
 
-            if (!empty($postData['user_id'])) {
+        if (!empty($postData['user_id'])) {
 
-                // Atualiza os dados do usuario
-                SysUserRepository::update($postData['user_id'], $postData);
+            // Atualiza os dados do usuario
+            SysUserRepository::update((int) $postData['user_id'], $postData);
 
-                Session::flash('success', 'Usuario atualizado com sucesso!');
+            Session::flash('success', 'Usuário atualizado com sucesso!');
 
-            } else {
-                SysUserRepository::create($postData);
-                Session::flash('success', 'Usuario criado com sucesso!');
-            }
+        } else {
 
-        } else
-            Session::flash('error', 'Voce nao tem permissao ao acessar esses dados');
+            SysUserRepository::getData()->create($postData);
 
-        // Redireciona para o grid de menus
-        return redirect()->route('sysusers.index');
-        // ('sysusers.index');
+            Session::flash('success', 'Usuário criado com sucesso!');
+        }
 
+        // Redireciona para o grid de usuários
+        return redirect()->route('wsdadm.sysusers');
 
     }
 

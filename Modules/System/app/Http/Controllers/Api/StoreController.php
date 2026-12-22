@@ -19,30 +19,30 @@
 namespace Modules\System\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use Idea\Framework\Concerns\ResultApiResponse;
 use Idea\Framework\Repository\System\SysStoreRepository;
+use Illuminate\Http\JsonResponse;
 use Modules\System\Transformers\StoresResource;
 
 class StoreController extends Controller
 {
+
+    use ResultApiResponse;
+
     /**
-     * Display a listing of the resource.
+     * Lista as lojas do sistema
      */
-    public function index(): \Illuminate\Http\JsonResponse
+    public function index(): JsonResponse
     {
 
-        return response()->json([
-            'request_info' => [
-                'success' => true
-            ],
-            'request_parameters' => [],
-            'request_metadata' => [
-                'created_at' => date('Y-m-d H:i:s'),
-                'processed_at' => date('Y-m-d H:i:s'),
-            ],
-            'data' => StoresResource::collection(SysStoreRepository::getStores())
-        ]);
+        return response()->json(
+            $this->response(
+                StoresResource::collection(
+                    SysStoreRepository::getStores()
+                )
+            )
+        );
 
     }
-
 
 }

@@ -48,10 +48,6 @@ Route::prefix('wsdadm')->middleware('auth')->group(function () {
             ->middleware('auth')
             ->name('wsdadm.sysconfig');
 
-        Route::post('save', [\Modules\System\Http\Controllers\Wsdadm\SettingsController::class, 'save'])
-            ->middleware('auth')
-            ->name('wsdadm.sysconfig.save');
-
     });
 
     // Define as rotas do submodulo sysgroups

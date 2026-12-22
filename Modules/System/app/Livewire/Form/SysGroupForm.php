@@ -153,11 +153,17 @@ class SysGroupForm extends FormComponent
 
                 }
 
+                // Remove as permissões que saíram do form
+                SysGroupProfileRepository::getData()
+                    ->where('group_id', '=', $sysGroup->group_id)
+                    ->whereNotIn('module_menu_id', array_keys($data['sys_group_permissions']))
+                    ->delete();
+
             }
 
         }
 
-        if ($data['group_id']) {
+        if (!empty($data['group_id'])) {
             Session::flash('success', 'Grupo de usuário atualizado com sucesso!');
         } else {
             Session::flash('success', 'Grupo de usuário inserido com sucesso!');

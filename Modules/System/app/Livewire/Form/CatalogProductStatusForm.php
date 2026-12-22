@@ -93,7 +93,7 @@ class CatalogProductStatusForm extends FormComponent
     {
 
         $catalogProductStatus = CatalogProductStatusRepository::updateOrCreate(
-            id:$data['status_id'],
+            id:$data['status_id'] ?? null,
             values:$data
         );
 

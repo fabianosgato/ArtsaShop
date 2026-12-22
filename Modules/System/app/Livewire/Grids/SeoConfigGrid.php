@@ -21,11 +21,13 @@ namespace Modules\System\Livewire\Grids;
 use App\Models\SeoMetaTag;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Notifications\Notification;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Idea\Framework\Admin\Grids\Grid;
 use Idea\Framework\Repository\Seo\SeoMetaTagRepository;
+use Idea\Framework\Services\ServiceCache;
 
 class SeoConfigGrid extends Grid
 {
@@ -87,6 +89,27 @@ class SeoConfigGrid extends Grid
                         ->url(fn(SeoMetaTag $record): string => route('wsdadm.seo-config.edit', [
                             'id' => $record->seo_meta_tag_id
                         ])),
+
+                    Action::make('delete')
+                        ->label('Excluir')
+                        ->icon(null)
+                        ->requiresConfirmation()
+                        ->modalHeading('Exclusão da Meta Tag')
+                        ->modalDescription('Deseja Excluir essa Meta Tag? Os valores vinculados às páginas também serão excluídos.')
+                        ->action(function (SeoMetaTag $record): void {
+
+                            SeoMetaTagRepository::delete((int) $record->seo_meta_tag_id);
+
+                            // Limpa o cache de SEO das páginas
+                            app(ServiceCache::class)->forgetByTags(['seo-meta']);
+
+                            Notification::make()
+                                ->success()
+                                ->title('Meta Tag Excluída')
+                                ->body('A Meta Tag foi excluída com sucesso')
+                                ->send();
+
+                        }),
                 ])
 
             ])

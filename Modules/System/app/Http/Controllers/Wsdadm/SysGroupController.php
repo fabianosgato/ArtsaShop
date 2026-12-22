@@ -43,20 +43,18 @@ class SysGroupController extends AdminController
     public function edit($id)
     {
 
-        if (!empty($id)) {
-            // Seleciona o grupo de usuarios
-            $sysGroup = SysGroupRepository::find($id)->toArray();
+        // Seleciona o grupo de usuarios
+        $sysGroup = SysGroupRepository::find((int) $id);
 
-            return view('wsdadm.partials.forms', [
-                'componentName' => 'system::form.sys-group-form',
-                'data' => $sysGroup
-            ]);
-
+        if (!$sysGroup) {
+            Session::flash('error', 'Grupo não definido ou não existe mais');
+            return redirect()->route('wsdadm.sysgroups');
         }
 
-        Session::flash('error', 'Grupo não definido ou não existe mais');
-
-        return redirect()->route('wsdadm.sysgroups');
+        return view('wsdadm.partials.forms', [
+            'componentName' => 'system::form.sys-group-form',
+            'data' => $sysGroup->toArray()
+        ]);
 
     }
 

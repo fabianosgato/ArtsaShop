@@ -62,6 +62,27 @@ class SysUserRepository extends AbstractRepository
     }
 
     /**
+     * Exclui um usuário e seus tokens de API
+     * @param int $userId
+     * @return bool
+     */
+    public static function deleteUser(int $userId): bool
+    {
+
+        $user = User::query()->find($userId);
+
+        if (!$user) {
+            return false;
+        }
+
+        // Remove os tokens de acesso do usuário
+        $user->tokens()->delete();
+
+        return (bool) $user->delete();
+
+    }
+
+    /**
      * Retorna os dados do usuario
      * @param int $userId
      * @return array

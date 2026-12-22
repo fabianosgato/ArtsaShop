@@ -21,6 +21,7 @@ namespace Modules\System\Services;
 
 use App\Models\SysStore;
 use Idea\Framework\Repository\System\SysStoreRepository;
+use Illuminate\Support\Facades\DB;
 
 class SysStoreService
 {
@@ -53,27 +54,26 @@ class SysStoreService
     public function saveStore($storeData): SysStore
     {
 
-        // Valida o ID da loja para atualização
-        if (!empty($storeData['store_id'])) {
+        return DB::transaction(function () use ($storeData) {
 
             // Valida se a loja foi marcada como default
-            if ($storeData['is_default']) {
+            if (!empty($storeData['is_default'])) {
                 // Desativa o default das outras lojas
                 $this->disableStoresDefault();
             }
 
-            // Atualiza as informações da loja
-            return SysStoreRepository::getData()->updateOrCreate(
-                attributes: [
-                    'store_id' => $storeData['store_id'],
-                    'code' => $storeData['code'],
-                ],
-                values: $storeData
-            );
+            // Valida o ID da loja para atualização
+            if (!empty($storeData['store_id'])) {
 
-        } else {
+                // Atualiza pelo ID (permite alterar o code sem duplicar a loja)
+                return SysStoreRepository::updateOrCreate(
+                    id: (int) $storeData['store_id'],
+                    values: $storeData
+                );
 
-            // Atualiza as informações da loja
+            }
+
+            // Insere a loja
             return SysStoreRepository::getData()->firstOrCreate(
                 attributes: [
                     'code' => $storeData['code']
@@ -81,7 +81,7 @@ class SysStoreService
                 values: $storeData
             );
 
-        }
+        });
 
     }
 

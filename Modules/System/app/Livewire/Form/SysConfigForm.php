@@ -27,7 +27,6 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
 use Idea\Framework\Repository\System\SysConfigRepository;
-use Idea\Framework\Services\ServiceCache;
 use Idea\Framework\View\Wsdadm\Components\FormComponent;
 
 class SysConfigForm extends FormComponent
@@ -361,25 +360,30 @@ class SysConfigForm extends FormComponent
      * @param array $data
      * @return \App\Models\SysConfigDatum
      */
-    protected function saveData(array $data): SysConfigDatum
+    protected function saveData(array $data): ?SysConfigDatum
     {
+
+        $sysConfig = null;
 
         // Salva os dados da configuração
         foreach ($data as $path => $value) {
 
-            $sysConfig = SysConfigRepository::getData()->updateOrCreate(
-                attributes: [
-                    'path' => $path
-                ],
-                values: [
-                    'value' => $value
-                ]
-            );
+            $sysConfig = SysConfigRepository::getData()->firstOrNew([
+                'path' => $path
+            ]);
+
+            // Configuração nova exige label (coluna NOT NULL)
+            if (!$sysConfig->exists) {
+                $sysConfig->label = $path;
+            }
+
+            $sysConfig->value = $value;
+            $sysConfig->save();
 
         }
 
         // Limpa o cache da configuração
-        app(ServiceCache::class)->forgetByKey('idea.sysconfig');
+        SysConfigRepository::forgetCache();
 
         return $sysConfig;
 

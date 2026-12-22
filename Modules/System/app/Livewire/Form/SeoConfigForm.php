@@ -141,16 +141,16 @@ class SeoConfigForm extends FormComponent
                 'seo_meta_tag_id' => $data['seo_meta_tag_id'] ?? null
             ],
             values: [
-                'name' => $data['name'],
-                'property' => $data['property'],
+                'name' => $data['name'] ?? null,
+                'property' => $data['property'] ?? null,
                 'status' => $data['status'] ?? 'inactive',
-                'group' => $data['group'],
-                'input_type' => $data['input_type'],
-                'default_value' => $data['default_value'],
-                'input_placeholder' => $data['input_placeholder'],
-                'input_label' => $data['input_label'],
-                'input_info' => $data['input_info'],
-                'visibility' => $data['visibility'],
+                'group' => $data['group'] ?? null,
+                'input_type' => $data['input_type'] ?? 'text',
+                'default_value' => $data['default_value'] ?? null,
+                'input_placeholder' => $data['input_placeholder'] ?? null,
+                'input_label' => $data['input_label'] ?? null,
+                'input_info' => $data['input_info'] ?? null,
+                'visibility' => $data['visibility'] ?? 'page',
             ]
 
         );

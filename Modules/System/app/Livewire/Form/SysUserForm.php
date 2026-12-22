@@ -78,7 +78,7 @@ class SysUserForm extends FormComponent
 
                     Select::make('group_id')
                         ->label('Grupo de Acesso')
-                        ->options(SysGroup::all()->pluck('group_name', 'group_id'))
+                        ->options(SysGroup::query()->where('status', true)->pluck('group_name', 'group_id'))
                         ->required()
                         ->searchable(),
 
@@ -89,7 +89,7 @@ class SysUserForm extends FormComponent
                     TextInput::make('password')
                         ->type('password')
                         ->label('Senha')
-                        ->required(fn(string $context): bool => $context === 'create'),
+                        ->required(! $this->isEditing()),
 
                     Radio::make('status')
                         ->options([
@@ -107,32 +107,31 @@ class SysUserForm extends FormComponent
     protected function saveData(array $data): User
     {
 
-        if ($data['password'] == '') {
+        // Senha vazia não é alterada
+        if (empty($data['password'])) {
             unset($data['password']);
         } else {
             $data['password'] = Hash::make($data['password']);
         }
 
         if (!empty($data['user_id'])) {
+
             // Atualiza os dados do usuario
             $model = SysUserRepository::getData()->updateOrCreate(
                 attributes: [
                     'user_id' => $data['user_id']
                 ],
-                values:$data
+                values: $data
             );
 
-            Session::flash('success', 'Usuario atualizado com sucesso!');
+            Session::flash('success', 'Usuário atualizado com sucesso!');
 
         } else {
-            $model = SysUserRepository::getData()->firstOrCreate(
-                attributes: [
-                    'user_id' => $data['user_id'] ?? null
-                ],
-                values:$data
-            );
 
-            Session::flash('success', 'Usuario criado com sucesso!');
+            // Cria o usuário
+            $model = SysUserRepository::getData()->create($data);
+
+            Session::flash('success', 'Usuário criado com sucesso!');
         }
 
         return $model;

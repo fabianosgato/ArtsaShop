@@ -21,12 +21,12 @@ namespace Modules\System\Livewire\Grids;
 use App\Models\SysGroup;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Idea\Framework\Admin\Grids\Grid;
+use Idea\Framework\Repository\System\SysGroupRepository;
 
 final class SysGroupGrid extends Grid
 {
@@ -51,7 +51,7 @@ final class SysGroupGrid extends Grid
                     ->toggleable(false)
                     ->verticallyAlignCenter()
                     ->alignCenter()
-                    ->searchable(['sys_users.status'])
+                    ->searchable(['status'])
                     ->color(fn(string $state): string => match ($state) {
                         '1' => 'success',
                         '0' => 'warning',
@@ -74,17 +74,36 @@ final class SysGroupGrid extends Grid
                             'id' => $record->group_id
                         ])),
 
-                    DeleteAction::make()
+                    Action::make('delete')
                         ->label('Excluir')
                         ->icon(null)
+                        ->requiresConfirmation()
                         ->modalHeading("Excluir Grupo de Usuário")
                         ->modalDescription("Deseja Excluir esse Grupo de Usuário?")
-                        ->successNotification(
-                            Notification::make()
-                                ->success()
-                                ->title('Grupo de Usuário Excluído')
-                                ->body('O Grupo de Usuário foi excluido com sucesso'),
-                        )
+                        ->action(function (SysGroup $record): void {
+
+                            try {
+
+                                SysGroupRepository::deleteGroup((int) $record->group_id);
+
+                                Notification::make()
+                                    ->success()
+                                    ->title('Grupo de Usuário Excluído')
+                                    ->body('O Grupo de Usuário foi excluído com sucesso')
+                                    ->send();
+
+                            } catch (\Throwable $e) {
+
+                                Notification::make()
+                                    ->danger()
+                                    ->title('Não foi possível excluir o Grupo')
+                                    ->body($e->getMessage())
+                                    ->send();
+
+                            }
+
+                        }),
+
 
                 ])
 

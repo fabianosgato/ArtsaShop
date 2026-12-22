@@ -44,10 +44,18 @@ class SysModulesController extends AdminController
 
     public function edit($id)
     {
+
+        $sysModule = SysModuleRepository::find((int) $id);
+
+        if (!$sysModule) {
+            Session::flash('error', "Módulo inexistente com o ID {$id}!");
+            return redirect()->route('wsdadm.sysmodules');
+        }
+
         // Retorna a View
         return view('wsdadm.partials.forms', [
             'componentName' => 'system::form.sys-module-form',
-            'data' => SysModuleRepository::find($id)->toArray()
+            'data' => $sysModule->toArray()
         ]);
 
     }
@@ -57,23 +65,24 @@ class SysModulesController extends AdminController
         // Retorna os dados do POST
         $postData = $request->post();
 
-        if ($postData['_token']) {
-            unset($postData['_token']);
+        unset($postData['_token']);
 
-            if (!empty($postData['module_id'])) {
-                SysModuleRepository::update($postData['module_id'], $postData);
-                Session::flash('success', 'Móodulo atualizado com sucesso!');
-            } else {
-                SysModuleRepository::create($postData);
-                Session::flash('success', 'Modulo criado com sucesso!');
-            }
+        // Insere/Atualiza o Módulo
+        $sysModule = SysModuleRepository::updateOrCreate(
+            id: !empty($postData['module_id']) ? (int) $postData['module_id'] : null,
+            values: $postData
+        );
 
-        } else
-            Session::flash('error', 'Voce nao tem permissao ao acessar esses dados');
+        if ($sysModule) {
+            Session::flash('success', !empty($postData['module_id'])
+                ? 'Módulo atualizado com sucesso!'
+                : 'Módulo criado com sucesso!');
+        } else {
+            Session::flash('error', 'Erro ao salvar o Módulo');
+        }
 
-        // Redireciona para a listagem padrao
-        return redirect()->route('sysmodules.index');
-
+        // Redireciona para a listagem padrão
+        return redirect()->route('wsdadm.sysmodules');
     }
 
 }

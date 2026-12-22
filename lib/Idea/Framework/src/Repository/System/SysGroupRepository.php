@@ -22,11 +22,45 @@ namespace Idea\Framework\Repository\System;
 
 use App\Models\SysGroup;
 use Idea\Framework\Repository\AbstractRepository;
+use Illuminate\Support\Facades\DB;
 
 class SysGroupRepository extends AbstractRepository
 {
 
     protected static $model = SysGroup::class;
+
+    /**
+     * Exclui um grupo de usuários e suas permissões.
+     * Bloqueia quando existem usuários vinculados (a FK os excluiria em cascade).
+     * @param int $groupId
+     * @return bool
+     * @throws \RuntimeException
+     */
+    public static function deleteGroup(int $groupId): bool
+    {
+
+        $usersCount = SysUserRepository::getData()
+            ->where('sys_users.group_id', '=', $groupId)
+            ->count();
+
+        if ($usersCount > 0) {
+            throw new \RuntimeException("Não é possível excluir o Grupo: existem {$usersCount} usuário(s) vinculado(s).");
+        }
+
+        return DB::transaction(function () use ($groupId) {
+
+            // Remove as permissões do grupo
+            SysGroupProfileRepository::getData()
+                ->where('group_id', '=', $groupId)
+                ->delete();
+
+            return (bool) self::getData()
+                ->where('group_id', '=', $groupId)
+                ->delete();
+
+        });
+
+    }
 
     /**
      * Retorna os grupos de usuarios do sistema

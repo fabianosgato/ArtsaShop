@@ -50,11 +50,12 @@ class SysConfigRepository extends AbstractRepository
 
     /**
      * Invalida o cache de configurações (chamar após insert/update/delete)
+     * O cache é gravado com a tag store_host, então a limpeza precisa ser por tags
      * @return void
      */
     public static function forgetCache(): void
     {
-        app(ServiceCache::class)->forgetByKey('sys_config_all');
+        app(ServiceCache::class)->forgetByTags(['store_host']);
     }
 
 }

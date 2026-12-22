@@ -22,7 +22,6 @@ namespace Modules\System\Livewire\Grids;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
@@ -87,17 +86,36 @@ final class SysUserGrid extends Grid
                             'id' => $record->user_id
                         ])),
 
-                    DeleteAction::make()
+                    Action::make('delete')
                         ->label('Excluir')
                         ->icon(null)
+                        ->requiresConfirmation()
                         ->modalHeading("Excluir Usuário")
                         ->modalDescription("Deseja Excluir esse Usuário?")
-                        ->successNotification(
-                            Notification::make()
-                                ->success()
-                                ->title('Usuário Excluído')
-                                ->body('O Usuário foi excluido com sucesso'),
-                        )
+                        ->action(function (User $record): void {
+
+                            try {
+
+                                SysUserRepository::deleteUser((int) $record->user_id);
+
+                                Notification::make()
+                                    ->success()
+                                    ->title('Usuário Excluído')
+                                    ->body('O Usuário foi excluído com sucesso')
+                                    ->send();
+
+                            } catch (\Throwable $e) {
+
+                                Notification::make()
+                                    ->danger()
+                                    ->title('Não foi possível excluir o Usuário')
+                                    ->body($e->getMessage())
+                                    ->send();
+
+                            }
+
+                        }),
+                        
 
                 ])
             ])

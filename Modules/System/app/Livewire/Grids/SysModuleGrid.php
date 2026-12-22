@@ -22,12 +22,12 @@ namespace Modules\System\Livewire\Grids;
 use App\Models\SysModule;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Idea\Framework\Admin\Grids\Grid;
+use Idea\Framework\Repository\System\SysModuleRepository;
 
 final class SysModuleGrid extends Grid
 {
@@ -52,14 +52,14 @@ final class SysModuleGrid extends Grid
                     ->verticallyAlignCenter()
                     ->alignCenter()
                     ->toggleable(false)
-                    ->searchable(['module_name']),
+                    ->searchable(['module_order']),
 
                 TextColumn::make('status')
                     ->label("Ativo")
                     ->toggleable(false)
                     ->verticallyAlignCenter()
                     ->alignCenter()
-                    ->searchable(['sys_users.status'])
+                    ->searchable(['status'])
                     ->formatStateUsing(function ($state) {
                         return ($state == 1 ? 'Habilitado' : 'Desabilitado');
                     })
@@ -85,17 +85,36 @@ final class SysModuleGrid extends Grid
                             'moduleId' => $record->module_id
                         ])),
 
-                    DeleteAction::make()
+                    Action::make('delete')
                         ->label('Excluir')
                         ->icon(null)
+                        ->requiresConfirmation()
                         ->modalHeading("Excluir Módulo do sistema")
                         ->modalDescription("Deseja Excluir esse Módulo do sistema?")
-                        ->successNotification(
-                            Notification::make()
-                                ->success()
-                                ->title('Módulo do sistema Excluído')
-                                ->body('O Módulo do sistema foi excluido com sucesso'),
-                        ),
+                        ->action(function (SysModule $record): void {
+
+                            try {
+
+                                SysModuleRepository::deleteModule((int) $record->module_id);
+
+                                Notification::make()
+                                    ->success()
+                                    ->title('Módulo do sistema Excluído')
+                                    ->body('O Módulo do sistema foi excluído com sucesso')
+                                    ->send();
+
+                            } catch (\Throwable $e) {
+
+                                Notification::make()
+                                    ->danger()
+                                    ->title('Não foi possível excluir o Módulo')
+                                    ->body($e->getMessage())
+                                    ->send();
+
+                            }
+
+                        }),
+
 
                 ])
             ])
