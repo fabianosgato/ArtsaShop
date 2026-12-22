@@ -55,17 +55,14 @@ class CatalogCategoryProductService
     {
         foreach ($categories as $category) {
 
-            if (! $category->hasProducts) {
-                continue;
-            }
-
             $newPath = [...$path, $category->entityId];
 
             if ($category->slugKey === $slug) {
                 return $newPath;
             }
 
-            if ($category->hasChildren) {
+            // Recursão independente de a categoria ter produtos próprios
+            if ($category->hasChildren || !empty($category->children)) {
 
                 $found = $this->buildActivePathIdsFromTree(
                     $category->children,

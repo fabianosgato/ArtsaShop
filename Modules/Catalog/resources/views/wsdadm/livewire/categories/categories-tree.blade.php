@@ -3,26 +3,28 @@
     'level' => 0,
 ])
 
-<ul class="dy-menu nav nav-pills flex-column category level-{{ $level }}">
+<ul class="flex flex-col gap-0.5 text-sm level-{{ $level }}">
     @foreach ($categories as $category)
-        <li class="category-node nav-item level-{{ $level }}">
+        <li class="category-node level-{{ $level }}">
             @if (empty($category['children']))
-            <a href="#"
-               wire:click.prevent="dispatch('category-selected', { categoryId:{{ $category['id'] }} })"
-               class="nav-link text-sky-50 category-link">
-                {{ $category['name'] }}
-            </a>
+                <a href="#"
+                   wire:click.prevent="dispatch('category-selected', { categoryId: {{ $category['id'] }} })"
+                   class="block rounded px-2 py-1 text-gray-800 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">
+                    {{ $category['name'] }}
+                </a>
             @else
-                <details class="nav-item">
-                    <summary class="nav-link"><span wire:click.prevent="dispatch('category-selected', { categoryId:{{ $category['id'] }} })">{{ $category['name'] }}</span></summary>
-                    <ul class="nav nav-treeview">
+                <details>
+                    <summary class="cursor-pointer rounded px-2 py-1 text-gray-800 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">
+                        <span wire:click.prevent="dispatch('category-selected', { categoryId: {{ $category['id'] }} })">{{ $category['name'] }}</span>
+                    </summary>
+                    <div class="ml-3 border-l border-gray-200 pl-2 dark:border-gray-700">
                         @if (!empty($category['children']))
                             <x-catalog::wsdadm.category-tree
                                 :categories="$category['children']"
                                 :level="$level + 1"
                             />
                         @endif
-                    </ul>
+                    </div>
                 </details>
             @endif
         </li>

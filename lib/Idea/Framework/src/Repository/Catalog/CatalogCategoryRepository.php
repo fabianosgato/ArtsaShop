@@ -67,6 +67,12 @@ class CatalogCategoryRepository extends AbstractRepository
             parentId: $parentId
         );
 
+        // Categorias que possuem produtos vinculados (1 query por nível)
+        $withProducts = CatalogCategoryProduct::query()
+            ->whereIn('category_id', array_column($categories, 'entity_id'))
+            ->pluck('category_id')
+            ->flip();
+
         foreach ($categories as $category) {
 
             if ($level < 2) {
@@ -86,7 +92,7 @@ class CatalogCategoryRepository extends AbstractRepository
                     'level' => $level,
                     'categoryPath' => $category['category_path'],
                     'isOpen' => false,
-                    'hasProducts' => true,
+                    'hasProducts' => isset($withProducts[$category['entity_id']]),
                     'hasChildren' => !empty($children),
                     'children' => $children,
                 ];
@@ -117,9 +123,9 @@ class CatalogCategoryRepository extends AbstractRepository
     }
 
     /**
-     * Atualiza recursivamente o slug dos filhos
+     * Atualiza recursivamente o slug/caminho dos filhos
      */
-    protected static function updateDescendantsSlug(int $parentId): void
+    protected static function updateDescendantsSlug(int $parentId, int $level = 0): void
     {
         $children = self::loadModel()::query()
             ->where('parent_id', '=', $parentId)
@@ -131,7 +137,9 @@ class CatalogCategoryRepository extends AbstractRepository
             $newSlug = self::generateFullSlug($child);
 
             $child->update([
-                'slug_key' => $newSlug
+                'slug_key' => $newSlug,
+                'category_path' => $newSlug,
+                'level' => $level,
             ]);
 
             // Insere/Atualiza o UrlReWrite
@@ -143,7 +151,7 @@ class CatalogCategoryRepository extends AbstractRepository
             ]);
 
             // Recursão para níveis abaixo
-            self::updateDescendantsSlug($child->entity_id);
+            self::updateDescendantsSlug($child->entity_id, $level + 1);
 
         }
 
@@ -177,7 +185,8 @@ class CatalogCategoryRepository extends AbstractRepository
                 $newSlug = self::generateFullSlug($updateCategory);
 
                 $updateCategory->update([
-                    'slug_key' => $newSlug
+                    'slug_key' => $newSlug,
+                    'category_path' => $newSlug,
                 ]);
 
                 // Insere/Atualiza o UrlReWrite
@@ -189,7 +198,10 @@ class CatalogCategoryRepository extends AbstractRepository
                 ]);
 
                 // 🔥 Atualiza todos os filhos
-                self::updateDescendantsSlug($updateCategory->entity_id);
+                self::updateDescendantsSlug(
+                    parentId: $updateCategory->entity_id,
+                    level: (int) $updateCategory->level + 1
+                );
 
             }
 
@@ -215,27 +227,26 @@ class CatalogCategoryRepository extends AbstractRepository
     public static function saveCategoryTree(array $categoryData): ?CatalogCategoryEntity
     {
 
-        // Retorna as informações da Categoria do sistema
-        $catalogCategory = self::getCategoryByPath(
-            categoryPath: $categoryData['category_path']
-        );
+        // Identifica o nó pelo pai + nome (estável mesmo quando o caminho muda)
+        $catalogCategory = self::loadModel()::query()
+            ->where('parent_id', '=', $categoryData['parent_id'] ?? 0)
+            ->where('category', '=', $categoryData['category'])
+            ->first();
 
         if (!$catalogCategory) {
             // Insere os dados da Categoria
-            return self::loadModel()::query()->firstOrCreate($categoryData);
-        } else {
-            self::loadModel()::query()->find(
-                id: $catalogCategory->entity_id
-            )->update(
-                ['category_path' => $categoryData['category_path']]
-            );
-
-            // Retorna as informações da Categoria do sistema
-            return self::getCategoryByPath(
-                categoryPath: $categoryData['category_path']
-            );
-
+            return self::loadModel()::query()->create($categoryData);
         }
+
+        // Atualiza caminho/slug/nível quando o nome do grupo mudou
+        $catalogCategory->update([
+            'category_path' => $categoryData['category_path'],
+            'slug_key' => $categoryData['slug_key'],
+            'level' => $categoryData['level'],
+        ]);
+
+        // Retorna as informações da Categoria do sistema
+        return $catalogCategory->refresh();
 
     }
 
@@ -465,19 +476,22 @@ class CatalogCategoryRepository extends AbstractRepository
     }
 
     /**
-     * Retorna as categorias do sistema
+     * Retorna a categoria pelo ID.
+     * Nome legado: o filtro é por entity_id (a coluna parent_id não é usada aqui).
+     * @param $parentId
+     * @return \App\Models\CatalogCategoryEntity|null
+     * @deprecated Use getCategoryById()
      */
-    public static function getCategoryByParentId($parentId): CatalogCategoryEntity
+    public static function getCategoryByParentId($parentId): ?CatalogCategoryEntity
     {
 
-        $query = self::loadModel()::query()
+        return self::loadModel()::query()
             ->where(
                 column: 'entity_id',
                 operator: '=',
                 value: $parentId
-            );
-
-        return $query->get()->first();
+            )
+            ->first();
 
     }
 

@@ -108,7 +108,7 @@ class CatalogCategoryProductServiceTest extends TestCase
     }
 
     /** @test */
-    public function test_build_active_path_ids_from_tree_skips_categories_without_products(): void
+    public function test_build_active_path_ids_from_tree_recurses_categories_without_products(): void
     {
         $service = $this->getService();
 
@@ -142,8 +142,8 @@ class CatalogCategoryProductServiceTest extends TestCase
 
         $result = $service->buildActivePathIdsFromTree($categories, 'eletronicos/celulares');
 
-        // Como o pai não tem produtos, ele pula e não encontra o caminho
-        $this->assertEquals([], $result);
+        // Mesmo sem produtos próprios, o pai faz parte do caminho e os filhos são buscados
+        $this->assertEquals([1, 2], $result);
     }
 
     /** @test */
@@ -251,4 +251,6 @@ class CatalogCategoryProductServiceTest extends TestCase
         $this->assertFalse($updated[0]->children[1]->isActive);
         $this->assertFalse($updated[0]->children[1]->isOpen);
     }
+
+
 }

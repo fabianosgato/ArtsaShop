@@ -263,9 +263,9 @@ class SearchFiltersService
 
         } else {
 
-            $data[] = CatalogCategoryRepository::getCategoryByParentId(
-                parentId: $categoryId
-            )->toArray();
+            $data[] = CatalogCategoryRepository::getCategoryById(
+                categoryId: (int) $categoryId
+            )?->toArray() ?? [];
         }
 
         return $data;

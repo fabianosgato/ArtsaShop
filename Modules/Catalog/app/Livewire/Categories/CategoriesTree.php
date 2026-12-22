@@ -24,11 +24,6 @@ use Livewire\Component;
 class CategoriesTree extends Component
 {
 
-    public function selectCategory(int $id)
-    {
-        $this->emitUp('categorySelected', $id);
-    }
-
     public function render()
     {
         return view('catalog::wsdadm.livewire.categories.categories-tree', [
