@@ -112,6 +112,34 @@ class SeoPageRepository extends AbstractRepository
             ->get();
 
         if ($seoPages->isEmpty()) {
+
+            // O path é único: pode existir um SEO antigo apontando para um objeto
+            // que não existe mais (ex.: categoria recriada com outro ID).
+            // Reaproveita o registro em vez de tentar inserir e violar o índice único.
+            $seoByPath = !empty($seoPageData['path'])
+                ? self::getData()->where('path', '=', $seoPageData['path'])->first()
+                : null;
+
+            if ($seoByPath) {
+
+                if ($seoByPath->object !== $object || (string) $seoByPath->object_id !== (string) $objectId) {
+                    \Illuminate\Support\Facades\Log::warning('SEO com path existente reaproveitado', [
+                        'path' => $seoPageData['path'],
+                        'old_object' => $seoByPath->object,
+                        'old_object_id' => $seoByPath->object_id,
+                        'new_object' => $object,
+                        'new_object_id' => $objectId,
+                    ]);
+                }
+
+                $seoByPath->update(array_merge($seoPageData, [
+                    'object' => $object,
+                    'object_id' => $objectId,
+                ]));
+
+                return $seoByPath;
+            }
+
             // Não existe → Cria novo
             return self::createSeoData($seoPageData);
         }
