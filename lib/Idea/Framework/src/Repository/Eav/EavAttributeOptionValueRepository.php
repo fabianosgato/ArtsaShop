@@ -31,9 +31,9 @@ class EavAttributeOptionValueRepository extends AbstractRepository
     /**
      * Retorna as opções dos atributos selects
      * @param $attributeCode
-     * @return array|null
+     * @return array
      */
-    public static function getOptionsArray($attributeCode): ?array
+    public static function getOptionsArray($attributeCode): array
     {
 
         $query = self::loadModel()::query();
@@ -57,11 +57,7 @@ class EavAttributeOptionValueRepository extends AbstractRepository
             'eav_entity_attribute_options.option_value'
         ]);
 
-        if ($query->exists()) {
-            return $query->get()->toArray();
-        }
-
-        return null;
+        return $query->exists() ? $query->get()->toArray() : [];
 
     }
 

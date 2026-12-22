@@ -165,7 +165,7 @@ class EavEntityAttributeOptionRepository extends AbstractRepository
     ): array
     {
 
-        return self::getData()
+        $option = self::getData()
             ->where(
                 column: 'entity_attribute_id',
                 operator: '=',
@@ -187,8 +187,9 @@ class EavEntityAttributeOptionRepository extends AbstractRepository
                 'option_value',
                 'sort_order',
                 'is_default',
-            ])
-            ->toArray();
+            ]);
+
+        return $option ? $option->toArray() : [];
 
     }
 

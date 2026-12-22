@@ -112,7 +112,9 @@ class EavEntityAttributeRepository extends AbstractRepository
             value:$attributeId
         );
 
-        return $query->get()->first()->toArray();
+        $attributeValue = $query->get()->first();
+
+        return $attributeValue ? $attributeValue->toArray() : [];
 
     }
 

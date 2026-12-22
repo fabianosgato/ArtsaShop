@@ -73,50 +73,20 @@ class EavAttributesRepository extends AbstractRepository
     public static function saveOrUpdate(array $attributeData): ?EavAttribute
     {
 
-        // Busca pelo atributo
-        $attribute = self::getData()->where(
-            column: 'attribute_code',
-            operator: '=',
-            value: $attributeData['attribute_code']
+        // Cria ou atualiza pelo attribute_code (dados vindos do form/API)
+        return self::loadModel()::query()->updateOrCreate(
+            attributes: [
+                'attribute_code' => $attributeData['attribute_code'],
+            ],
+            values: [
+                'attribute_label' => $attributeData['attribute_label'],
+                'slug_key' => Str::slug($attributeData['attribute_label']),
+                'note' => $attributeData['note'] ?? '',
+                'is_system' => (bool) ($attributeData['is_system'] ?? false),
+                'is_global' => (bool) ($attributeData['is_global'] ?? false),
+                'is_filterable' => (bool) ($attributeData['is_filterable'] ?? false),
+            ]
         );
-
-        if ($attribute->exists()) {
-
-            // Atualiza as informações do Atributo e retorna os dados
-            return self::loadModel()::query()->updateOrCreate(
-                attributes: [
-                    'attribute_id' => $attribute->first()->attribute_id,
-                    'attribute_code' => $attributeData['attribute_code']
-                ],
-                values:[
-                    'attribute_label' => $attributeData['attribute_label'],
-                    'slug_key' => Str::slug($attributeData['attribute_label']),
-                    'note' => $attributeData['note'],
-                    'is_system' => $attributeData['is_system'],
-                    'is_global' => $attributeData['is_global'],
-                    'is_filterable' => $attributeData['is_filterable']
-                ]
-            );
-
-        } else {
-
-            // Cria o atributo na base de dados
-            return self::loadModel()::query()->firstOrCreate(
-                [
-                    'attribute_code' => $attributeData['attribute_code']
-                ],
-                [
-                    'attribute_label' => $attributeData['attribute_label'],
-                    'frontend_input' => $attributeData['frontend_input'],
-                    'slug_key' => Str::slug($attributeData['attribute_label']),
-                    'note' => '',
-                    'is_system' => false,
-                    'is_global' => false,
-                    'is_filterable' => false
-                ]
-            );
-
-        }
 
     }
 
@@ -142,35 +112,39 @@ class EavAttributesRepository extends AbstractRepository
 
         if ($eavEntityAttribute) {
 
-            if (!empty($attributeData['values'])) {
+            // Valores enviados pela API: [['id' => valor interno, 'name' => nome], ...]
+            if (array_key_exists('values', $attributeData)) {
 
-                if (count($attributeData['values']) > 0) {
+                $defaultValue = !empty($attributeData['defaultValue'])
+                    ? json_decode($attributeData['defaultValue'], true)
+                    : null;
 
-                    foreach ($attributeData['values'] as $option) {
+                $defaultName = is_array($defaultValue) ? ($defaultValue['name'] ?? null) : null;
 
-                        // Valida se o valor passado possui padrão
-                        if (!empty($attributeData['defaultValue'])) {
-                            $defaultValue = json_decode($attributeData['defaultValue'], true);
-                            if ($defaultValue['name'] == $option['name']) {
-                                $isDefault = true;
-                            } else {
-                                $isDefault = false;
-                            }
-                        } else {
-                            $isDefault = false;
-                        }
+                $options = [];
 
-                        EavEntityAttributeOptionRepository::saveOrUpdate([
-                            'attribute_set_id' => $attributeData['attributeSetId'],
-                            'attribute_id' => $attributeData['attributeId'],
-                            'entity_attribute_id' => $eavEntityAttribute->entity_attribute_id,
-                            'option_value' => $option['id'],
-                            'option_name' => $option['name'],
-                            'is_default' => $isDefault
-                        ]);
+                foreach ($attributeData['values'] ?? [] as $index => $option) {
 
-                    }
+                    $optionName = $option['name'] ?? '';
+
+                    $options[] = [
+                        'attribute_set_id' => $attributeData['attributeSetId'],
+                        'attribute_id' => $attributeData['attributeId'],
+                        'entity_attribute_id' => $eavEntityAttribute->entity_attribute_id,
+                        'option_value' => $option['id'] ?? Str::slug($optionName, '_'),
+                        'option_name' => $optionName,
+                        'sort_order' => ($index + 1) * 10,
+                        'is_default' => $defaultName !== null && $defaultName === $optionName,
+                    ];
+
                 }
+
+                // Sincroniza (insere, atualiza e remove as opções excluídas)
+                EavEntityAttributeOptionRepository::sync(
+                    entityAttributeId: $eavEntityAttribute->entity_attribute_id,
+                    options: $options
+                );
+
             }
 
             return $eavEntityAttribute;
@@ -199,7 +173,7 @@ class EavAttributesRepository extends AbstractRepository
      * @param bool $isVisible
      * @return \Illuminate\Database\Eloquent\Builder|null
      */
-    public static function getAttributesBySetId($attributeSetId, bool $isVisible = true): ?\Illuminate\Database\Eloquent\Builder
+    public static function getAttributesBySetId($attributeSetId, bool $isVisible = true): \Illuminate\Database\Eloquent\Builder
     {
 
         $eavAttribute = self::getData();
@@ -219,10 +193,7 @@ class EavAttributesRepository extends AbstractRepository
 
         $eavAttribute->orderBy('eav_entity_attribute.sort_order');
 
-        if ($eavAttribute->exists())
-            return $eavAttribute;
-
-        return null;
+        return $eavAttribute;
 
     }
 

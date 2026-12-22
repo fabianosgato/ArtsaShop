@@ -32,6 +32,7 @@ use Idea\Framework\View\Wsdadm\Components\FormComponent;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Modules\Eav\Enums\FrontendInputType;
 use Modules\Eav\Services\EavAttributeService;
 
@@ -138,6 +139,16 @@ class EavAttributeForm extends FormComponent
                     TextInput::make('attribute_code')
                         ->label('Código do atributo')
                         ->helperText('Para uso interno. Deve ser único e sem espaços. O comprimento máximo do código do atributo deve ser inferior a 60 caracteres. Não utilize a palavra "event" como código de atributo; trata-se de uma palavra-chave reservada.')
+                        ->maxLength(60)
+                        ->rule(fn(Get $get) => Rule::unique('eav_attributes', 'attribute_code')
+                            ->ignore($get('attribute_id'), 'attribute_id'))
+                        ->rule(function () {
+                            return function (string $attribute, $value, \Closure $fail) {
+                                if (strtolower((string) $value) === 'event') {
+                                    $fail('Não utilize a palavra "event" como código de atributo.');
+                                }
+                            };
+                        })
                         ->required(),
 
                     Radio::make('is_system')
@@ -249,7 +260,7 @@ class EavAttributeForm extends FormComponent
      * @param array $data
      * @return \Illuminate\Database\Eloquent\Model
      */
-    protected function saveData(array $data): Model
+    protected function saveData(array $data): ?Model
     {
 
         $eavAttribute = EavAttributeService::saveOrUpdateAttributes(

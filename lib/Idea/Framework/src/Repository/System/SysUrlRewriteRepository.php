@@ -186,4 +186,16 @@ class SysUrlRewriteRepository extends AbstractRepository
             ->first();
     }
 
+    /**
+     * Remove os UrlRewrites de um target_path
+     * @param string $targetPath
+     * @return void
+     */
+    public static function deleteByTargetPath(string $targetPath): void
+    {
+        self::getData()
+            ->where('target_path', '=', $targetPath)
+            ->delete();
+    }
+
 }

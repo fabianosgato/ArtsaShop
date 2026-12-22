@@ -31,6 +31,7 @@ use Idea\Framework\Admin\Grids\Grid;
 use Idea\Framework\Repository\Eav\EavAttributeSetRepository;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Eav\Services\EavAttributeSetService;
 
 final class EavAttributesSetGrid extends Grid
 {
@@ -86,9 +87,35 @@ final class EavAttributesSetGrid extends Grid
                         ])),
                     Action::make('deleteall')
                         ->label('Excluir')
-                        ->url(fn(EavAttributesSet $record): string => route('wsdadm.eav.attributeset.delete', [
-                            'id' => $record->attribute_set_id
-                        ])),
+                        ->icon(null)
+                        ->requiresConfirmation()
+                        ->modalHeading('Exclusão do Grupo de Atributos')
+                        ->modalDescription('Deseja Excluir esse Grupo de Atributos? Todos os produtos vinculados também serão excluídos.')
+                        ->action(function (EavAttributesSet $record): void {
+
+                            try {
+
+                                EavAttributeSetService::deleteAttributeSet(
+                                    (int) $record->attribute_set_id
+                                );
+
+                                Notification::make()
+                                    ->success()
+                                    ->title('Exclusão do Grupo')
+                                    ->body('Grupo de Atributos Excluído com Sucesso')
+                                    ->send();
+
+                            } catch (\Throwable $e) {
+
+                                Notification::make()
+                                    ->danger()
+                                    ->title('Não foi possível excluir o Grupo')
+                                    ->body($e->getMessage())
+                                    ->send();
+
+                            }
+
+                        }),
 
                 ]),
             ])
@@ -106,18 +133,39 @@ final class EavAttributesSetGrid extends Grid
                     ->icon('heroicon-o-trash')
                     ->requiresConfirmation()
                     ->modalHeading("Você deseja excluir esses grupos?")
+                    ->modalDescription("Todos os produtos vinculados também serão excluídos.")
                     ->deselectRecordsAfterCompletion()
-                    ->successNotification(
-                        Notification::make()->success()
-                            ->title('Sucesso !!!')
-                            ->body('Grupos Excluídos com Sucesso')
-                    )
-                    ->action(function (Collection $records, array $data): void {
+                    ->action(function (Collection $records): void {
+
+                        $errors = 0;
+
                         foreach ($records as $record) {
-                            EavAttributeSetRepository::delete(
-                                id:$record->attribute_set_id
-                            );
+
+                            try {
+                                EavAttributeSetService::deleteAttributeSet(
+                                    (int) $record->attribute_set_id
+                                );
+
+                            } catch (\Throwable $e) {
+                                $errors++;
+
+                                Notification::make()
+                                    ->danger()
+                                    ->title("Grupo: {$record->attribute_set_name}")
+                                    ->body($e->getMessage())
+                                    ->send();
+                            }
+
                         }
+
+                        if ($errors === 0) {
+                            Notification::make()
+                                ->success()
+                                ->title('Sucesso !!!')
+                                ->body('Grupos Excluídos com Sucesso')
+                                ->send();
+                        }
+
                     }),
             ])
             ->paginationPageOptions(

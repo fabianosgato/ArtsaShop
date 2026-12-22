@@ -30,6 +30,7 @@ use Idea\Framework\Repository\Eav\EavAttributeSetRepository;
 use Idea\Framework\Repository\Eav\EavAttributesRepository;
 use Idea\Framework\View\Wsdadm\Components\FormComponent;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Modules\Eav\Services\EavAttributeService;
 use Modules\Eav\Services\EavAttributeSetService;
@@ -125,16 +126,19 @@ class EavAttributeSetForm extends FormComponent
     protected function saveData(array $data): ?Model
     {
 
+        // Grupo de atributos + herança + SEO/categorias + job de forma atômica
+        return DB::transaction(function () use ($data) {
 
-        // Atualiza o grupo de atributos
-        $eavAttributeSet = EavAttributeSetRepository::updateAttributeSet(
-            id: $data['attribute_set_id'],
-            attributes: $data
-        );
+            // Atualiza o grupo de atributos
+            $eavAttributeSet = EavAttributeSetRepository::updateAttributeSet(
+                id: $data['attribute_set_id'] ?? null,
+                attributes: $data
+            );
 
-        if ($eavAttributeSet) {
-
-
+            if (!$eavAttributeSet) {
+                Session::flash('error', 'Erro ao salvar o Grupo de Atributos');
+                return null;
+            }
 
             // Novos grupos de atributos herdam os atributos padrões
             if (empty($data['attribute_set_id'])) {
@@ -145,7 +149,7 @@ class EavAttributeSetForm extends FormComponent
                 foreach ($attributes as $attribute) {
 
                     $attributeData = [
-                        'attribute_set_id' => null,
+                        'attribute_set_id' => $eavAttributeSet->attribute_set_id,
                         'attribute_id' => $attribute['attribute_id'],
                         'attribute_label' => $attribute['attribute_label'],
                         'attribute_code' => $attribute['attribute_code'],
@@ -163,7 +167,7 @@ class EavAttributeSetForm extends FormComponent
                     ];
 
                     // Atributos SelectOptions devem retornar as opções
-                    if (($attribute->frontend_input == 'select') || $attribute->frontend_input == 'select-options'){
+                    if (in_array($attribute->frontend_input, ['select', 'select-options'])) {
                         $attributeData['options'] = EavAttributeOptionValueRepository::getOptionsArray(
                             attributeCode: $attribute->attribute_code
                         );
@@ -183,24 +187,16 @@ class EavAttributeSetForm extends FormComponent
                 'attributeSetName' => $eavAttributeSet->attribute_set_name
             ]);
 
-            // Cria o JOB para atualizacao dos produtos
+            // Cria o JOB para atualização dos produtos
             UpdateAttributeSetProductJob::dispatch(
                 $eavAttributeSet->attribute_set_id
             );
 
-            if (empty($data['attribute_set_id'])) {
-
-            }
-
-            Session::flash('success', "Grupo de Atributos Atualizado com Sucesso: {$data['attribute_set_name']}");
+            Session::flash('success', "Grupo de Atributos Atualizado com Sucesso: {$eavAttributeSet->attribute_set_name}");
 
             return $eavAttributeSet;
 
-        }
-
-        Session::flash('success', "Erro ao salvar o Grupo de Atributos");
-
-        return null;
+        });
 
     }
 

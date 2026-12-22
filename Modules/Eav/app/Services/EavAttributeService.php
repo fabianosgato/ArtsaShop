@@ -52,20 +52,22 @@ class EavAttributeService
 
         if ($eavEntityAttribute) {
 
-            // Valida os tipos do campo para inserir/atualizar as opções
-            if (($attributeData['frontend_input'] == 'select') || ($attributeData['frontend_input'] == 'select-options')) {
+            // Valida os tipos do campo para sincronizar as opções
+            if (in_array($attributeData['frontend_input'] ?? null, ['select', 'select-options'])) {
 
                 $eavEntityAttributeOptionData = [];
 
-                foreach ($attributeData['options'] as $index => $option) {
+                foreach ($attributeData['options'] ?? [] as $index => $option) {
+
+                    $optionName = $option['option_name'] ?? '';
 
                     $eavEntityAttributeOptionData[] = [
                         'eav_attribute_option_id' => $option['eav_attribute_option_id'] ?? null,
                         'attribute_set_id' => $attributeSetId,
                         'attribute_id' => $eavAttribute->attribute_id,
                         'entity_attribute_id' => $eavEntityAttribute->entity_attribute_id,
-                        'option_name' => $option['option_name'],
-                        'option_value' => $option['option_value'] ?? Str::slug($option['option_name'], '_'),
+                        'option_name' => $optionName,
+                        'option_value' => $option['option_value'] ?? Str::slug($optionName, '_'),
                         'sort_order' => ($index + 1) * 10,
                         'is_default' => $option['is_default'] ?? false,
                     ];
@@ -77,7 +79,6 @@ class EavAttributeService
                     entityAttributeId: $eavEntityAttribute->entity_attribute_id,
                     options: $eavEntityAttributeOptionData
                 );
-
 
             }
 
@@ -98,7 +99,7 @@ class EavAttributeService
             'attribute_id' => $attributeData['attribute_id'] ?? null,
             'attribute_code' => $attributeData['attribute_code'],
             'attribute_label' => $attributeData['attribute_label'],
-            'note' => Str::slug($attributeData['note'] ?? ''),
+            'note' => $attributeData['note'] ?? '',
             'is_system' => $attributeData['is_system'],
             'is_global' => $attributeData['is_global'],
             'is_filterable' => $attributeData['is_filterable']
@@ -194,14 +195,14 @@ class EavAttributeService
         $attribute = CatalogProductAttributeRepository::getAttributeValue(
             productId:$productId,
             attributeCode:$attributeCode
-        )->first()->toArray();
+        )->first();
 
-        if ($attribute) {
-            if ($attribute['value'] != '') {
-                return $attribute['value'];
-            } else {
-                return 'N/A';
-            }
+        if (!$attribute) {
+            return 'N/A';
+        }
+
+        if ($attribute->value != '') {
+            return $attribute->value;
         }
 
         return 'N/A';
@@ -257,7 +258,7 @@ class EavAttributeService
                     'id' => $catalogAttribute['attribute_id'],
                     'code' => $catalogAttribute['attribute_code'],
                     'name' => $catalogAttribute['attribute_label'],
-                    'value' => $optionValue['option_name']
+                    'value' => $optionValue['option_name'] ?? ''
                 ];
             }
 

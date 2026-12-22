@@ -40,9 +40,6 @@ Route::prefix('wsdadm')->middleware('auth')->group(function () {
             Route::get('edit/{id}', [\Modules\Eav\Http\Controllers\AttributeSetController::class, 'edit'])
                 ->name('wsdadm.eav.attributeset.edit');
 
-            Route::get('delete/{id}', [\Modules\Eav\Http\Controllers\AttributeSetController::class, 'delete'])
-                ->name('wsdadm.eav.attributeset.delete');
-
             Route::get('attributes/{id}', [\Modules\Eav\Http\Controllers\AttributeSetController::class, 'attributes'])
                 ->name('wsdadm.eav.attributeset.attributes');
 
@@ -61,9 +58,6 @@ Route::prefix('wsdadm')->middleware('auth')->group(function () {
 
             Route::get('edit/{attributeSetId}/{id}', [\Modules\Eav\Http\Controllers\Wsdadm\EavAttributesController::class, 'edit'])
                 ->name('wsdadm.eav.attribute.edit');
-
-            Route::get('delete/{attributeSetId}/{id}', [\Modules\Eav\Http\Controllers\Wsdadm\EavAttributesController::class, 'delete'])
-                ->name('wsdadm.eav.attribute.delete');
 
         });
 

@@ -19,11 +19,15 @@
 namespace Modules\Eav\Services;
 
 use App\Models\EavAttributesSet;
+use App\Models\SeoPage;
 use Idea\Framework\Repository\Catalog\CatalogCategoryRepository;
+use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
 use Idea\Framework\Repository\Eav\EavAttributesCategoryRepository;
 use Idea\Framework\Repository\Eav\EavAttributeSetRepository;
 use Idea\Framework\Repository\System\SysUrlRewriteRepository;
 use Idea\Framework\Services\SeoPageService;
+use Idea\Framework\Services\ServiceCache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class EavAttributeSetService
@@ -37,21 +41,19 @@ class EavAttributeSetService
     public static function getData(int $attributeSetId): array
     {
 
-        // Retorna as informacoes do atributo
-        $attributeSet = EavAttributeSetRepository::getAttributeSetById($attributeSetId)
-            ->first()
-            ->toArray();
+        // Retorna o Grupo de Atributos pelo ID (o repositório já retorna o Model)
+        $attributeSet = EavAttributeSetRepository::getAttributeSetById($attributeSetId);
 
-        if ($attributeSet) {
-            return [
-                'categoryId' => $attributeSet['eav_category_products_id'],
-                'attributeSetId' => $attributeSet['attribute_set_id'],
-                'attributeSetName' => $attributeSet['attribute_set_name'],
-                'attributeSetKey' => $attributeSet['attribute_set_key'],
-            ];
+        if (!$attributeSet) {
+            return [];
         }
 
-        return [];
+        return [
+            'categoryId' => $attributeSet->eav_category_products_id,
+            'attributeSetId' => $attributeSet->attribute_set_id,
+            'attributeSetName' => $attributeSet->attribute_set_name,
+            'attributeSetKey' => $attributeSet->attribute_set_key,
+        ];
 
     }
 
@@ -132,54 +134,55 @@ class EavAttributeSetService
             'level' => $level,
         ]);
 
-        if ($saveCategory) {
-
-            // Salva os dados do SEO da Categoria
-            SeoPageService::saveSeoData(
-                objectId: $saveCategory['entity_id'],
-                object: 'category',
-                seoPageData: [
-                    'object' => 'category',
-                    'object_id' => $saveCategory->entity_id,
-                    'path' => $saveCategory->slug_key,
-                    'title' => $saveCategory->category,
-                    'title_source' => 'manual',
-                    'description' => '',
-                    'description_source' => 'manual',
-                    'change_frequency' => 'weekly',
-                    'priority' => 0.5,
-                    'schema' => '',
-                    'focus_keyword' => '',
-                    'tags' => '',
-                    'robot_index' => 'index',
-                    'robot_follow' => 'follow',
-                    'canonical_url' => url(trim($slugKey)),
-                ]
-            );
-
-            // Salva os dados na SysUrlRewrite
-            SysUrlRewriteRepository::saveUrlRewrite([
-                'request_path' => $saveCategory->slug_key,
-                'target_path' => 'category/' . $saveCategory->entity_id,
-                'target_type' => 'category',
-                'is_system' => 1,
-            ]);
-
+        // Sem a categoria pai não é possível criar os filhos
+        if (!$saveCategory) {
+            return;
         }
+
+        // Salva os dados do SEO da Categoria
+        SeoPageService::saveSeoData(
+            objectId: (int) $saveCategory->entity_id,
+            object: 'category',
+            seoPageData: [
+                'object' => 'category',
+                'object_id' => $saveCategory->entity_id,
+                'path' => $saveCategory->slug_key,
+                'title' => $saveCategory->category,
+                'title_source' => 'manual',
+                'description' => '',
+                'description_source' => 'manual',
+                'change_frequency' => 'weekly',
+                'priority' => 0.5,
+                'schema' => '',
+                'focus_keyword' => '',
+                'tags' => '',
+                'robot_index' => 'index',
+                'robot_follow' => 'follow',
+                'canonical_url' => url(trim($slugKey)),
+            ]
+        );
+
+        // Salva os dados na SysUrlRewrite
+        SysUrlRewriteRepository::saveUrlRewrite([
+            'request_path' => $saveCategory->slug_key,
+            'target_path' => 'category/' . $saveCategory->entity_id,
+            'target_type' => 'category',
+            'is_system' => 1,
+        ]);
 
         if (!$isLast) {
             self::buildCategoryTree(
                 eavAttributeSetId: $eavAttributeSetId,
                 path: $parts[1],
                 level: $level + 1,
-                parentId: $saveCategory['entity_id'],
+                parentId: (int) $saveCategory->entity_id,
                 parentSlug: $slugKey
             );
 
         } else {
             EavAttributesCategoryRepository::saveRelationCategory(
                 eavAttributeSetId: $eavAttributeSetId,
-                eavCategoryProductId: $saveCategory['entity_id']
+                eavCategoryProductId: (int) $saveCategory->entity_id
             );
 
         }
@@ -194,42 +197,101 @@ class EavAttributeSetService
     public static function saveAttributeSet(array $eavAttributeSetData): ?EavAttributesSet
     {
 
-        // Retorna o Grupo de Atributos pelo 'attributeSetKey'
-        $eavAttributeSet = EavAttributeSetRepository::getAttributeSetByMlCategoryId(
-            $eavAttributeSetData['attributeSetKey']
-        );
+        return DB::transaction(function () use ($eavAttributeSetData) {
 
-        // Valida se existe na base
-        if (!$eavAttributeSet) {
-            // Cria o grupo de atributos
-            $eavAttributeSet = EavAttributeSetRepository::create([
-                'attribute_set_key' => $eavAttributeSetData['attributeSetKey'],
-                'attribute_set_name' => $eavAttributeSetData['attributeSetName'],
-                'stemming_words' => '',
-                'is_category' => 0,
-                'status' => true,
+            // Retorna o Grupo de Atributos pelo 'attributeSetKey'
+            $eavAttributeSet = EavAttributeSetRepository::getAttributeSetByMlCategoryId(
+                $eavAttributeSetData['attributeSetKey']
+            );
+
+            // Valida se existe na base
+            if (!$eavAttributeSet) {
+                // Cria o grupo de atributos
+                $eavAttributeSet = EavAttributeSetRepository::create([
+                    'attribute_set_key' => $eavAttributeSetData['attributeSetKey'],
+                    'attribute_set_name' => $eavAttributeSetData['attributeSetName'],
+                    'stemming_words' => '',
+                    'is_category' => 0,
+                    'status' => true,
+                ]);
+
+            } else {
+                // Atualiza o grupo de atributos
+                EavAttributeSetRepository::updateAttributeSet(
+                    id: $eavAttributeSet->attribute_set_id,
+                    attributes: [
+                        'attribute_set_key' => $eavAttributeSetData['attributeSetKey'],
+                        'attribute_set_name' => $eavAttributeSetData['attributeSetName']
+                    ]
+                );
+            }
+
+            if ($eavAttributeSet->is_category) {
+                // Cria a arvore de categorias
+                self::buildCategoryTree(
+                    eavAttributeSetId: $eavAttributeSet->attribute_set_id,
+                    path: $eavAttributeSet->attribute_set_name
+                );
+            }
+
+            return $eavAttributeSet;
+
+        });
+
+    }
+
+    /**
+     * Exclui um Grupo de Atributos e tudo que depende dele:
+     * produtos, categoria vinculada, SEO e UrlRewrite.
+     * @param int $attributeSetId
+     * @return void
+     * @throws \Throwable
+     */
+    public static function deleteAttributeSet(int $attributeSetId): void
+    {
+
+        DB::transaction(function () use ($attributeSetId) {
+
+            // find() sem joins: o grupo pode não ter categoria vinculada
+            $eavAttributeSet = EavAttributeSetRepository::find($attributeSetId);
+
+            if (!$eavAttributeSet) {
+                throw new \RuntimeException("Grupo de Atributos inexistente com o ID {$attributeSetId}!");
+            }
+
+            // Categoria vinculada ao grupo
+            $category = EavAttributesCategoryRepository::getCategoryByAttributeSet($attributeSetId);
+
+            if ($category) {
+
+                // UrlRewrite da categoria
+                SysUrlRewriteRepository::deleteByTargetPath(
+                    targetPath: 'category/' . $category->entity_id
+                );
+
+                // SEO da categoria
+                SeoPage::query()
+                    ->where('object', '=', 'category')
+                    ->where('object_id', '=', (string) $category->entity_id)
+                    ->delete();
+            }
+
+            // Remove a categoria vinculada
+            EavAttributesCategoryRepository::deleteCategoryByAttributeSet($attributeSetId);
+
+            // Remove os produtos do grupo (sem grupo de atributos o produto não existe)
+            CatalogProductsRepository::deleteByAttributeSet($attributeSetId);
+
+            // Remove o grupo de atributos
+            EavAttributeSetRepository::delete($attributeSetId);
+
+            // Limpa os caches do catálogo
+            app(ServiceCache::class)->forgetByTags([
+                'catalog_category',
+                'catalog_products',
             ]);
 
-        } else {
-            // Atualiza o grupo de atributos
-            EavAttributeSetRepository::updateAttributeSet(
-                id: $eavAttributeSet->attribute_set_id,
-                attributes: [
-                    'attribute_set_key' => $eavAttributeSetData['attributeSetKey'],
-                    'attribute_set_name' => $eavAttributeSetData['attributeSetName']
-                ]
-            );
-        }
-
-        if ($eavAttributeSet->is_category) {
-            // Cria a arvore de categorias
-            self::buildCategoryTree(
-                eavAttributeSetId: $eavAttributeSet->attribute_set_id,
-                path: $eavAttributeSet->attribute_set_name
-            );
-        }
-
-        return $eavAttributeSet;
+        });
 
     }
 

@@ -69,9 +69,9 @@ class CatalogProductComponent
         $formData = [];
 
         // Retorna os atributos do Grupo
-        $eavAttributes = EavAttributesRepository::getAttributesBySetId($attributeSetId);
+        $eavAttributes = EavAttributesRepository::getAttributesBySetId($attributeSetId)->get();
 
-        if ($eavAttributes) {
+        if ($eavAttributes->isNotEmpty()) {
 
             foreach ($eavAttributes->toArray() as $eavAttribute) {
 

@@ -20,11 +20,13 @@ namespace Modules\Eav\Livewire\Grids;
 
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Notifications\Notification;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Idea\Framework\Admin\Grids\Grid;
 use Idea\Framework\Repository\Eav\EavAttributesRepository;
+use Idea\Framework\Repository\Eav\EavEntityAttributeRepository;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Eav\Enums\FrontendInputType;
 
@@ -143,12 +145,26 @@ final class EavAttributeGrid extends Grid
                             'id' => $record->attribute_id
                         ])),
 
-                    Action::make('edit')
+                    Action::make('delete')
                         ->label('Excluir')
-                        ->url(fn(Model $record): string => route('wsdadm.eav.attribute.delete', [
-                            'attributeSetId' => $record->attribute_set_id,
-                            'id' => $record->attribute_id
-                        ])),
+                        ->icon(null)
+                        ->requiresConfirmation()
+                        ->modalHeading('Exclusão do Atributo')
+                        ->modalDescription('Deseja Excluir esse Atributo deste Grupo?')
+                        ->action(function (Model $record): void {
+
+                            EavEntityAttributeRepository::deleteEntityAttribute(
+                                attributeSetId: (int) $record->attribute_set_id,
+                                attributeId: (int) $record->attribute_id
+                            );
+
+                            Notification::make()
+                                ->success()
+                                ->title('Atributo Excluído')
+                                ->body('Atributo Excluído com sucesso')
+                                ->send();
+
+                        }),
 
                 ])
             ])

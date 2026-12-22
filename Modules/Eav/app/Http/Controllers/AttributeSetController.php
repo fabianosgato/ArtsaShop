@@ -19,13 +19,8 @@
 namespace Modules\Eav\Http\Controllers;
 
 use App\Models\EavAttributesSet;
-use Exception;
 use Idea\Framework\Admin\AdminController;
-use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
-use Idea\Framework\Repository\Eav\EavAttributesCategoryRepository;
 use Idea\Framework\Repository\Eav\EavAttributeSetRepository;
-use Idea\Framework\Repository\Eav\EavAttributesRepository;
-use Idea\Framework\Services\ServiceCache;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -123,34 +118,8 @@ class AttributeSetController extends AdminController
      */
     public function delete($id)
     {
-
-        // Retorna o grupo de atributo
-        $eavAttributeSet = EavAttributeSetRepository::getAttributeSet($id);
-
-        if ($eavAttributeSet) {
-
-            EavAttributesCategoryRepository::deleteCategoryByAttributeSet(
-                attributeSetId: $eavAttributeSet['attribute_set_id']
-            );
-
-            // Remove todos os produtos do grupo de atributo
-            CatalogProductsRepository::deleteByAttributeSet(
-                eavAttributeSetId:$eavAttributeSet['attribute_set_id']
-            );
-
-            // Remove o grupo de atributos
-            EavAttributeSetRepository::delete($eavAttributeSet['attribute_set_id']);
-
-            // Exclui o cache das categorias do site
-            app(ServiceCache::class)->forgetByTags(['catalog_category']);
-
-            Session::flash('success', "Grupo de Atributos: {$eavAttributeSet['attribute_set_name']} Excluído com Sucesso!");
-
-            // Redireciona para o grid
-            return redirect()->route('wsdadm.eav.attributeset');
-
-        }
-
+        // Exclusão movida para o grid do WsdAdmin (ação Livewire com confirmação)
+        return redirect()->route('wsdadm.eav.attributeset');
     }
 
     /**
@@ -162,23 +131,29 @@ class AttributeSetController extends AdminController
         // Retorna os dados do POST
         $postData = $request->post();
 
-        if ($postData['_token']) {
-            unset($postData['_token']);
+        // O token CSRF já é validado pelo middleware
+        unset($postData['_token']);
 
-            try {
+        if (empty($postData['attribute_set_id'])) {
 
-                // Atualiza o grupo de atributos
-                EavAttributeSetRepository::update(
-                    id:$postData['attribute_set_id'],
-                    attributes:$postData
-                );
+            Session::flash('error', 'Grupo de Atributos não informado!');
 
-                Session::flash('success', 'Grupo de Atributos Atualizado com Sucesso!');
+            return redirect()->route('wsdadm.eav.attributeset');
+        }
 
-            } catch (Exception $e) {
-                Session::flash('success', 'Erro ao atualizar o Grupo de Atributos : '.$e->getMessage());
+        try {
 
-            }
+            // Atualiza o grupo de atributos
+            EavAttributeSetRepository::updateAttributeSet(
+                id: (int) $postData['attribute_set_id'],
+                attributes: $postData
+            );
+
+            Session::flash('success', 'Grupo de Atributos Atualizado com Sucesso!');
+
+        } catch (\Throwable $e) {
+
+            Session::flash('error', 'Erro ao atualizar o Grupo de Atributos: ' . $e->getMessage());
 
         }
 
@@ -189,11 +164,10 @@ class AttributeSetController extends AdminController
 
     public function attributes($id)
     {
-
-        $eavAttributeSet = EavAttributesRepository::getAttributesBySetId($id)->get();
-
-        dd($eavAttributeSet);
-
+        // A listagem de atributos do grupo fica na rota própria
+        return redirect()->route('wsdadm.eav.attribute', [
+            'attributeSetId' => $id,
+        ]);
     }
 
 }
