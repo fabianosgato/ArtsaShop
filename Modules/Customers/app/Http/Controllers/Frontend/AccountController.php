@@ -40,7 +40,7 @@ class AccountController extends Controller
 
         $this->getSeoMetaTags(
             new SeoStaticPage(
-                code: 'customer',
+                code: 'account_login',
                 title: 'Painel da Conta :: Login',
                 description: 'Painel da Sua conta'
             )
@@ -58,7 +58,7 @@ class AccountController extends Controller
     {
 
         $this->getSeoMetaTags(
-            new SeoStaticPage('customer', 'Painel da Conta :: Crie sua Conta')
+            new SeoStaticPage('account_create', 'Painel da Conta :: Crie sua Conta')
         );
 
         // Retorna a View
@@ -90,7 +90,7 @@ class AccountController extends Controller
     {
 
         $this->getSeoMetaTags(
-            new SeoStaticPage('customer', 'Esqueci Minha Senha')
+            new SeoStaticPage('account_forgot', 'Esqueci Minha Senha')
         );
 
         return view('customers::frontend.forgotpassword');
@@ -104,7 +104,7 @@ class AccountController extends Controller
     {
 
         $this->getSeoMetaTags(
-            new SeoStaticPage('customer', 'Troca de senha')
+            new SeoStaticPage('account_reset', 'Troca de senha')
         );
 
         return view('customers::frontend.resetpassword', [
@@ -121,7 +121,7 @@ class AccountController extends Controller
     {
 
         $this->getSeoMetaTags(
-            new SeoStaticPage('customer', 'Meu Painel')
+            new SeoStaticPage('account_index', 'Meu Painel')
         );
 
         // Valida se o cliente esta realmente autenticado
@@ -152,7 +152,7 @@ class AccountController extends Controller
     {
 
         $this->getSeoMetaTags(
-            new SeoStaticPage('customer', 'Meus Dados Pessoais')
+            new SeoStaticPage('account_edit', 'Meus Dados Pessoais')
         );
 
         // Valida se o cliente esta realmente autenticado
@@ -187,7 +187,7 @@ class AccountController extends Controller
 
         // Monta o head da página
         $this->getSeoMetaTags(
-            new SeoStaticPage('customer', 'Meus Endereços')
+            new SeoStaticPage('account_address', 'Meus Endereços')
         );
 
         // Valida se o cliente esta realmente autenticado
@@ -217,7 +217,7 @@ class AccountController extends Controller
 
         // Monta o head da página
         $this->getSeoMetaTags(
-            new SeoStaticPage('customer', 'Cadastrar Novo Endereço')
+            new SeoStaticPage('account_address_create', 'Cadastrar Novo Endereço')
         );
 
         // Retorna os dados do cliente
@@ -244,7 +244,7 @@ class AccountController extends Controller
 
         // Monta o head da página
         $this->getSeoMetaTags(
-            new SeoStaticPage('customer', 'Editar meus endereços')
+            new SeoStaticPage('account_address_edit', 'Editar meus endereços')
         );
 
         // Valida se o cliente esta realmente autenticado
@@ -276,7 +276,7 @@ class AccountController extends Controller
     {
         // Monta o head da página
         $this->getSeoMetaTags(
-            new SeoStaticPage('customer', 'Minhas Compras')
+            new SeoStaticPage('account_orders', 'Minhas Compras')
         );
 
         // Valida se o cliente esta realmente autenticado

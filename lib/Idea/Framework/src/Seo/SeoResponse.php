@@ -18,6 +18,7 @@
  */
 namespace Idea\Framework\Seo;
 
+use App\Models\CatalogProduct;
 use Idea\Framework\Contracts\Seo\SeoAware;
 use Idea\Framework\Repository\Seo\SeoPageRepository;
 use Idea\Framework\Seo\Data\SeoPageData;
@@ -55,12 +56,19 @@ class SeoResponse
         ];
 
         foreach ($seo->metaTags()->get() as $tag) {
-            $seoArray[$tag->metaTagName()->first()->property] = $tag->content;
+
+            $metaTagName = $tag->metaTagName()->first();
+
+            if (!$metaTagName) {
+                continue;
+            }
+
+            $seoArray[$metaTagName->property] = $tag->content;
         }
 
         $seoData = SeoPageDataFactory::fromArray($seoArray);
 
-        if ($seo->object == 'product') {
+        if ($seo->object == 'product' && $entity instanceof CatalogProduct) {
 
             $seoData->productName = $entity->name;
             $seoData->productDescription = $entity->description;

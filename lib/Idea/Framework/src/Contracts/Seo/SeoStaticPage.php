@@ -42,7 +42,7 @@ class SeoStaticPage implements SeoAware
 
     public function getDefaultNoFollow(): bool
     {
-        return $this->noIndex;
+        return $this->noFollow;
     }
 
 }

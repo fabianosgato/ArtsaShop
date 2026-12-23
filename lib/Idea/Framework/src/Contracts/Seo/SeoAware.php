@@ -22,4 +22,8 @@ interface SeoAware
 {
     public function getSeoObject(): string;
     public function getSeoObjectId(): string|int;
+    public function getDefaultTitle(): string;
+    public function getDefaultDescription(): ?string;
+    public function getDefaultNoIndex(): bool;
+    public function getDefaultNoFollow(): bool;
 }

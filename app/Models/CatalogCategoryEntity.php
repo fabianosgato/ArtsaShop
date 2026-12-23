@@ -79,7 +79,7 @@ class CatalogCategoryEntity extends Model implements SeoAware
         return $this->category;
     }
 
-    public function getDefaultDescription()
+    public function getDefaultDescription(): ?string
     {
         return '';
     }

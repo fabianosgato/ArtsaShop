@@ -37,7 +37,7 @@ class ContactsController extends Controller
         // Meta tags da página
         $this->getSeoMetaTags(
             new SeoStaticPage(
-                code: 'customer',
+                code: 'contacts',
                 title: 'Fale Conosco'
             )
         );

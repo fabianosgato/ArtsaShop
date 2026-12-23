@@ -40,7 +40,7 @@ class WishlistController extends Controller
 
         // Monta o head da página
         $this->getSeoMetaTags(
-            new SeoStaticPage('customer', 'Meus Favoritos')
+            new SeoStaticPage('account_wishlist', 'Meus Favoritos')
         );
 
         $customer = Auth::guard('customer')->user();

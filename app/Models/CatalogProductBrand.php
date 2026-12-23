@@ -66,7 +66,7 @@ class CatalogProductBrand extends Model implements SeoAware
         return $this->brand_name;
     }
 
-    public function getDefaultDescription()
+    public function getDefaultDescription(): ?string
     {
         return $this->content;
     }

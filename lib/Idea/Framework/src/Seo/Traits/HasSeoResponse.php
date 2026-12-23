@@ -45,7 +45,9 @@ trait HasSeoResponse
         $routeName = request()->route()?->getName() ?? 'unknown';
         $url = request()->fullUrl();
 
-        $entityKey = $entity ? get_class($entity) . '_' . ($entity->id ?? spl_object_id($entity)) : 'no-entity';
+        $entityKey = $entity
+            ? get_class($entity) . ':' . $entity->getSeoObject() . ':' . $entity->getSeoObjectId()
+            : 'no-entity';
 
         $seoData = app(ServiceCache::class)->remember(
             cacheKey: 'seo_meta:' . md5($routeName . '|' . $url . '|' . $entityKey),

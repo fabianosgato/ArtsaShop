@@ -201,4 +201,24 @@ class CatalogProduct extends Model implements SeoAware
     {
         return $this->product_id;
     }
+
+    public function getDefaultTitle(): string
+    {
+        return $this->name;
+    }
+
+    public function getDefaultDescription(): ?string
+    {
+        return $this->short_description;
+    }
+
+    public function getDefaultNoIndex(): bool
+    {
+        return false;
+    }
+
+    public function getDefaultNoFollow(): bool
+    {
+        return false;
+    }
 }

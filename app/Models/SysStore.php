@@ -56,4 +56,24 @@ class SysStore extends Model implements SeoAware
         return $this->store_id;
     }
 
+    public function getDefaultTitle(): string
+    {
+        return $this->store_name;
+    }
+
+    public function getDefaultDescription(): ?string
+    {
+        return null;
+    }
+
+    public function getDefaultNoIndex(): bool
+    {
+        return false;
+    }
+
+    public function getDefaultNoFollow(): bool
+    {
+        return false;
+    }
+
 }
