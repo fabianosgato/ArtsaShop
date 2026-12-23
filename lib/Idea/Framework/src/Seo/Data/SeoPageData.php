@@ -84,6 +84,9 @@ class SeoPageData
 
         // Controle de sitemap
         public bool    $includeInSitemap = true,
+
+        // Schema manual ('' = automático pelo tipo da página)
+        public ?string $schema = null,
     )
     {
         $this->updatedAt ??= now();

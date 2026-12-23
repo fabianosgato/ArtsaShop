@@ -20,6 +20,7 @@ namespace Idea\Framework\Seo;
 
 use App\Models\CatalogProduct;
 use Idea\Framework\Contracts\Seo\SeoAware;
+use Idea\Framework\Repository\Seo\SeoPageImageRepository;
 use Idea\Framework\Repository\Seo\SeoPageRepository;
 use Idea\Framework\Seo\Data\SeoPageData;
 use Idea\Framework\Seo\Factories\SeoPageDataFactory;
@@ -53,6 +54,7 @@ class SeoResponse
             'priority' => $seo->priority,
             'change_frequency' => $seo->change_frequency,
             'updated_at' => $seo->updated_at,
+            'schema' => $seo->schema ?? null,
         ];
 
         foreach ($seo->metaTags()->get() as $tag) {
@@ -93,6 +95,14 @@ class SeoResponse
                 $seoData->categoryProducts = $this->seoContext['category_products'];
             }
 
+        }
+
+        // Imagem OG cadastrada no admin (seo_page_images) tem prioridade
+        $ogImage = SeoPageImageRepository::findByPage((int) $seo->seo_page_id, 'og');
+
+        if ($ogImage && !empty($ogImage->src)) {
+            $seoData->ogImages = [$ogImage->src];
+            $seoData->image = $ogImage->src;
         }
 
         return $seoData;

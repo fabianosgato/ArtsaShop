@@ -194,3 +194,9 @@ O **ServiceProvider** (`IdeaFrameworkServiceProvider`):
 > **Atualizado em:** 2026-11-09  
 > **Projeto:** ArtsaShop (ecommerce-laravel)  
 > **Autor:** Fabiano Gato (8 anos Magento 1.x)
+---
+
+## Testes
+
+- Os testes do core continuam na suíte da raiz (`tests/Feature/Idea/**`), e não dentro do pacote.
+- **Decisão registrada:** o `lib/Idea` não será reaproveitado em outro projeto (vários itens são exclusivos deste e-commerce), então não há ganho em mover os testes para dentro da lib. A migração para um harness próprio (`testbench`) só faria sentido se o pacote fosse reutilizado externamente.

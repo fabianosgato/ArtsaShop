@@ -84,14 +84,16 @@ class SeoManager
 
         $this->schemas = new SchemaCollection();
 
-        switch ($this->resolvePageType()) {
+        switch ($this->data->schema ?: $this->resolvePageType()) {
             case 'home':
+            case 'website':
                 $this->schemas->add(
                     new WebSiteSchema($this->data, config('app.url'))
                 );
                 break;
 
             case 'default':
+            case 'page':
                 $this->schemas->add(
                     new PageSchema($this->data, url('/'))
                 );

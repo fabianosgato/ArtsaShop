@@ -59,6 +59,12 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\IdentifyStoreByHost::class
         );
 
+        // Redirecionamentos de URLs antigas (SEO)
+        $middleware->appendToGroup(
+            'web',
+            \Idea\Framework\Http\Middleware\SeoRedirectMiddleware::class
+        );
+
         // Remove a validação CSRF do "payments/callback" para os métodos de pagamento
         $middleware->preventRequestForgery(except: [
             'payments/callback',
@@ -94,6 +100,11 @@ return Application::configure(basePath: dirname(__DIR__))
             // Erros de validação seguem o fluxo padrão (redirect + errors na sessão)
             if ($exception instanceof \Illuminate\Validation\ValidationException) {
                 return null;
+            }
+
+            // Registra as URLs não encontradas (SEO)
+            if ($exception instanceof \Symfony\Component\HttpKernel\Exception\NotFoundHttpException) {
+                \Idea\Framework\Repository\Seo\SeoRedirectRepository::logNotFound($request->path());
             }
 
             $status = $exception instanceof HttpExceptionInterface

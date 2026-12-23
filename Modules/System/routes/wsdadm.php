@@ -149,6 +149,27 @@ Route::prefix('wsdadm')->middleware('auth')->group(function () {
 
 
 
+    // Rotas para Redirects e log de 404 (SEO)
+    Route::prefix('seo-redirects')->middleware('auth')->group(function () {
+
+        Route::get('/', [\Modules\System\Http\Controllers\Wsdadm\SeoRedirectController::class, 'index'])
+            ->middleware('auth')
+            ->name('wsdadm.seo-redirects');
+
+        Route::get('insert', [\Modules\System\Http\Controllers\Wsdadm\SeoRedirectController::class, 'insert'])
+            ->middleware('auth')
+            ->name('wsdadm.seo-redirects.insert');
+
+        Route::get('edit/{id}', [\Modules\System\Http\Controllers\Wsdadm\SeoRedirectController::class, 'edit'])
+            ->middleware('auth')
+            ->name('wsdadm.seo-redirects.edit');
+
+        Route::get('not-found', [\Modules\System\Http\Controllers\Wsdadm\SeoRedirectController::class, 'notFound'])
+            ->middleware('auth')
+            ->name('wsdadm.seo-404-log');
+
+    });
+
     // Rotas para SEO Config
     Route::prefix('seo-config')->middleware('auth')->group(function () {
 
