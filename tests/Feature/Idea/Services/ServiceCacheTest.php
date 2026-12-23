@@ -152,4 +152,31 @@ class ServiceCacheTest extends TestCase
 
     }
 
+
+    public function testSupportsTagsUsesCacheConfigInsteadOfEnv(): void
+    {
+        $serviceCache = app(ServiceCache::class);
+
+        // No ambiente de teste o env('CACHE_STORE') é 'array'
+        config(['cache.default' => 'array']);
+        $this->assertTrue($serviceCache->supportsTags());
+
+        // Mesmo com o env em 'array', quem manda é o config
+        config(['cache.default' => 'file']);
+        $this->assertFalse($serviceCache->supportsTags());
+    }
+
+    public function testRememberThrowsForUnknownTagWhenDriverSupportsTags(): void
+    {
+        config(['cache.default' => 'array']);
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        app(ServiceCache::class)->remember(
+            cacheKey: 'probe_unknown_tag',
+            tags: ['tag-inexistente'],
+            closure: fn() => 1
+        );
+    }
+
 }

@@ -20,8 +20,8 @@ namespace Modules\Cms\Livewire\Form;
 
 use App\Models\CmsPage;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\RichEditor;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -108,12 +108,9 @@ class PagesForm extends FormComponent
                         ->fileAttachmentsVisibility('public')
                         ->required(),
 
-                    Select::make('is_active')
+                    Radio::make('is_active')
                         ->label('Ativo')
-                        ->options([
-                            1 => 'Sim',
-                            0 => 'Não'
-                        ])
+                        ->boolean()
                         ->required(),
 
                 ]),

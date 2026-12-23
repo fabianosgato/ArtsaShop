@@ -28,17 +28,27 @@ class ServiceCache
 {
 
     /**
+     * Valida se o driver de cache atual suporta tags
+     * @return bool
+     */
+    public function supportsTags(): bool
+    {
+        return in_array(
+            config('cache.default'),
+            ['redis', 'memcached', 'array', 'dynamodb'],
+            true
+        );
+    }
+
+    /**
      * Valida se as tags estão listadas no sistema
      * @param $tags
      * @return array
      */
     private function checkTags($tags): array
     {
-        // Drivers que suportam tags nativamente
-        $tagSupportedDrivers = ['redis', 'memcached', 'array', 'dynamodb'];
-        
         // Só valida tags se o driver suportar tags
-        if (in_array(env('CACHE_STORE'), $tagSupportedDrivers)) {
+        if ($this->supportsTags()) {
             $invalidTags = array_diff(
                 $tags,
                 array_keys(config('idea.cache.types'))
