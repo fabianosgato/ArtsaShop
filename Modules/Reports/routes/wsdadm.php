@@ -26,6 +26,14 @@ Route::prefix('wsdadm')->middleware('auth')->group(function () {
 
     Route::prefix('reports')->group(function () {
 
+        // Página única de relatórios
+        Route::get('/', [Modules\Reports\Http\Controllers\ReportsController::class, 'index'])
+            ->name('reports.index');
+
+        // Exportação do relatório em CSV
+        Route::get('/export/{code}', [Modules\Reports\Http\Controllers\ReportsController::class, 'export'])
+            ->name('reports.export');
+
         // Relatorio de pedidos
         Route::get('/orders', [Modules\Reports\Http\Controllers\ReportsController::class, 'orders'])
             ->name('reports.orders');

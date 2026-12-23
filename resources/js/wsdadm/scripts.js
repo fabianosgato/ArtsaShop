@@ -112,3 +112,30 @@ rightPad.addEventListener('click', (event) => {
     event.stopPropagation();
 });
 
+
+// ===== TOGGLE DA SIDEBAR =====
+const sidebarToggle = document.getElementById('sidebar-toggle');
+const sidebar = document.getElementById('main-sidebar');
+
+if (sidebarToggle && sidebar) {
+
+    const storageKey = 'wsdadm_sidebar_collapsed';
+
+    // Restaura o estado salvo
+    if (localStorage.getItem(storageKey) === '1') {
+        sidebar.classList.add('hidden');
+        sidebarToggle.setAttribute('aria-expanded', 'false');
+    }
+
+    sidebarToggle.addEventListener('click', () => {
+
+        sidebar.classList.toggle('hidden');
+
+        const collapsed = sidebar.classList.contains('hidden');
+
+        sidebarToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        localStorage.setItem(storageKey, collapsed ? '1' : '0');
+
+    });
+
+}

@@ -2,7 +2,11 @@
     <ul class="navbar-nav">
         <li class="nav-item">
             <div class="mx-2 flex-1 px-2">
-                <button class="p-1 z-10">
+                <button id="sidebar-toggle" type="button"
+                        aria-label="Recolher menu lateral"
+                        aria-controls="main-sidebar"
+                        aria-expanded="true"
+                        class="p-1 z-10">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="h-6 w-6">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                     </svg>
@@ -14,6 +18,7 @@
         <li class="nav-item">
             <!-- Add this button right here -->
             <button id="theme-toggle" type="button"
+                    aria-label="Alternar tema claro/escuro"
                     class="text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-gray-200 dark:focus:ring-gray-700 rounded-lg text-sm p-2.5">
                 <svg id="theme-toggle-dark-icon" class="hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20"
                      xmlns="http://www.w3.org/2000/svg">

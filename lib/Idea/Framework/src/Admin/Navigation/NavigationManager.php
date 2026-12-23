@@ -27,44 +27,6 @@ class NavigationManager
 {
 
     /**
-     * Valida se o menu está ativo pela rota obtida
-     * @param $moduleId
-     * @return bool
-     */
-    private static function checkIsActive($moduleId): bool
-    {
-
-        $isActive = false;
-
-        if (count(explode('.', Route::getCurrentRoute()->getName())) > 2) {
-
-            // Rota padrao de cada modulo
-            $routeDefaultName = substr(
-                string: Route::getCurrentRoute()->getName(),
-                offset: 0,
-                length: strrpos(
-                    haystack: Route::getCurrentRoute()->getName(),
-                    needle: '.'
-                ));
-
-        } else {
-            $routeDefaultName = Route::getCurrentRoute()->getName();
-        }
-
-        $menus = SysModulesMenu::all()->where('module_id', $moduleId)->toArray();
-
-        foreach ($menus as $menu) {
-            if ($menu['menu_link'] == $routeDefaultName) {
-                $isActive = true;
-            }
-        }
-
-        return $isActive;
-
-    }
-
-
-    /**
      * Este método retorna itens de menu dependendo se o usuario está conectado ou não.
      */
     public static function getMenuItems(): array
@@ -72,10 +34,17 @@ class NavigationManager
 
         $menuData = [];
 
+        // Rota atual (null fora do contexto web)
+        $currentRouteName = request()->route()?->getName();
+
         // Seleciona todos os modulos do sistema que estao ativos
-        $modules = SysModuleRepository::getModules();
+        $modules = SysModuleRepository::getModules() ?? collect();
 
         foreach ($modules as $module) {
+
+            // Submenus permitidos do módulo
+            $submenu = [];
+            $moduleOpen = false;
 
             // Query que retorna todos os Submenus de cada Modulo
             $menus = SysModulesMenu::all()
@@ -84,40 +53,52 @@ class NavigationManager
                 ->where('is_visible', true)
                 ->sortBy('menu_order');
 
-            $menuData['menu_'.$module['module_id']] = [
-                'key' => 'menu_'.$module['module_id'],
-                'text' => $module['module_name'],
-                'url' => strtolower($module['module_name']),
-                'status' => 'close',
-                'icon' => $module['icon'] == '' ? 'fa fa-table':$module['icon']
-            ];
-
             foreach ($menus as $menu) {
 
                 // Valida a permissão do usuário
                 $permission = app(Permissions::class)->checkPermissions(
                     moduleMenuId: $menu['module_menu_id'],
-                    action:'view'
+                    action: 'view'
                 );
 
-                if ($permission)
+                if (!$permission) {
+                    continue;
+                }
 
-                    $class = '';
+                // Ignora menus com rota inexistente
+                if (!Route::has($menu['menu_link'])) {
+                    continue;
+                }
 
-                    if ($menu['menu_link'] == Route::getCurrentRoute()->getName()) {
-                        $class = 'dy-active';
-                        $menuData['menu_'.$module['module_id']]['status'] = 'open';
-                    }
+                $isActive = $menu['menu_link'] === $currentRouteName;
 
-                    // Submenus dos Modulos
-                    $menuData['menu_'.$menu['module_id']]['submenu']["submenu_{$menu['module_menu_id']}"] = [
-                        'key' => "{$menu['menu_link']}",
-                        'text' => $menu['menu_name'],
-                        'url' => route($menu['menu_link']),
-                        'class' => $class
-                    ];
+                if ($isActive) {
+                    $moduleOpen = true;
+                }
+
+                // Submenus dos Módulos
+                $submenu["submenu_{$menu['module_menu_id']}"] = [
+                    'key' => $menu['menu_link'],
+                    'text' => $menu['menu_name'],
+                    'url' => route($menu['menu_link']),
+                    'class' => $isActive ? 'dy-active' : '',
+                ];
 
             }
+
+            // Só exibe o módulo quando há algum submenu permitido
+            if (empty($submenu)) {
+                continue;
+            }
+
+            $menuData['menu_' . $module['module_id']] = [
+                'key' => 'menu_' . $module['module_id'],
+                'text' => $module['module_name'],
+                'url' => strtolower($module['module_name']),
+                'status' => $moduleOpen ? 'open' : 'close',
+                'icon' => $module['icon'] == '' ? 'fa fa-table' : $module['icon'],
+                'submenu' => $submenu,
+            ];
 
         }
 

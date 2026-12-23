@@ -1,4 +1,4 @@
-<aside class="flex flex-col main-sidebar">
+<aside id="main-sidebar" class="flex flex-col main-sidebar">
     <div class="h-20">
         <a href="{{ route('wsdadm.dashboard') }}" class="brand-link">
             <img src="{{ asset('images/wsdadm/logo_menu.png') }}" alt="WsdAdm" class="brand-image">

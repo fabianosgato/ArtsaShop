@@ -4,6 +4,13 @@ namespace Modules\Reports\Providers;
 
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
+use Modules\Reports\Reports\ProductsByCustomerReport;
+use Modules\Reports\Reports\SalesByPeriodReport;
+use Modules\Reports\Reports\SalesByRegionReport;
+use Modules\Reports\Reports\SalesByWeekdayReport;
+use Modules\Reports\Reports\SalesOverviewReport;
+use Modules\Reports\Reports\TopProductsReport;
+use Modules\Reports\Services\ReportRegistry;
 
 class ReportsServiceProvider extends ServiceProvider
 {
@@ -30,6 +37,19 @@ class ReportsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->register(RouteServiceProvider::class);
+
+        // Registro dos relatórios disponíveis
+        $this->app->singleton(ReportRegistry::class, function () {
+
+            return (new ReportRegistry())
+                ->register(new SalesByPeriodReport())
+                ->register(new TopProductsReport())
+                ->register(new SalesOverviewReport())
+                ->register(new SalesByRegionReport())
+                ->register(new SalesByWeekdayReport())
+                ->register(new ProductsByCustomerReport());
+
+        });
     }
 
     /**

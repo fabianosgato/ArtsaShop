@@ -1,4 +1,4 @@
-<x-wsdadm.app-layout>
+<x-wsdadm.app-layout title="Dashboard">
     @include('wsdadm.partials.dashboard.header')
 
     <section>

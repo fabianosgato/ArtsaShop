@@ -21,6 +21,8 @@ namespace Modules\Reports\Http\Controllers;
 use Idea\Framework\Admin\AdminController;
 use Idea\Framework\Repository\Reports\ReportOrderRepository;
 use Idea\Framework\Repository\Sales\SalesOrderRepository;
+use Illuminate\Http\Request;
+use Modules\Reports\Services\ReportRegistry;
 
 class ReportsController extends AdminController
 {
@@ -31,6 +33,49 @@ class ReportsController extends AdminController
     /**
      * Action de listagem de todos os pedidos.
      */
+    /**
+     * Página única de relatórios
+     * @return \Illuminate\Contracts\View\View
+     */
+    public function index()
+    {
+        return view('reports::wsdadm.report-page');
+    }
+
+    /**
+     * Exporta o relatório em CSV
+     * @param string $code
+     * @param \Illuminate\Http\Request $request
+     * @return \Symfony\Component\HttpFoundation\StreamedResponse
+     */
+    public function export(string $code, Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+
+        $report = app(ReportRegistry::class)->get($code);
+
+        abort_if(!$report, 404);
+
+        $filters = $request->only(array_column($report->filters(), 'name'));
+        $rows = $report->data($filters);
+        $columns = $report->columns();
+
+        return response()->streamDownload(function () use ($rows, $columns) {
+
+            $out = fopen('php://output', 'w');
+
+            // Cabeçalho
+            fputcsv($out, array_values($columns), ';');
+
+            foreach ($rows as $row) {
+                fputcsv($out, array_map(fn($key) => $row[$key] ?? '', array_keys($columns)), ';');
+            }
+
+            fclose($out);
+
+        }, "{$code}-" . now()->format('Ymd_His') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+
+    }
+
     public function orders()
     {
         return view('wsdadm.partials.grids', ['componentName' => 'reports::grids.report-order-grid']);

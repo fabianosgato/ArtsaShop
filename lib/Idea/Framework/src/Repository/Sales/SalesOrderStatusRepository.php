@@ -28,6 +28,36 @@ class SalesOrderStatusRepository extends AbstractRepository
 
     protected static $model = SalesOrderStatus::class;
 
+    /**
+     * Status considerados faturamento (pedido faturado/entregue)
+     * @return array
+     */
+    public static function getRevenueStatusCodes(): array
+    {
+        return ['complete'];
+    }
+
+    /**
+     * Status de pedidos em andamento (aprovado/em transporte)
+     * @return array
+     */
+    public static function getInProgressStatusCodes(): array
+    {
+        return ['approved', 'transit'];
+    }
+
+    /**
+     * Status considerados em uma venda (em andamento + faturados)
+     * @return array
+     */
+    public static function getSaleStatusCodes(): array
+    {
+        return array_merge(
+            self::getInProgressStatusCodes(),
+            self::getRevenueStatusCodes()
+        );
+    }
+
     public static function getByCode($code): ?SalesOrderStatus
     {
 
