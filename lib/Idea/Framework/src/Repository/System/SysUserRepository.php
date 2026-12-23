@@ -56,11 +56,6 @@ class SysUserRepository extends AbstractRepository
 
     }
 
-    public static function update(int $id, array $attributes = []): int
-    {
-        return User::query()->where(['user_id' => $id])->update($attributes);
-    }
-
     /**
      * Exclui um usuário e seus tokens de API
      * @param int $userId

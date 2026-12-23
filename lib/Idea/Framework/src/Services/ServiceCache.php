@@ -124,17 +124,25 @@ class ServiceCache
         // Valida as tags configuradas no sistema
         $tags = $this->checkTags($tags);
 
-        // COM tags -> usa Cache::tags()
-        if (!empty($tags)) {
-            $ttl = $this->getCacheExpireIn($tags);
+        // TTL definido pelas tags informadas (ou padrão)
+        $ttl = !empty($tags) ? $this->getCacheExpireIn($tags) : $this->defaultExpireIn();
+
+        // COM tags (e driver compatível) -> usa Cache::tags()
+        if (!empty($tags) && $this->supportsTags()) {
+
             if ($ttl == 0) {
                 return Cache::tags($tags)->rememberForever($cacheKey, $closure);
             }
+
             return Cache::tags($tags)->remember($cacheKey, $ttl, $closure);
         }
 
-        // SEM tags -> usa Cache::remember()
-        return Cache::remember($cacheKey, $this->defaultExpireIn(), $closure);
+        // SEM tags (ou driver sem suporte a tags) -> usa Cache::remember()
+        if ($ttl == 0) {
+            return Cache::rememberForever($cacheKey, $closure);
+        }
+
+        return Cache::remember($cacheKey, $ttl, $closure);
     }
 
     /**
@@ -147,6 +155,11 @@ class ServiceCache
 
         // Valida as tags configuradas no sistema
         $tags = $this->checkTags($tags);
+
+        // Driver sem suporte a tags: não há como limpar por grupo
+        if (!$this->supportsTags()) {
+            return $this;
+        }
 
         // Realiza o flush do cache
         Cache::tags($tags)->flush();

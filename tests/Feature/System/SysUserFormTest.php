@@ -75,4 +75,22 @@ class SysUserFormTest extends TestCase
         $this->assertNotContains('data.password', $errors);
     }
 
+
+    public function test_form_creates_user(): void
+    {
+        $email = 'novo-' . uniqid() . '@exemplo.com';
+
+        Livewire::test(SysUserForm::class, ['data' => [], 'params' => []])
+            ->fillForm([
+                'name' => 'Novo Usuário',
+                'email' => $email,
+                'group_id' => $this->groupId,
+                'password' => 'Senha@123',
+                'status' => true,
+            ])
+            ->call('save');
+
+        $this->assertDatabaseHas('sys_users', ['email' => $email]);
+    }
+
 }

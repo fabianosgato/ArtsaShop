@@ -5,6 +5,7 @@ namespace Tests\Feature\System;
 use App\Models\SysStore;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class SystemAdminControllersTest extends TestCase
@@ -48,6 +49,15 @@ class SystemAdminControllersTest extends TestCase
 
         $this->get('/wsdadm/product-status/edit/999999')
             ->assertRedirect(route('wsdadm.product-status'));
+    }
+
+
+    public function test_users_save_route_was_removed(): void
+    {
+        $this->assertFalse(Route::has('wsdadm.sysusers.save'));
+
+        // A URL não chega mais ao controller (405 = método não permitido)
+        $this->post('/wsdadm/sysusers/save')->assertStatus(405);
     }
 
 }

@@ -116,7 +116,7 @@ class SysUserForm extends FormComponent
 
         if (!empty($data['user_id'])) {
 
-            // Atualiza os dados do usuario
+            // Atualiza os dados do usuário
             $model = SysUserRepository::getData()->updateOrCreate(
                 attributes: [
                     'user_id' => $data['user_id']

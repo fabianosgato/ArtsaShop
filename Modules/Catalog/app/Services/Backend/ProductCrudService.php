@@ -31,6 +31,7 @@ use Idea\Framework\Repository\Eav\EavAttributesRepository;
 use Idea\Framework\Repository\System\SysStoreRepository;
 use Idea\Framework\Repository\System\SysUrlRewriteRepository;
 use Idea\Framework\Services\ServiceCache;
+use Idea\Framework\Utils;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Brands\Services\CatalogProductBrandService;
@@ -48,11 +49,6 @@ class ProductCrudService extends CatalogProductService
 
     use ProductApi;
 
-    /**
-     * Fator do peso cubado (futuramente configurável)
-     */
-    private const VOLUME_WEIGHT_FACTOR = 5000;
-
     public function __construct(
         protected CatalogProductQueueService     $catalogProductQueueService,
         protected CatalogProductMediaService     $catalogProductMediaService,
@@ -68,14 +64,25 @@ class ProductCrudService extends CatalogProductService
      * @param float $height
      * @param float $width
      * @param float $length
+     * @param int|null $factor
      * @return float
      */
-    public static function calculateVolumeWeight(float $height, float $width, float $length): float
+    public static function calculateVolumeWeight(float $height, float $width, float $length, ?int $factor = null): float
     {
-        return round(
-            ($height * $width * $length) / self::VOLUME_WEIGHT_FACTOR,
+
+        // Fator configurável no admin (catalog/general/cubed_weight)
+        $factor ??= intval(getConfigData('catalog/general/cubed_weight'));
+
+        // Fallback quando a configuração não existe ou é inválida
+        if ($factor <= 0) {
+            $factor = 5000;
+        }
+
+        return Utils::roundUp(
+            ($height * $width * $length) / $factor,
             4
         );
+
     }
 
     /**

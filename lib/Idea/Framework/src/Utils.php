@@ -142,21 +142,4 @@ class Utils
 
     }
 
-    /**
-     * Calcula o peso cubado (peso volumétrico) de um produto
-     *
-     * @param float $height Altura em cm
-     * @param float $width Largura em cm
-     * @param float $length Comprimento em cm
-     * @param int $factor Fator de cubagem (padrão: 6000)
-     * @return float Peso cubado em kg
-     */
-    public static function calculateCubedWeight(float $height, float $width, float $length, int $factor = 6000): float
-    {
-        $volume = $height * $width * $length; // cm³
-        $cubedWeight = $volume / $factor;    // kg
-        return self::roundUp($cubedWeight);       // arredonda para 2 casas decimais
-    }
-
-
 }

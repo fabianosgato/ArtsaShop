@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Idea\Repository;
 
+use App\Models\CatalogProductTag;
 use App\Models\User;
 use Idea\Framework\Repository\AbstractRepository;
 use Illuminate\Database\Eloquent\Builder;
@@ -221,6 +222,40 @@ class AbstractRepositoryTest extends TestCase
 
         $this->assertNull($user);
 
+    }
+
+
+    public function testUpdateRespectsFillable(): void
+    {
+        $tag = CatalogProductTag::query()->create([
+            'tag_name' => 'Tag A',
+            'slug_key' => 'tag-a',
+        ]);
+
+        $repository = new class extends AbstractRepository {
+            protected static $model = CatalogProductTag::class;
+        };
+
+        $updated = $repository::update($tag->tag_id, [
+            'tag_name' => 'Tag B',
+            'tag_id' => 999, // não fillable: deve ser ignorado
+        ]);
+
+        $this->assertSame(1, $updated);
+
+        $fresh = $tag->fresh();
+
+        $this->assertSame('Tag B', $fresh->tag_name);
+        $this->assertSame($tag->tag_id, $fresh->tag_id);
+    }
+
+    public function testUpdateReturnsZeroWhenRecordDoesNotExist(): void
+    {
+        $repository = new class extends AbstractRepository {
+            protected static $model = CatalogProductTag::class;
+        };
+
+        $this->assertSame(0, $repository::update(999999, ['tag_name' => 'X']));
     }
 
 }

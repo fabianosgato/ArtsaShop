@@ -55,11 +55,24 @@ abstract class AbstractRepository implements RepositoryInterface
         );
     }
 
+    /**
+     * Atualiza um registro respeitando o $fillable do model.
+     * @param int $id
+     * @param array $attributes
+     * @return int 1 quando atualizado, 0 quando não encontrado
+     */
     public static function update(int $id, array $attributes = []): int
     {
-        return self::loadModel()::query()
-            ->whereKey($id)
-            ->update($attributes);
+        $model = self::find($id);
+
+        if (!$model) {
+            return 0;
+        }
+
+        // Respeita $fillable/$guarded, casts/mutators e eventos do model
+        $model->fill($attributes);
+
+        return $model->save() ? 1 : 0;
     }
 
     public static function updateOrCreate(?int $id, array $values = []): ?Model

@@ -179,4 +179,35 @@ class ServiceCacheTest extends TestCase
         );
     }
 
+
+    public function testRememberFallsBackWhenDriverDoesNotSupportTags(): void
+    {
+        // Driver sem suporte a tags (file)
+        config(['cache.default' => 'file']);
+
+        $key = 'probe_file_' . uniqid();
+
+        $serviceCache = app(ServiceCache::class);
+
+        $first = $serviceCache->remember($key, ['homepage'], fn() => 'primeiro');
+        $second = $serviceCache->remember($key, ['homepage'], fn() => 'segundo');
+
+        $this->assertSame('primeiro', $first);
+        $this->assertSame('primeiro', $second);
+
+        // Limpa o cache em disco
+        Cache::forget($key);
+    }
+
+    public function testForgetByTagsDoesNothingWhenDriverDoesNotSupportTags(): void
+    {
+        // Driver sem suporte a tags (file)
+        config(['cache.default' => 'file']);
+
+        // Não deve estourar BadMethodCallException
+        $this->expectNotToPerformAssertions();
+
+        app(ServiceCache::class)->forgetByTags(['homepage']);
+    }
+
 }

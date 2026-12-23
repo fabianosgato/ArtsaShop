@@ -195,10 +195,18 @@ class SysConfigForm extends FormComponent
 
                 Tab::make('Catálogo')->schema([
 
+                    Fieldset::make('Opções Gerais')->schema([
+
+                        TextInput::make('catalog/general/cubed_weight')
+                            ->label('Valor para o Cálculo do Peso Cubado')
+                            ->helperText('Valor padrão para o cálculo do peso cubado, depende da transportadora'),
+
+                    ]),
+
                     Fieldset::make('Opções de Busca')->schema([
 
                         TextInput::make('catalog/search/min_query_length')
-                            ->label('Tamanho Minimo')
+                            ->label('Tamanho Mínimo')
                             ->helperText('Tamanho Mínimo de caracteres para busca'),
 
                         TextInput::make('catalog/search/max_query_length')

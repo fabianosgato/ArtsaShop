@@ -86,10 +86,6 @@ Route::prefix('wsdadm')->middleware('auth')->group(function () {
             ->middleware('auth')
             ->name('wsdadm.sysusers.edit');
 
-        Route::post('save', [\Modules\System\Http\Controllers\Wsdadm\SysUserController::class, 'save'])
-            ->middleware('auth')
-            ->name('wsdadm.sysusers.save');
-
     });
 
     // Define as rotas do submodulo sysmodules
