@@ -51,7 +51,7 @@ class SysUrlRewriteRepository extends AbstractRepository
         $existing = $query->first();
 
         if ($existing)
-            return $query->first()->toArray();
+            return $existing->toArray();
 
         return false;
 

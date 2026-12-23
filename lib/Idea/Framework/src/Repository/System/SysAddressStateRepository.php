@@ -38,8 +38,10 @@ class SysAddressStateRepository extends AbstractRepository
                 value: $uf
             );
 
-        if ($addressRegion->exists())
-           return $addressRegion->first()->uf_description;
+        $region = $addressRegion->first();
+
+        if ($region)
+           return $region->uf_description;
 
         return '';
 

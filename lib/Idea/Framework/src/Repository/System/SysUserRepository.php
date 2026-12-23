@@ -94,7 +94,9 @@ class SysUserRepository extends AbstractRepository
             value: $userId
         );
 
-        return $query->get()->first()->toArray();
+        $user = $query->get()->first();
+
+        return $user ? $user->toArray() : [];
 
     }
 

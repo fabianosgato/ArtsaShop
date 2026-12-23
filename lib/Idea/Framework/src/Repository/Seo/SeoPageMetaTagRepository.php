@@ -43,8 +43,10 @@ class SeoPageMetaTagRepository extends AbstractRepository
         );
 
         // Insere/Atualiza os dadoss
-        if ($seoPageMetaTag->exists()) {
-            self::getData()->find($seoPageMetaTag->first()->seo_page_meta_tag_id)->update($attributes);
+        $seoPageMetaTagId = $seoPageMetaTag->first()?->seo_page_meta_tag_id;
+
+        if ($seoPageMetaTagId) {
+            self::getData()->find($seoPageMetaTagId)->update($attributes);
         } else {
             self::loadModel()::query()->firstOrCreate($attributes)->toArray();
 

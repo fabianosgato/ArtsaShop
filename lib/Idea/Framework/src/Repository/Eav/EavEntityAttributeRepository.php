@@ -51,12 +51,14 @@ class EavEntityAttributeRepository extends AbstractRepository
             value:$attributeId
         );
 
-        if ($query->exists()) {
+        $entityAttribute = $query->first();
+
+        if ($entityAttribute) {
             // Exclui as opções do atributo se existirem
             EavEntityAttributeOptionRepository::deleteAttributeOptions(
                 attributeSetId: $attributeSetId,
                 attributeId: $attributeId,
-                entityAttributeId: $query->first()->entity_attribute_id
+                entityAttributeId: $entityAttribute->entity_attribute_id
             );
 
             // Exlui o atributo

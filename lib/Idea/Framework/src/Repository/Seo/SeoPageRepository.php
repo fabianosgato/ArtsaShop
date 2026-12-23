@@ -74,12 +74,14 @@ class SeoPageRepository extends AbstractRepository
                     value: $meta['name']
                 );
 
-                if ($seoPageMetaTag->exists()) {
+                $seoMetaTag = $seoPageMetaTag->first();
+
+                if ($seoMetaTag) {
 
                     // Salva o valor da MetaTag
                     SeoPageMetaTagRepository::saveOrUpdate([
                         'seo_page_id' => $seoPageId,
-                        'seo_meta_tag_id' => $seoPageMetaTag->first()->seo_meta_tag_id,
+                        'seo_meta_tag_id' => $seoMetaTag->seo_meta_tag_id,
                         'content' => $meta['value']
                     ]);
                 }

@@ -88,8 +88,7 @@ class SysGroupProfileRepository extends AbstractRepository
                 value: true
             );
 
-        if ($profiles->exists())
-            return $profiles->first()->toArray();
+        return $profiles->first()?->toArray() ?? [];
 
         return [];
 

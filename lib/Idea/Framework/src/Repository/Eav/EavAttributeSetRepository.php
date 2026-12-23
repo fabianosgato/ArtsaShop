@@ -54,8 +54,7 @@ class EavAttributeSetRepository extends AbstractRepository
             value: true
         );
 
-        if ($query->exists())
-            return $query->first()->attribute_set_id;
+        return $query->first()?->attribute_set_id;
 
         return null;
 
