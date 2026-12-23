@@ -43,7 +43,7 @@ class SysGroupController extends AdminController
     public function edit($id)
     {
 
-        // Seleciona o grupo de usuarios
+        // Seleciona o grupo de usuários
         $sysGroup = SysGroupRepository::find((int) $id);
 
         if (!$sysGroup) {

@@ -29,7 +29,9 @@ class SysUserController extends AdminController
 
     public function index()
     {
-        return view('wsdadm.partials.grids', ['componentName' => 'system::grids.sys-user-grid']);
+        return view('wsdadm.partials.grids', [
+            'componentName' => 'system::grids.sys-user-grid'
+        ]);
     }
 
     /**
@@ -37,11 +39,11 @@ class SysUserController extends AdminController
      */
     public function edit($id)
     {
-        // Seleciona o usuario
+        // Retorna o usuário do sistema
         $sysUser = SysUserRepository::find((int) $id);
 
         if (!$sysUser) {
-            Session::flash('error', "Usuário inexistente com o ID {$id}!");
+            Session::flash('error', "Usuário inexistente com o ID $id!");
             return redirect()->route('wsdadm.sysusers');
         }
 

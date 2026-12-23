@@ -57,7 +57,7 @@ class CatalogProductStatusController extends AdminController
             ->first();
 
         if (!$catalogProductStatus) {
-            Session::flash('error', "Status de produto inexistente com o ID {$id}!");
+            Session::flash('error', "Status de produto inexistente com o ID $id!");
             return redirect()->route('wsdadm.product-status');
         }
 

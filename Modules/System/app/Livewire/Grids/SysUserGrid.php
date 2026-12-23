@@ -44,7 +44,7 @@ final class SysUserGrid extends Grid
             ->heading($this->heading)
             ->columns([
                 TextColumn::make('name')
-                    ->label("Nome do usuario")
+                    ->label("Nome do Usuário")
                     ->toggleable()
                     ->searchable(['sys_users.name']),
 
@@ -54,7 +54,7 @@ final class SysUserGrid extends Grid
                     ->searchable(['sys_group.group_name']),
 
                 TextColumn::make('email')
-                    ->label("Email do usuario")
+                    ->label("E-mail do Usuário")
                     ->toggleable()
                     ->searchable(['sys_users.email']),
 
@@ -66,7 +66,7 @@ final class SysUserGrid extends Grid
                     ->searchable(['sys_users.status'])
                     ->color(fn(string $state): string => match ($state) {
                         '1' => 'success',
-                        '0' => 'warning',
+                        default => 'warning',
                     })
                     ->formatStateUsing(function ($state) {
                         return ($state == 1 ? 'Habilitado' : 'Desabilitado');
@@ -96,7 +96,7 @@ final class SysUserGrid extends Grid
 
                             try {
 
-                                SysUserRepository::deleteUser((int) $record->user_id);
+                                SysUserRepository::deleteUser($record->user_id);
 
                                 Notification::make()
                                     ->success()
@@ -115,7 +115,7 @@ final class SysUserGrid extends Grid
                             }
 
                         }),
-                        
+
 
                 ])
             ])

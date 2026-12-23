@@ -257,7 +257,7 @@ class SysConfigForm extends FormComponent
                             ->label('Ambiente')
                             ->helperText('Para desenvolvimento escolha SANDBOX')
                             ->options([
-                                'SANDBOX' => 'SandBox - Ambiente de teste/homologação',
+                                'SANDBOX' => 'SandBox — Ambiente de teste/homologação',
                                 'PRODUCTION' => 'Produção'
                             ]),
 
@@ -310,7 +310,7 @@ class SysConfigForm extends FormComponent
                             ->label('Ambiente')
                             ->helperText('Para desenvolvimento escolha SANDBOX')
                             ->options([
-                                'SANDBOX' => 'SandBox - Ambiente de teste/homologação',
+                                'SANDBOX' => 'SandBox — Ambiente de teste/homologação',
                                 'PRODUCTION' => 'Produção'
                             ]),
 
@@ -358,7 +358,7 @@ class SysConfigForm extends FormComponent
     /**
      * Salva os dados da configuração do sistema
      * @param array $data
-     * @return \App\Models\SysConfigDatum
+     * @return \App\Models\SysConfigDatum|null
      */
     protected function saveData(array $data): ?SysConfigDatum
     {

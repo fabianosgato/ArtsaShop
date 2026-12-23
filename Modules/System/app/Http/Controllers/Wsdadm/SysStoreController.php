@@ -53,7 +53,7 @@ class SysStoreController extends AdminController
         $sysStore = SysStoreRepository::find((int) $id);
 
         if (!$sysStore) {
-            Session::flash('error', "Loja inexistente com o ID {$id}!");
+            Session::flash('error', "Loja inexistente com o ID $id!");
             return redirect()->route('wsdadm.sysstore');
         }
 

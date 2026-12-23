@@ -4,8 +4,11 @@
  *
  * NOTICE OF LICENSE
  *
- * This source file is subject to the EULA
- * that is bundled with this package in the file LICENSE.txt.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ *
+ * É concedida permissão, gratuitamente, a qualquer pessoa que obtenha uma cópia
+ * deste software e arquivos de documentação associados
  *
  *****************************************************
  *
@@ -13,7 +16,6 @@
  * @author       Fabiano Gato <fabianogattoti@gmail.com>
  *
  */
-
 namespace Modules\System\Livewire\Form;
 
 use App\Models\SeoMetaTag;
@@ -136,10 +138,8 @@ class SeoConfigForm extends FormComponent
     protected function saveData(array $data): SeoMetaTag
     {
 
-        $seoMetaTag = SeoMetaTagRepository::getData()->updateOrCreate(
-            attributes: [
-                'seo_meta_tag_id' => $data['seo_meta_tag_id'] ?? null
-            ],
+        $seoMetaTag = SeoMetaTagRepository::updateOrCreate(
+            id: $data['seo_meta_tag_id'] ?? null,
             values: [
                 'name' => $data['name'] ?? null,
                 'property' => $data['property'] ?? null,
@@ -152,7 +152,6 @@ class SeoConfigForm extends FormComponent
                 'input_info' => $data['input_info'] ?? null,
                 'visibility' => $data['visibility'] ?? 'page',
             ]
-
         );
 
         if ($seoMetaTag) {

@@ -48,7 +48,7 @@ class SysModulesController extends AdminController
         $sysModule = SysModuleRepository::find((int) $id);
 
         if (!$sysModule) {
-            Session::flash('error', "Módulo inexistente com o ID {$id}!");
+            Session::flash('error', "Módulo inexistente com o ID $id!");
             return redirect()->route('wsdadm.sysmodules');
         }
 

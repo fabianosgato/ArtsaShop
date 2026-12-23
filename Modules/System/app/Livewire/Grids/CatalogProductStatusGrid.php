@@ -86,7 +86,7 @@ class CatalogProductStatusGrid extends Grid
 
                             try {
 
-                                CatalogProductStatusRepository::deleteStatus((int) $record->status_id);
+                                CatalogProductStatusRepository::deleteStatus($record->status_id);
 
                                 Notification::make()
                                     ->success()

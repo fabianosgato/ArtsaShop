@@ -56,7 +56,7 @@ class SeoConfigController extends AdminController
                 'data' => $seoMetaTags->toArray()
             ]);
 
-        Session::flash('error', 'SEO MetaTag nao definida ou não existe mais');
+        Session::flash('error', 'SEO MetaTag não definida ou não existe mais');
 
         return redirect()->route('wsdadm.seo-config');
 

@@ -39,7 +39,7 @@ class SysModuleMenusController extends AdminController
         $module = SysModuleRepository::find((int) $moduleId);
 
         if (!$module) {
-            Session::flash('error', 'Módulo não foi definido!');
+            Session::flash('error', 'Módulo não identificado!');
             return redirect()->route('wsdadm.sysmodules');
         }
 
@@ -83,7 +83,7 @@ class SysModuleMenusController extends AdminController
         $sysModuleMenu = SysModuleMenuRepository::find((int) $id);
 
         if (!$sysModuleMenu) {
-            Session::flash('error', "Menu inexistente com o ID {$id}!");
+            Session::flash('error', "Menu inexistente com o ID $id!");
             return redirect()->route('wsdadm.sysmenu', ['moduleId' => $moduleId]);
         }
 
@@ -136,11 +136,4 @@ class SysModuleMenusController extends AdminController
 
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy($id)
-    {
-        //
-    }
 }
