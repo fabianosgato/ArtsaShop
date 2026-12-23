@@ -47,11 +47,27 @@ abstract class AbstractRepository implements RepositoryInterface
         return self::loadModel()::query()->find($id);
     }
 
-    public static function create(array $attributes = [], array $values = []): Model|null
+    /**
+     * Insere um novo registro
+     * @param array $attributes
+     * @return \Illuminate\Database\Eloquent\Model
+     */
+    public static function create(array $attributes = []): Model
+    {
+        return self::loadModel()::query()->create($attributes);
+    }
+
+    /**
+     * Retorna o primeiro registro que casa com os atributos ou cria um novo
+     * @param array $attributes Chave(s) de busca
+     * @param array $values Valores usados na criação
+     * @return \Illuminate\Database\Eloquent\Model
+     */
+    public static function firstOrCreate(array $attributes = [], array $values = []): Model
     {
         return self::loadModel()::query()->firstOrCreate(
             attributes: $attributes,
-            values:$values
+            values: $values
         );
     }
 

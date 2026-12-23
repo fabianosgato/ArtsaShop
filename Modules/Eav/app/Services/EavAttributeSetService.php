@@ -207,13 +207,17 @@ class EavAttributeSetService
             // Valida se existe na base
             if (!$eavAttributeSet) {
                 // Cria o grupo de atributos
-                $eavAttributeSet = EavAttributeSetRepository::create([
-                    'attribute_set_key' => $eavAttributeSetData['attributeSetKey'],
-                    'attribute_set_name' => $eavAttributeSetData['attributeSetName'],
-                    'stemming_words' => '',
-                    'is_category' => 0,
-                    'status' => true,
-                ]);
+                $eavAttributeSet = EavAttributeSetRepository::firstOrCreate(
+                    attributes: [
+                        'attribute_set_key' => $eavAttributeSetData['attributeSetKey'],
+                    ],
+                    values: [
+                        'attribute_set_name' => $eavAttributeSetData['attributeSetName'],
+                        'stemming_words' => '',
+                        'is_category' => 0,
+                        'status' => true,
+                    ]
+                );
 
             } else {
                 // Atualiza o grupo de atributos

@@ -26,10 +26,13 @@ use Idea\Framework\Repository\AbstractRepository;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 class AbstractRepositoryTest extends TestCase
 {
+
+    use DatabaseTransactions;
 
     public function testCreate()
     {
@@ -256,6 +259,45 @@ class AbstractRepositoryTest extends TestCase
         };
 
         $this->assertSame(0, $repository::update(999999, ['tag_name' => 'X']));
+    }
+
+
+    public function testFirstOrCreateReturnsSameRecordForExistingAttributes(): void
+    {
+        $repository = new class extends AbstractRepository {
+            protected static $model = CatalogProductTag::class;
+        };
+
+        $slug = 'tag-x-' . uniqid();
+
+        $first = $repository::firstOrCreate(
+            attributes: ['slug_key' => $slug],
+            values: ['tag_name' => 'Tag X']
+        );
+
+        // Segunda chamada com values diferentes NÃO duplica
+        $second = $repository::firstOrCreate(
+            attributes: ['slug_key' => $slug],
+            values: ['tag_name' => 'Outro nome']
+        );
+
+        $this->assertSame($first->tag_id, $second->tag_id);
+        $this->assertSame('Tag X', $second->tag_name);
+        $this->assertSame(1, CatalogProductTag::query()->where('slug_key', $slug)->count());
+    }
+
+    public function testCreateAlwaysCreatesRecord(): void
+    {
+        $repository = new class extends AbstractRepository {
+            protected static $model = CatalogProductTag::class;
+        };
+
+        $name = 'Repetida-' . uniqid();
+
+        $repository::create(['tag_name' => $name, 'slug_key' => 'rep-a-' . uniqid()]);
+        $repository::create(['tag_name' => $name, 'slug_key' => 'rep-b-' . uniqid()]);
+
+        $this->assertSame(2, CatalogProductTag::query()->where('tag_name', $name)->count());
     }
 
 }

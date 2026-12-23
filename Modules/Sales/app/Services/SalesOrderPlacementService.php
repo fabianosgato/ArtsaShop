@@ -150,10 +150,12 @@ class SalesOrderPlacementService
             $this->generateIncrementCode($order);
 
             // Vincula o pedido ao cliente
-            SalesOrderCustomerRepository::create([
-                'order_id' => $order->order_id,
-                'customer_id' => $customer->customer_id,
-            ]);
+            SalesOrderCustomerRepository::firstOrCreate(
+                attributes: [
+                    'order_id' => $order->order_id,
+                    'customer_id' => $customer->customer_id,
+                ]
+            );
 
             // Salva os dados do Endereço do cliente no pedido
             $this->persistOrderAddresses($order, $customer, $quoteModel);
@@ -218,10 +220,14 @@ class SalesOrderPlacementService
         // Gera o IncrementCode com a "LOJA"
         $increment = strtoupper(app('currentStore')->code_order) . '-' . str_pad($order->order_id, 11, '0', STR_PAD_LEFT);
 
-        SalesOrderCodeRepository::create([
-            'order_id' => $order->order_id,
-            'increment_code' => $increment,
-        ]);
+        SalesOrderCodeRepository::firstOrCreate(
+            attributes: [
+                'order_id' => $order->order_id,
+            ],
+            values: [
+                'increment_code' => $increment,
+            ]
+        );
 
         // Atualiza o pedido com o IncrementId
         SalesOrderRepository::updateOrder(

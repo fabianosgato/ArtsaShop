@@ -36,8 +36,8 @@ class AdminController extends Controller
     public function __construct()
     {
 
-        // Inicializa as rotas
-        $route = Route::getCurrentRoute()->getName();
+        // Inicializa as rotas (pode não existir fora do contexto de request)
+        $route = Route::getCurrentRoute()?->getName();
 
         // Valida a rota de nao e a login ou esta nula
         if (($route != 'login') && ($route != null)) {
@@ -60,7 +60,7 @@ class AdminController extends Controller
                         // Cria a sessao do nome do módulo
                         View::share('menuName', $sysModulesMenus->menu_name);
 
-                        if (Route::getCurrentRoute()->getActionMethod() == 'index') {
+                        if (Route::getCurrentRoute()?->getActionMethod() == 'index') {
                             View::share('actionInsert', "$route.insert");
 
                         } else {

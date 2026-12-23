@@ -65,8 +65,11 @@ class CatalogProductBrandService
             } else {
 
                 // Cria a marca no sistema
-                $catalogBrand = CatalogProductBrandRepository::create(
-                    attributes: self::serviceValidator($brandData)
+                $catalogBrand = CatalogProductBrandRepository::firstOrCreate(
+                    attributes: [
+                        'brand_key' => $brandData['brandKey'],
+                    ],
+                    values: self::serviceValidator($brandData)
                 );
             }
 

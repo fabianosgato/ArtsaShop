@@ -28,8 +28,8 @@ class GridsTitlesCompoments extends Component
     public function render()
     {
 
-        // Retorna a rota atual
-        $routeName = Route::getCurrentRoute()->getPrefix();
+        // Retorna a rota atual (pode não existir fora do contexto de request)
+        $routeName = Route::getCurrentRoute()?->getPrefix() ?? '';
 
         // Seleciona o grupo
         $sysModuleMenus = SysModulesMenu::query()
