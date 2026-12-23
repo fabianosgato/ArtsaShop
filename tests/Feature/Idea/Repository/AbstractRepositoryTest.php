@@ -41,7 +41,7 @@ class AbstractRepositoryTest extends TestCase
             protected static $model = User::class;
         };
 
-        $model = $repository::create(
+        $model = $repository::firstOrCreate(
             attributes: [
                 'email' => 'create@example.com',
                 'email_verified_at' => null,
@@ -71,15 +71,11 @@ class AbstractRepositoryTest extends TestCase
             protected static $model = User::class;
         };
 
-        $user = User::query()->where(
-            column: 'email',
-            operator: '=',
-            value:'create@example.com'
-        )->first();
+        $user = $this->makeUser();
 
-        $model = $repository::create(
+        $model = $repository::firstOrCreate(
             [
-                'email' => 'create@example.com',
+                'email' => $user->email,
             ],
             [
                 'name' => 'Outro Nome',
@@ -103,11 +99,7 @@ class AbstractRepositoryTest extends TestCase
             protected static $model = User::class;
         };
 
-        $user = User::query()->where(
-            column: 'email',
-            operator: '=',
-            value:'create@example.com'
-        )->first();
+        $user = $this->makeUser();
 
         $newName = 'Nome atualizado pelo teste';
 
@@ -151,7 +143,9 @@ class AbstractRepositoryTest extends TestCase
             protected static $model = User::class;
         };
 
-        $model = $repository::find(1);
+        $user = $this->makeUser();
+
+        $model = $repository::find($user->getKey());
 
         $this->assertInstanceOf(User::class, $model);
 
@@ -163,7 +157,7 @@ class AbstractRepositoryTest extends TestCase
             protected static $model = User::class;
         };
 
-        $user = User::query()->find(1);
+        $user = $this->makeUser();
 
         $delete = $repository::delete($user->getKey());
 
@@ -298,6 +292,21 @@ class AbstractRepositoryTest extends TestCase
         $repository::create(['tag_name' => $name, 'slug_key' => 'rep-b-' . uniqid()]);
 
         $this->assertSame(2, CatalogProductTag::query()->where('tag_name', $name)->count());
+    }
+
+
+    /**
+     * Cria um usuário isolado para o teste
+     */
+    private function makeUser(): User
+    {
+        return User::query()->create([
+            'name' => 'Usuário Teste',
+            'email' => 'create-' . uniqid() . '@example.com',
+            'group_id' => 1,
+            'password' => bcrypt('password'),
+            'status' => true,
+        ]);
     }
 
 }

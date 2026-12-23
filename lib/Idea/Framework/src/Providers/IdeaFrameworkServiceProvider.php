@@ -72,6 +72,17 @@ class IdeaFrameworkServiceProvider extends ServiceProvider
     public function register(): void
     {
 
+        // Bindings das interfaces de autenticação
+        $this->app->bind(
+            \Idea\Framework\Contracts\Auth\UserAuthenticatorInterface::class,
+            \Idea\Framework\Services\Auth\UserAuthenticator::class
+        );
+
+        $this->app->bind(
+            \Idea\Framework\Contracts\Auth\AccessTokenIssuerInterface::class,
+            \Idea\Framework\Services\Auth\SanctumAccessTokenIssuer::class
+        );
+
         // Load the default config values
         $this->mergeConfigFrom(
             path: dirname(__FILE__, 3) . DIRECTORY_SEPARATOR . 'config/idea.php',

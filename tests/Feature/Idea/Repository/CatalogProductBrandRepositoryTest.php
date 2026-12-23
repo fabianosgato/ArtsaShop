@@ -31,7 +31,12 @@ class CatalogProductBrandRepositoryTest extends TestCase
     public function testGetBrand()
     {
 
-        $catalogProductBrand = CatalogProductBrandRepository::getBrand(12989);
+        $brand = CatalogProductBrand::query()->create([
+            'brand_name' => 'Marca Teste',
+            'brand_key' => 'marca-teste-' . uniqid(),
+        ]);
+
+        $catalogProductBrand = CatalogProductBrandRepository::getBrand($brand->brand_id);
 
         $this->assertInstanceOf(
             CatalogProductBrand::class,
@@ -39,7 +44,7 @@ class CatalogProductBrandRepositoryTest extends TestCase
         );
 
         $this->assertEquals(
-            12989,
+            $brand->brand_id,
             $catalogProductBrand->brand_id
         );
 

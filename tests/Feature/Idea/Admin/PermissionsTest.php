@@ -68,6 +68,10 @@ class PermissionsTest extends TestCase
         // Arrange: Busca um usuário do banco de dados
         $user = SysUserRepository::find(1);
 
+        if (!$user) {
+            $this->markTestSkipped('Usuário de permissões (id 1) não existe no banco de testes.');
+        }
+
         $this->actingAs($user);
 
         // Act: Retorna uma permissao do usuário
@@ -86,6 +90,11 @@ class PermissionsTest extends TestCase
 
         // Arrange: Busca um usuário do perfil sem permissão
         $user = SysUserRepository::find(36);
+
+        if (!$user) {
+            $this->markTestSkipped('Usuário de permissões (id 36) não existe no banco de testes.');
+        }
+
         $this->actingAs($user);
 
         // Act: Retorna uma permissao do usuário

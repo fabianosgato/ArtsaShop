@@ -20,15 +20,17 @@ declare(strict_types=1);
 
 namespace Idea\Framework\Services\Auth;
 
+use Idea\Framework\Contracts\Auth\AccessTokenIssuerInterface;
 use Idea\Framework\Contracts\Auth\TokenServiceInterface;
+use Idea\Framework\Contracts\Auth\UserAuthenticatorInterface;
 use Laravel\Sanctum\PersonalAccessToken;
 
 class TokenService implements TokenServiceInterface
 {
 
     public function __construct(
-        private readonly UserAuthenticator $userAuthenticator,
-        private readonly SanctumAccessTokenIssuer $tokenIssuer,
+        private readonly UserAuthenticatorInterface $userAuthenticator,
+        private readonly AccessTokenIssuerInterface $tokenIssuer,
     ) {
     }
 

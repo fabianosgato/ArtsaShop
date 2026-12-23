@@ -19,11 +19,14 @@
 namespace Tests\Feature\Api;
 
 use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class ApiAuthLoginTest extends TestCase
 {
+
+    use DatabaseTransactions;
 
     /**
      * Teste que identifica se o ususário criou corretamente o Token

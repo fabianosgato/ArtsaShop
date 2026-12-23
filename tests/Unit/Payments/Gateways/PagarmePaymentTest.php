@@ -16,9 +16,7 @@ class PagarmePaymentTest extends TestCase
     public function test_payment_pix(): void
     {
         if (!boolval(getConfigData('payments/pagarme/active'))) {
-            throw new \RuntimeException(
-                'O módulo de pagamento Pagar.me está desabilitado.'
-            );
+            $this->markTestSkipped('O módulo de pagamento Pagar.me está desabilitado.');
         }
 
         // Retorna o Pedido do sistema

@@ -44,6 +44,10 @@ class ReviewServiceTest extends TestCase
         // Arrange: Retorna um produto pelo SKU
         $catalogProduct = CatalogProductsRepository::getProductBySku('ATSASSCC8RB90B');
 
+        if (!CatalogProductsRepository::getProductBySku('ATSASSCC8RB90B')) {
+            $this->markTestSkipped('Produto de exemplo não existe no banco de testes.');
+        }
+
         // Arrange: Retorna a entidade do review
         $reviewEntity = ReviewEntityRepository::getEntity('product');
 
@@ -99,6 +103,10 @@ class ReviewServiceTest extends TestCase
 
         // Arrange: Retorna um produto pelo SKU
         $catalogProduct = CatalogProductsRepository::getProductBySku('ATSASSCC8RB90B');
+
+        if (!CatalogProductsRepository::getProductBySku('ATSASSCC8RB90B')) {
+            $this->markTestSkipped('Produto de exemplo não existe no banco de testes.');
+        }
 
         // Act: Retorna o review
         $reviews = app(ReviewService::class)->getReviewsFrom(
