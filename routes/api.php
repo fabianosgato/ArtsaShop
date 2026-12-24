@@ -26,3 +26,7 @@ Route::post('/auth/logout', [\App\Http\Controllers\Api\Login::class, 'delete'])
     ->middleware('auth:sanctum')
     ->name('api.login.delete');
 
+// Validação de saúde da API (load balancer / monitoramento - sem autenticação)
+Route::get('/health', [\App\Http\Controllers\Api\HealthController::class, 'index'])
+    ->name('api.health');
+

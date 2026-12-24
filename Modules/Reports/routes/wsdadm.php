@@ -46,10 +46,6 @@ Route::prefix('wsdadm')->middleware('auth')->group(function () {
         Route::get('/logs', [Modules\Reports\Http\Controllers\ReportsController::class, 'logs'])
             ->name('reports.logs');
 
-        // Relatorio de Pesos Incorretos
-        Route::get('/incorrect-weight', [Modules\Reports\Http\Controllers\ReportsController::class, 'incorrectWeight'])
-            ->name('reports.incorrect-weight');
-
     });
 
 });

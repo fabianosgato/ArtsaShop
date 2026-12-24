@@ -230,7 +230,9 @@ class CatalogProductsWriteRepository extends AbstractRepository
     public function deleteByAttributeSet(int $eavAttributeSetId): void
     {
         // Exclui os produtos pelo ID do grupo de atributo
+        // Sem o global scope de loja: produtos de outras lojas também devem ser encontrados.
         $catalogProducts = self::loadModel()::query()
+            ->withoutGlobalScope('store')
             ->where('attribute_set_id', '=', $eavAttributeSetId)
             ->get();
 

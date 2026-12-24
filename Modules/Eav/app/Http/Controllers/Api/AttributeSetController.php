@@ -39,8 +39,8 @@ class AttributeSetController extends Controller
         // Retorna os itens por página
         $perPage = $request->get('per_page', 20);
 
-        // Retorna as Marcas do sistema
-        $resultData = EavAttributeSetRepository::getPaginationAttributeSets($perPage);
+        // Retorna os Grupos de Atributos do sistema
+        $resultData = EavAttributeSetRepository::getAttributeSets($perPage);
 
         // Response Json
         return response()->json(

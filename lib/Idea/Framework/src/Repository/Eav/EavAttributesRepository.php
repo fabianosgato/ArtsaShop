@@ -156,6 +156,21 @@ class EavAttributesRepository extends AbstractRepository
     }
 
     /**
+     * Retorna os atributos de sistema (is_system = true), com uma linha
+     * representativa por attribute_id (um atributo de sistema pode ter
+     * várias linhas em eav_entity_attribute).
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    public static function getSystemAttributes(): \Illuminate\Database\Eloquent\Collection
+    {
+        return self::getData()
+            ->where('eav_attributes.is_system', true)
+            ->get()
+            ->unique('attribute_id')
+            ->values();
+    }
+
+    /**
      * Retorna um atributo pelo código
      * @param $attributeCode
      * @return \App\Models\EavAttribute|null

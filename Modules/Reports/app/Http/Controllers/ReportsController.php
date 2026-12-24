@@ -19,7 +19,7 @@
 namespace Modules\Reports\Http\Controllers;
 
 use Idea\Framework\Admin\AdminController;
-use Idea\Framework\Repository\Reports\ReportOrderRepository;
+use Idea\Framework\Repository\Sales\SalesOrderHistoryRespository;
 use Idea\Framework\Repository\Sales\SalesOrderRepository;
 use Illuminate\Http\Request;
 use Modules\Reports\Services\ReportRegistry;
@@ -90,14 +90,6 @@ class ReportsController extends AdminController
     }
 
     /**
-     * Action de listagem de produtos com pesos incorretos
-     */
-    public function incorrectWeight()
-    {
-        return view('wsdadm.partials.grids', ['componentName' => 'reports::grids.report-incorrect-weight-grid']);
-    }
-
-    /**
      * Action de Visualização do Pedido que esta no log
      */
     public function orderReportView($id)
@@ -122,12 +114,20 @@ class ReportsController extends AdminController
             'products' => SalesOrderRepository::getOrderItens(
                 orderId: $id
             )->get()->toArray(),
-            'historics' => ReportOrderRepository::getData(
-                orderId:$order->order_id
-            )->get()->toArray()
+            'historics' => SalesOrderHistoryRespository::getData()
+                ->where('order_id', $order->order_id)
+                ->orderBy('created_at', 'asc')
+                ->get()->toArray()
         ]);
 
     }
 
+    /**
+     * Action de Visualização do Pedido (alias de orderReportView)
+     */
+    public function orderReportShow($id)
+    {
+        return $this->orderReportView($id);
+    }
 
 }

@@ -89,7 +89,10 @@ class CatalogProductReadRepository extends AbstractRepository
      */
     public static function getProductsByAttributeSetId(int $attributeSetId): array
     {
+        // Sem o global scope de loja: o grupo de atributos pode conter produtos
+        // de qualquer loja e a exclusão/listagem não deve ser limitada pela loja atual.
         return self::loadModel()::query()
+            ->withoutGlobalScope('store')
             ->where('attribute_set_id', '=', $attributeSetId)
             ->get()
             ->toArray();
@@ -490,7 +493,7 @@ class CatalogProductReadRepository extends AbstractRepository
         int $perPage = 32
     ): LengthAwarePaginator
     {
-        // Processa termos de busca (usa método do trait)
+        // Processa termos de busca (usa metodo do trait)
         $processed = self::processSearchTerms($word);
         $terms = $processed['terms'];
         $search = $processed['search'];

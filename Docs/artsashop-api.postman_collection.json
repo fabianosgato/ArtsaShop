@@ -1,0 +1,859 @@
+{
+  "info": {
+    "name": "ArtsaShop API",
+    "description": "Coleção da API REST do ArtsaShop (Laravel v13, PHP 8.3, MySQL).\n\nAutenticação: as rotas da API são protegidas por Sanctum (auth:sanctum), exceto o endpoint de saúde /api/health.\nUse um token válido no header Authorization: Bearer <token>.\n\nBase URL sugerida: http://localhost:8000\nVariável de ambiente: baseUrl\nVariável de ambiente: token\n\nMódulos revisados: Brands, Catalog, Checkout, Customers, Eav, Payments, Review, Sales, SalesRules.\nCheckout e Customers não expõem rotas API (arquivos de rota de API vazios).\n",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET /api/health — Validação de saúde da API",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "health"]
+            },
+            "description": "Endpoint de validação de saúde da API (load balancer / monitoramento). Não exige autenticação.\nRetorna status, timestamp, environment, database e version.\nHTTP 200 quando a aplicação e o banco estão operacionais; HTTP 503 quando o banco está indisponível."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Brands — /api/v1/brands",
+      "item": [
+        {
+          "name": "GET /api/v1/brands — Listar marcas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "description": "Token Sanctum (obrigatório nas rotas da API)"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/brands",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "brands"]
+            },
+            "description": "Lista todas as marcas do sistema (paginado). Resposta: request_info.success, data[] (brandId, brandName, brandKey, brandUrl), current_page, last_page, per_page, total."
+          }
+        },
+        {
+          "name": "POST /api/v1/brands — Criar marca",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "description": "Token Sanctum (obrigatório nas rotas da API)"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"brandName\": \"Marca da API\",\n  \"brandKey\": \"marca-da-api\",\n  \"brandUrl\": \"https://exemplo.com/marca\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/brands",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "brands"]
+            },
+            "description": "Cria uma nova marca.\nCampos obrigatórios: brandName, brandKey.\nHTTP 201 em sucesso; HTTP 422 em erro de validação."
+          }
+        },
+        {
+          "name": "PUT /api/v1/brands/{key} — Atualizar marca",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"brandName\": \"Marca Alterada\",\n  \"brandKey\": \"marca-nova\",\n  \"brandUrl\": \"https://exemplo.com/marca-alterada\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/brands/{key}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "brands", "{key}"]
+            },
+            "description": "Atualiza uma marca identificada pela `key` da rota. A `brandKey` do corpo é ignorada (a marca é identificada pela key da rota), evitando duplicação.\nHTTP 200 em sucesso; HTTP 404 se não encontrar; HTTP 422 em erro de validação."
+          }
+        },
+        {
+          "name": "DELETE /api/v1/brands/{key} — Excluir marca",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/brands/{key}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "brands", "{key}"]
+            },
+            "description": "Exclui uma marca. Bloqueia a exclusão quando existirem produtos associados.\nHTTP 200 em sucesso; HTTP 404 se não encontrar; HTTP 422 se houver produtos associados."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catalog — /api/v1/catalog",
+      "item": [
+        {
+          "name": "GET /api/v1/catalog — Listar produtos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/catalog",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "catalog"]
+            },
+            "description": "Lista todos os produtos (paginado). Aceita query `per_page`.\nExige Accept: application/json.\nResposta com request_info.success, data[], current_page, last_page, per_page, total."
+          }
+        },
+        {
+          "name": "POST /api/v1/catalog — Criar produto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skus\": [\n    {\n      \"productSku\": \"SKU-001\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/catalog",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "catalog"]
+            },
+            "description": "Insere/atualiza produto(s). O payload percorre todos os SKUs enviados.\nO campo `productSku` é obrigatório.\nHTTP 200 em sucesso; HTTP 422 se SKU não informado ou não foi possível salvar."
+          }
+        },
+        {
+          "name": "PUT /api/v1/catalog — Atualizar produto",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skus\": [\n    {\n      \"productSku\": \"SKU-001\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/catalog",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "catalog"]
+            },
+            "description": "Atualiza produto(s) pelo SKU.\nHTTP 400 se dados vazios; HTTP 422 se SKU não informado ou não foi possível atualizar."
+          }
+        },
+        {
+          "name": "PUT /api/v1/catalog/update-images — Atualizar imagens do produto",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product\": {\n    \"sku\": \"SKU-001\",\n    \"images\": []\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/catalog/update-images",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "catalog", "update-images"]
+            },
+            "description": "Atualiza as imagens de um produto identificado pelo SKU.\nHTTP 500 se dados incorretos ou vazios."
+          }
+        },
+        {
+          "name": "GET /api/v1/catalog/product — Ver produto",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/catalog/product?productSku=SKU-001",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "catalog", "product"],
+              "query": [
+                {
+                  "key": "productSku",
+                  "value": "SKU-001",
+                  "description": "SKU do produto"
+                }
+              ]
+            },
+            "description": "Retorna as informações de um produto pelo SKU.\nHTTP 200 com data do produto; data vazio (resultNone) se não encontrado."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Checkout — /api/v1/checkout",
+      "item": [
+        {
+          "name": "(sem rotas API implementadas)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/checkout"
+          },
+          "description": "O módulo Checkout não expõe rotas de API (arquivo routes/api.php vazio). O fluxo de compra é via rotas Web (frontend)."
+        }
+      ]
+    },
+    {
+      "name": "Customers — /api/v1/customers",
+      "item": [
+        {
+          "name": "(sem rotas API implementadas)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/customers"
+          },
+          "description": "O módulo Customers não expõe rotas de API (arquivo routes/api.php vazio). A gestão de clientes é via rotas Web (frontend/área do cliente)."
+        }
+      ]
+    },
+    {
+      "name": "Eav — /api/v1/attribute-sets",
+      "item": [
+        {
+          "name": "GET /api/v1/attribute-sets — Listar grupos de atributos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/attribute-sets?per_page=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "attribute-sets"],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Lista os grupos de atributos (EAV) do sistema (paginado).\nResposta com request_info.success, data[], current_page, last_page, per_page, total."
+          }
+        },
+        {
+          "name": "POST /api/v1/attribute-sets — Criar grupo de atributos",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attribute_set_name\": \"Novo Grupo\",\n  \"attribute_set_key\": \"novo-grupo\",\n  \"attributes\": []\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/attribute-sets",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "attribute-sets"]
+            },
+            "description": "Cria um grupo de atributos com seus respectivos atributos.\nHTTP 200 com EavAttributeSetResource em sucesso; erro caso contrário."
+          }
+        },
+        {
+          "name": "PUT /api/v1/attribute-sets — Atualizar grupo de atributos",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attribute_set_name\": \"Grupo Atualizado\",\n  \"attribute_set_key\": \"novo-grupo\",\n  \"attributes\": []\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/attribute-sets",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "attribute-sets"]
+            },
+            "description": "Atualiza um grupo de atributos com seus respectivos atributos.\nMesmo comportamento do store."
+          }
+        },
+        {
+          "name": "GET /api/v1/attribute-sets/{id} — Ver grupo de atributos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/attribute-sets/{id}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "attribute-sets", "{id}"]
+            },
+            "description": "Retorna um grupo de atributos pelo identificador.\nHTTP 200 com EavAttributeSetResource; erro caso contrário."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payments — /api/v1/payments",
+      "item": [
+        {
+          "name": "GET /api/v1/payments — Listar pagamentos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "payments"]
+            },
+            "description": "Lista pagamentos (apiResource).\nNota: o controller PaymentsController expõe também métodos Web (pay, validatePayment, callback, redirect) nas rotas Web."
+          }
+        },
+        {
+          "name": "POST /api/v1/payments — Criar pagamento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "payments"]
+            },
+            "description": "Cria um pagamento (apiResource store)."
+          }
+        },
+        {
+          "name": "GET /api/v1/payments/{id} — Ver pagamento",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/{id}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "payments", "{id}"]
+            },
+            "description": "Retorna um pagamento pelo ID (apiResource show)."
+          }
+        },
+        {
+          "name": "PUT /api/v1/payments/{id} — Atualizar pagamento",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/{id}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "payments", "{id}"]
+            },
+            "description": "Atualiza um pagamento (apiResource update)."
+          }
+        },
+        {
+          "name": "DELETE /api/v1/payments/{id} — Excluir pagamento",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/{id}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "payments", "{id}"]
+            },
+            "description": "Exclui um pagamento (apiResource destroy)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Review — /api/v1/reviews",
+      "item": [
+        {
+          "name": "GET /api/v1/reviews — Listar avaliações",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reviews?entity=product&entityIdValue=101&perPage=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "reviews"],
+              "query": [
+                {
+                  "key": "entity",
+                  "value": "product",
+                  "description": "Código da entidade (ex: product, brand)"
+                },
+                {
+                  "key": "entityIdValue",
+                  "value": "101",
+                  "description": "ID da entidade"
+                },
+                {
+                  "key": "perPage",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Lista avaliações aprovadas de uma entidade, com média de avaliação (average_rating).\nQuery obrigatórios: entity, entityIdValue.\nResposta: paginatedResponse + average_rating."
+          }
+        },
+        {
+          "name": "POST /api/v1/reviews — Criar avaliação",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"entity\": \"product\",\n  \"entity_pk_value\": 101,\n  \"customer_id\": 1,\n  \"store_id\": 1,\n  \"nickname\": \"Cliente\",\n  \"title\": \"Muito bom\",\n  \"detail\": \"Produto excelente\",\n  \"rating\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reviews",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "reviews"]
+            },
+            "description": "Cria uma avaliação (status PENDING).\nCampos obrigatórios: entity, entity_pk_value, customer_id, store_id, nickname, title, rating.\nHTTP 201 em sucesso; HTTP 422 em erro de validação ou negócio."
+          }
+        },
+        {
+          "name": "GET /api/v1/reviews/{id} — Ver avaliação",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reviews/{id}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "reviews", "{id}"]
+            },
+            "description": "Retorna uma avaliação pelo ID.\nHTTP 404 se não existir."
+          }
+        },
+        {
+          "name": "PUT /api/v1/reviews/{id} — Moderar avaliação",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status_id\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reviews/{id}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "reviews", "{id}"]
+            },
+            "description": "Modera uma avaliação (alterar status).\nHTTP 200 em sucesso; HTTP 404 se não existir; HTTP 422 em erro."
+          }
+        },
+        {
+          "name": "DELETE /api/v1/reviews/{id} — Excluir avaliação",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reviews/{id}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "reviews", "{id}"]
+            },
+            "description": "Exclui uma avaliação pelo ID.\nHTTP 200 com { review_id }; HTTP 404 se não existir."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sales — /api/v1/sales/order e /api/v1/sales/quote",
+      "item": [
+        {
+          "name": "GET /api/v1/sales/order — Listar pedidos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sales/order?per_page=250",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "sales", "order"],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "250"
+                }
+              ]
+            },
+            "description": "Lista todos os pedidos (paginado, limite de segurança 500).\nResposta com SalesOrderResource collection."
+          }
+        },
+        {
+          "name": "GET /api/v1/sales/order/details — Detalhes do pedido",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sales/order/details?orderId=D-0000000000001",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "sales", "order", "details"],
+              "query": [
+                {
+                  "key": "orderId",
+                  "value": "D-0000000000001",
+                  "description": "Código incremental do pedido (increment_code)"
+                }
+              ]
+            },
+            "description": "Retorna as informações completas de um pedido pelo increment_id.\nHTTP 404 se não encontrar; HTTP 422 se orderId não informado."
+          }
+        },
+        {
+          "name": "POST /api/v1/sales/order/update — Atualizar rastreio/status",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"D-0000000000001\",\n  \"tracking\": {\n    \"tracking_number\": \"BR123\",\n    \"carrier_name\": \"Correios\",\n    \"carrier_url\": \"https://correios.com.br\",\n    \"statusOrder\": 20\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sales/order/update",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "sales", "order", "update"]
+            },
+            "description": "Atualiza o rastreio e status do pedido.\nstatusOrder: 20 = complete, 17 = refunded, default = transit.\nEnvia e-mail de rastreio se o pedido estava aprovado.\nHTTP 404 se não encontrar; HTTP 422 em erro."
+          }
+        },
+        {
+          "name": "GET /api/v1/sales/quote — Listar quotes ativos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sales/quote?per_page=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "sales", "quote"],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Lista os orçamentos (quotes) ativos.\nContrato enxuto: quoteId, customerName, customerEmail, totalQty, subtotal, discountAmount, shippingCost, grandTotal, paymentMethod, isActive, createdAt."
+          }
+        },
+        {
+          "name": "POST /api/v1/sales/quote/update — Atualizar quote",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quote_id\": 1,\n  \"payment_method\": \"pix\",\n  \"customer_name\": \"Cliente\",\n  \"customer_email\": \"cliente@exemplo.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sales/quote/update",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "sales", "quote", "update"]
+            },
+            "description": "Atualiza um quote ativo.\nquote_id é obrigatório e deve existir.\nCampos opcionais: payment_method, customer_name, customer_email."
+          }
+        }
+      ]
+    },
+    {
+      "name": "SalesRules — /api/v1/salesrules",
+      "item": [
+        {
+          "name": "GET /api/v1/salesrules — Listar regras de desconto",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/salesrules?per_page=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "salesrules"],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Lista as regras de desconto/cupom (com alvos), paginado.\nResposta com SalesRulesResource transformado."
+          }
+        },
+        {
+          "name": "POST /api/v1/salesrules — Criar regra de desconto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rule_type\": \"coupon\",\n  \"code\": \"DESCONTO10\",\n  \"label\": \"Desconto 10%\",\n  \"is_active\": true,\n  \"discount_type\": \"percent\",\n  \"discount_value\": 10,\n  \"targets\": []\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/salesrules",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "salesrules"]
+            },
+            "description": "Cria uma regra de desconto/cupom.\nRegras de catálogo geram código interno quando vazio; demais regras exigem code.\nHTTP 201 em sucesso."
+          }
+        },
+        {
+          "name": "GET /api/v1/salesrules/{id} — Ver regra de desconto",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/salesrules/{id}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "salesrules", "{id}"]
+            },
+            "description": "Retorna uma regra pelo ID.\nHTTP 404 se não encontrar."
+          }
+        },
+        {
+          "name": "PUT /api/v1/salesrules/{id} — Atualizar regra de desconto",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Desconto Atualizado\",\n  \"discount_value\": 15\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/salesrules/{id}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "salesrules", "{id}"]
+            },
+            "description": "Atualiza uma regra (atualização parcial). Mantém campos não enviados.\nHTTP 404 se não encontrar."
+          }
+        },
+        {
+          "name": "DELETE /api/v1/salesrules/{id} — Excluir regra de desconto",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/salesrules/{id}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "salesrules", "{id}"]
+            },
+            "description": "Exclui uma regra de desconto pelo ID.\nHTTP 200 com { rule_id }. HTTP 404 se não encontrar."
+          }
+        }
+      ]
+    }
+  ]
+}
