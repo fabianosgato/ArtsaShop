@@ -18,7 +18,7 @@
  */
 namespace Modules\CatalogSearch\View\Components\Frontend;
 
-use Idea\Framework\Repository\Catalog\CatalogCategoryRepository;
+use Idea\Framework\Repository\Catalog\Category\CatalogCategoryRepository;
 use Illuminate\View\Component;
 use Illuminate\View\View;
 

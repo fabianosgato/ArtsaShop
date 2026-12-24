@@ -53,7 +53,7 @@ class InvalidBreadcrumbException extends BaseException implements ProvidesSoluti
         $files = (array)config('breadcrumbs.files');
 
         if (count($files) === 1) {
-            $file = Str::replaceFirst(InvalidBreadcrumbException . phpbase_path() . DIRECTORY_SEPARATOR, '', $files[0]);
+            $file = Str::replaceFirst(InvalidBreadcrumbException::class . phpbase_path() . DIRECTORY_SEPARATOR, '', $files[0]);
         } else {
             $file = 'one of the files defined in config/breadcrumbs.php';
         }

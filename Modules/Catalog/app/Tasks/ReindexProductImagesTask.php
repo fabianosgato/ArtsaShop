@@ -24,6 +24,9 @@ class ReindexProductImagesTask extends Task
         $kernel->bootstrap();
     }
 
+    /**
+     * @throws \Intervention\Image\Exceptions\InvalidArgumentException
+     */
     public function run(): string
     {
 
@@ -34,12 +37,12 @@ class ReindexProductImagesTask extends Task
         );
 
         if (!$product) {
-            return "[{$this->index}] Produto não encontrado.";
+            return "[$this->index] Produto não encontrado.";
         }
 
-        Log::info("[{$this->index}] Processando: {$product->sku} - {$product->name}");
+        Log::info("[$this->index] Processando: {$product->sku} - {$product->name}");
 
-        CatalogProductMediaService::proccessAllImages(
+        app(CatalogProductMediaService::class)->processAllImages(
             catalogProduct: $product
         );
 

@@ -20,8 +20,8 @@ declare(strict_types=1);
 
 namespace Idea\Framework\Services;
 
-use Idea\Framework\Repository\Catalog\CatalogProductMediaRepository;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
+use Idea\Framework\Repository\Catalog\Media\CatalogProductMediaRepository;
 use Idea\Framework\Repository\System\SysUrlRewriteRepository;
 use Illuminate\Support\Str;
 

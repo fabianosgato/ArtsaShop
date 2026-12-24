@@ -21,7 +21,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Idea\Repository;
 
 use App\Models\CatalogProductBrand;
-use Idea\Framework\Repository\Brand\CatalogProductBrandRepository;
+use Idea\Framework\Repository\Catalog\Brand\CatalogProductBrandRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Tests\TestCase;
 

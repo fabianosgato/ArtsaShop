@@ -44,7 +44,7 @@ class ProductListingService extends CatalogProductService
                 'catalog_products'
             ],
             closure: function () use ($limit) {
-                return CatalogProductsRepository::getNewProducts(limit: $limit)
+                return app(CatalogProductsRepository::class)->getNewProducts(limit: $limit)
                     ->map(fn($product) => $this->productData($product));
             }
         );
@@ -67,7 +67,7 @@ class ProductListingService extends CatalogProductService
                 'catalog_products'
             ],
             closure: function () use ($eavAttributeSetId, $limit) {
-                return CatalogProductsRepository::getProductsBlock(
+                return app(CatalogProductsRepository::class)->getProductsBlock(
                     limit: $limit,
                     eavAttributeId: $eavAttributeSetId
                 );

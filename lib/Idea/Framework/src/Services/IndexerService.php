@@ -48,7 +48,7 @@ class IndexerService implements ServiceInterface
             print("$index : {$catalogProduct->product_id} {$catalogProduct->sku} : {$catalogProduct->name} \n");
 
             // 1. Indexa as imagens de produtos
-            CatalogProductMediaService::proccessAllImages(
+            CatalogProductMediaService::processAllImages(
                 catalogProduct: $catalogProduct
             );
 

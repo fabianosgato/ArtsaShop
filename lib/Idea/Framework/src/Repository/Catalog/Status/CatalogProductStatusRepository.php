@@ -17,10 +17,11 @@
  *
  */
 
-namespace Idea\Framework\Repository\Catalog;
+namespace Idea\Framework\Repository\Catalog\Status;
 
 use App\Models\CatalogProductStatus;
 use Idea\Framework\Repository\AbstractRepository;
+use Idea\Framework\Repository\Catalog\Product\CatalogProductReadRepository;
 
 class CatalogProductStatusRepository extends AbstractRepository
 {
@@ -31,17 +32,19 @@ class CatalogProductStatusRepository extends AbstractRepository
      * Atualiza os dados do módulo
      * @param int|null $id
      * @param array $values
-     * @return CatalogProductStatus
+     * @return \App\Models\CatalogProductStatus|null
      */
-    public static function updateOrCreate(?int $id, array $values = []): CatalogProductStatus
+    public static function updateOrCreate(?int $id, array $values = []): ?CatalogProductStatus
     {
 
-        return self::getData()->updateOrCreate(
+        $catalogProductStatus = self::getData()->updateOrCreate(
             attributes: [
                 'status_id' => $id
             ],
             values: $values
         );
+
+        return $catalogProductStatus instanceof CatalogProductStatus ? $catalogProductStatus : null;
 
     }
 
@@ -55,12 +58,11 @@ class CatalogProductStatusRepository extends AbstractRepository
     public static function deleteStatus(int $statusId): bool
     {
 
-        $productsCount = \App\Models\CatalogProduct::withoutGlobalScope('store')
-            ->where('status_id', '=', $statusId)
-            ->count();
+        $productsCount = app(CatalogProductReadRepository::class)
+            ->countByStatusId($statusId);
 
         if ($productsCount > 0) {
-            throw new \RuntimeException("Não é possível excluir o Status: existem {$productsCount} produto(s) vinculado(s).");
+            throw new \RuntimeException("Não é possível excluir o Status: existem $productsCount produto(s) vinculado(s).");
         }
 
         return (bool) self::getData()

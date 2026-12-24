@@ -44,7 +44,7 @@ class CatalogProductController extends Controller
         // Compartilha SEO data na view (para blade/layout se necessário)
         $response->shareSeoToView();
 
-        // Retorna via Inertia (Vue) - passa o DTO tipado com imagens
+        // Retorna via Inertia (Vue) — passa o DTO tipado com imagens
         return Inertia::render('Catalog::ProductPage', [
             'title' => $response->product->getName(),  // Adiciona title para o layout
             'product' => $response->product,

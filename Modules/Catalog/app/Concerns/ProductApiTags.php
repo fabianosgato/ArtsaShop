@@ -18,7 +18,7 @@
  */
 namespace Modules\Catalog\Concerns;
 
-use Idea\Framework\Repository\Catalog\CatalogProductTagRepository;
+use Idea\Framework\Repository\Catalog\Tags\CatalogProductTagRepository;
 use Modules\Catalog\Transformers\CatalogProductTagsResource;
 
 trait ProductApiTags

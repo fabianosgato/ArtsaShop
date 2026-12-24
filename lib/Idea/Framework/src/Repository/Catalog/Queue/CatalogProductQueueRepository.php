@@ -18,7 +18,7 @@
  */
 declare(strict_types=1);
 
-namespace Idea\Framework\Repository\Catalog;
+namespace Idea\Framework\Repository\Catalog\Queue;
 
 use App\Models\CatalogProductQueue;
 use Idea\Framework\Repository\AbstractRepository;

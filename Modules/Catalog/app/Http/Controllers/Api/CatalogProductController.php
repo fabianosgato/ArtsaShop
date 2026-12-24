@@ -21,6 +21,7 @@ namespace Modules\Catalog\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Idea\Framework\Concerns\ResultApiResponse;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Catalog\Concerns\ProductsApiResponse;
 use Modules\Catalog\Services\Backend\ProductCrudService;
@@ -32,10 +33,16 @@ class CatalogProductController extends Controller
         ResultApiResponse::paginatedResponse as paginatedResultResponse;
     }
 
+    public function __construct(
+        protected CatalogProductsRepository $catalogProductsRepository
+    )
+    {
+    }
+
     /**
      * Lista todos os produtos do sistema
      */
-    public function index(Request $request)
+    public function index(Request $request): JsonResponse
     {
 
         if ($request->accepts(['application/json'])) {
@@ -44,7 +51,7 @@ class CatalogProductController extends Controller
             $perPage = $request->input('per_page', 20);
 
             // Retorna as Marcas do sistema
-            $catalogProducts = CatalogProductsRepository::getProductsPagination($perPage);
+            $catalogProducts = $this->catalogProductsRepository->getProductsPagination($perPage);
 
             // Response Json
             return response()->json(
@@ -62,7 +69,7 @@ class CatalogProductController extends Controller
     /**
      * Insere um produto.
      */
-    public function store(Request $request): \Illuminate\Http\JsonResponse
+    public function store(Request $request): JsonResponse
     {
 
         if (!$request->accepts(['application/json'])) {
@@ -105,7 +112,7 @@ class CatalogProductController extends Controller
      * @return \Illuminate\Http\JsonResponse
      * @throws \Exception
      */
-    public function updateImages(Request $request): \Illuminate\Http\JsonResponse
+    public function updateImages(Request $request): JsonResponse
     {
 
         if ($request->accepts(['application/json'])) {
@@ -115,8 +122,8 @@ class CatalogProductController extends Controller
 
             if ($arrayData) {
 
-                // Reetorna o produto da base
-                $catalogProduct = CatalogProductsRepository::getProductBySku(
+                // Retorna o produto da base
+                $catalogProduct = $this->catalogProductsRepository->getProductBySku(
                     $arrayData['product']['sku']
                 );
 
@@ -127,7 +134,7 @@ class CatalogProductController extends Controller
                         catalogProduct: $catalogProduct
                     );
 
-                    // Se o produto não possuir imagens, irá atualizar as mesmas
+                    // Atualiza as imagens do produto
                     if (empty($productImages)) {
 
                         // Atualiza as imagens do produto
@@ -182,9 +189,9 @@ class CatalogProductController extends Controller
     }
 
     /**
-     * Atualzia um produto.
+     * Atualiza o produto vindo da API
      */
-    public function update(Request $request)
+    public function update(Request $request): JsonResponse
     {
         $arrayData = $request->json()->all();
 
@@ -223,16 +230,16 @@ class CatalogProductController extends Controller
      * @param \Illuminate\Http\Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function show(Request $request)
+    public function show(Request $request): JsonResponse
     {
 
         if ($request->accepts(['application/json'])) {
 
-            if ($request->get('productSku')) {
+            if ($request->input('productSku')) {
 
                 // Retorna o produto pelo SKU
-                $catalogProduct = CatalogProductsRepository::getProductBySku(
-                    productSku: $request->get('productSku')
+                $catalogProduct = $this->catalogProductsRepository->getProductBySku(
+                    productSku: $request->input('productSku')
                 );
 
                 if ($catalogProduct != null)
@@ -249,7 +256,6 @@ class CatalogProductController extends Controller
         }
 
         return response()->json($this->resultError());
-
 
     }
 

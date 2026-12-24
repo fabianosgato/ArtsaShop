@@ -17,7 +17,7 @@
  *
  */
 
-use Idea\Framework\Repository\Catalog\CatalogCategoryRepository;
+use Idea\Framework\Repository\Catalog\Category\CatalogCategoryRepository;
 use Idea\Framework\View\Front\Breadcrumbs\Breadcrumbs;
 use Idea\Framework\View\Front\Breadcrumbs\Generator as BreadcrumbTrail;
 
@@ -103,7 +103,7 @@ Breadcrumbs::for('category', function (BreadcrumbTrail $trail, \App\Models\Catal
 // Páginas de Marcas
 Breadcrumbs::for('brand', function (BreadcrumbTrail $trail, \App\Models\CatalogProductBrand $brand) {
     $trail->parent('home');
-    $catalogProductBrand = \Idea\Framework\Repository\Brand\CatalogProductBrandRepository::getBrand($brand->brand_id);
+    $catalogProductBrand = \Idea\Framework\Repository\Catalog\Brand\CatalogProductBrandRepository::getBrand($brand->brand_id);
     $trail->push($catalogProductBrand->brand_name, url($catalogProductBrand->brand_key));
 });
 

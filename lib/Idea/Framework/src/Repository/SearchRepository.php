@@ -19,9 +19,9 @@
 
 namespace Idea\Framework\Repository;
 
-use App\Models\CatalogCategoryEntity;
-use App\Models\CatalogProduct;
 use Idea\Framework\Concerns\SearchScoring;
+use Idea\Framework\Repository\Catalog\Category\CatalogCategoryRepository;
+use Idea\Framework\Repository\Catalog\Product\CatalogProductReadRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -36,110 +36,7 @@ class SearchRepository
      */
     public static function getProducts(): Builder
     {
-
-        // Inicializa a query do produto
-        $query = CatalogProduct::query();
-
-        // Adiciona os campos ao select
-        $query->addSelect([
-            'catalog_product.product_id',
-            'catalog_product.attribute_set_id',
-            'catalog_product.brand_id',
-            'catalog_product.status_id',
-            'catalog_product.sku',
-            'catalog_product.name',
-            'catalog_product.video_url',
-            'catalog_product.description',
-            'catalog_product.short_description',
-            'catalog_product.slug_key',
-            'catalog_product.ean',
-            'catalog_product.qty',
-            'catalog_product.weight',
-            'catalog_product.volume_weight',
-            'catalog_product.height',
-            'catalog_product.width',
-            'catalog_product.length',
-            'catalog_product.image',
-            'catalog_product.thumbnail',
-            'catalog_product.is_excluded',
-            'catalog_product.updated_at',
-            'eav_attributes_set.attribute_set_key',
-            'eav_attributes_set.attribute_set_name',
-            'catalog_product_category.category_name',
-            'catalog_product_category.slug_key AS category_slug_key',
-            'catalog_product_brands.brand_name',
-            'catalog_product_brands.brand_key',
-            'catalog_product_prices.price_id',
-            'catalog_product_prices.price',
-            'catalog_product_prices.final_price',
-            'catalog_product_status.status',
-            'catalog_product_status.status_key',
-        ]);
-
-        $query->join(
-            table: 'eav_attributes_set',
-            first: 'eav_attributes_set.attribute_set_id',
-            operator: '=',
-            second: 'catalog_product.attribute_set_id'
-        );
-
-        // Join na tabela de Marcas
-        $query->join(
-            table: 'catalog_product_brands',
-            first: 'catalog_product_brands.brand_id',
-            operator: '=',
-            second: 'catalog_product.brand_id'
-        );
-
-        // Join na tabela de preços
-        $query->join(
-            table: 'catalog_product_prices',
-            first: 'catalog_product_prices.product_id',
-            operator: '=',
-            second: 'catalog_product.product_id'
-        );
-
-        // Join na tabela de Categoria Final do produto
-        $query->join(
-            table: 'catalog_product_category',
-            first: 'catalog_product_category.product_id',
-            operator: '=',
-            second: 'catalog_product.product_id'
-        );
-
-        // Status
-        $query->join(
-            table: 'catalog_product_status',
-            first: 'catalog_product_status.status_id',
-            operator: '=',
-            second: 'catalog_product.status_id'
-        );
-
-        // Join nas tabelas de Categorias
-        $query->join(
-            table: 'eav_attributes_category',
-            first: 'eav_attributes_category.eav_attribute_set_id',
-            operator: '=',
-            second: 'catalog_product.attribute_set_id'
-        )->join(
-            table: 'catalog_category_entity',
-            first: 'catalog_category_entity.entity_id',
-            operator: '=',
-            second: 'eav_attributes_category.eav_category_products_id'
-        );
-
-        // Agrupa por produto
-        $query->groupBy([
-            'catalog_product.product_id',
-            'catalog_product.name',
-            'catalog_product.slug_key',
-        ]);
-
-        // Ordenação
-        $query->orderByDesc('catalog_product.name');
-
-        return $query;
-
+        return app(CatalogProductReadRepository::class)->getSearchProducts();
     }
 
     /**
@@ -170,32 +67,9 @@ class SearchRepository
             return;
         }
 
-        // Busca os paths das categorias selecionadas
-        $paths = CatalogCategoryEntity::query()
-            ->whereIn('entity_id', $category)
-            ->pluck('category_path');
-
-        // Monta a lista final de IDs
-        $categoryIds = CatalogCategoryEntity::query()
-            ->where(function ($query) use ($paths, $category) {
-
-                // Inclui as categorias selecionadas
-                $query->whereIn('entity_id', $category);
-
-                // Inclui todas as categorias filhas
-                foreach ($paths as $path) {
-                    $query->orWhere(
-                        'category_path',
-                        'LIKE',
-                        $path . '/%'
-                    );
-                }
-
-            })
-            ->pluck('entity_id')
-            ->unique()
-            ->values()
-            ->all();
+        // IDs das categorias selecionadas e de todas as categorias filhas
+        $categoryIds = app(CatalogCategoryRepository::class)
+            ->getCategoryIdsIncludingChildren($category);
 
         $query->whereIn(
             'catalog_category_entity.entity_id',

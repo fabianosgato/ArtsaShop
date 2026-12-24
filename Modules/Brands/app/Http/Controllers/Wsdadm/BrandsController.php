@@ -19,7 +19,7 @@
 namespace Modules\Brands\Http\Controllers\Wsdadm;
 
 use Idea\Framework\Admin\AdminController;
-use Idea\Framework\Repository\Brand\CatalogProductBrandRepository;
+use Idea\Framework\Repository\Catalog\Brand\CatalogProductBrandRepository;
 use Illuminate\Support\Facades\Session;
 
 class BrandsController extends AdminController

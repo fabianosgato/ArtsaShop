@@ -25,7 +25,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Tabs;
-use Idea\Framework\Repository\Catalog\CatalogCategoryRepository;
+use Idea\Framework\Repository\Catalog\Category\CatalogCategoryRepository;
 use Idea\Framework\View\Wsdadm\Components\FormComponent;
 use Idea\Framework\View\Wsdadm\Concerns\HasSeoForm;
 use Illuminate\Database\Eloquent\Model;
@@ -86,7 +86,7 @@ class CategoriesForm extends FormComponent
             Notification::make()
                 ->danger()
                 ->title('Categoria inexistente')
-                ->body("Categoria não encontrada com o ID {$categoryId}.")
+                ->body("Categoria não encontrada com o ID $categoryId.")
                 ->send();
 
             return;

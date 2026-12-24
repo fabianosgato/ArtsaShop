@@ -18,11 +18,11 @@
  */
 declare(strict_types=1);
 
-namespace Idea\Framework\Repository\Catalog;
+namespace Idea\Framework\Repository\Catalog\Media;
 
-use App\Models\CatalogProduct;
 use App\Models\CatalogProductMedia;
 use Idea\Framework\Repository\AbstractRepository;
+use Idea\Framework\Repository\Catalog\Product\CatalogProductsWriteRepository;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
@@ -45,7 +45,7 @@ class CatalogProductMediaRepository extends AbstractRepository
      * @param int $productId
      * @return void
      */
-    public static function deleteImagesProduct(int $productId)
+    public static function deleteImagesProduct(int $productId): void
     {
 
         // Deleta as imagens do produto
@@ -87,16 +87,19 @@ class CatalogProductMediaRepository extends AbstractRepository
     /**
      * Atualiza a imagem de um produto
      * @param $mediaData
-     * @return \App\Models\CatalogProductMedia
+     * @return \App\Models\CatalogProductMedia|null
      */
-    public static function updateProductMedia($mediaData): CatalogProductMedia
+    public static function updateProductMedia($mediaData): ?CatalogProductMedia
     {
-        return self::getData()->updateOrCreate(
+        $catalogProductMedia = self::getData()->updateOrCreate(
             attributes: [
                 'media_id' => $mediaData['media_id'] ?? null
             ],
             values: $mediaData
         );
+
+        return $catalogProductMedia instanceof CatalogProductMedia ? $catalogProductMedia : null;
+
     }
 
     /**
@@ -107,19 +110,19 @@ class CatalogProductMediaRepository extends AbstractRepository
      *      product_listing: Listagem do produto
      *      product_thumbnail: Thumbnail do produto
      *
-     * @param \App\Models\CatalogProduct $product
+     * @param object $product
      * @return array
      */
-    public static function getProductImagesData(CatalogProduct $product) : array
+    public static function getProductImagesData(object $product) : array
     {
 
         $contexts = [
             0 => "",
-            1 => " - Detalhe da Marca {$product->brand_name}",
-            2 => " - Categoria {$product->attribute_set_name}",
-            3 => " - Especificações Técnicas e Modelo {$product->sku}",
-            4 => " - Vista Lateral e Acabamento",
-            5 => " - Aplicação e uso"
+            1 => " — Detalhe da Marca $product->brand_name",
+            2 => " — Categoria $product->attribute_set_name",
+            3 => " — Especificações Técnicas e Modelo $product->sku",
+            4 => " — Vista Lateral e Acabamento",
+            5 => " — Aplicação e uso"
         ];
 
         $images = [];
@@ -127,9 +130,9 @@ class CatalogProductMediaRepository extends AbstractRepository
 
         foreach ($productImages as $index => $productImage) {
 
-            $suffix = $contexts[$index] ?? " - Foto {$index} {$product->brand_name}";
+            $suffix = $contexts[$index] ?? " - Foto $index $product->brand_name";
             $shortName = Str::words($product->name, 5, '');
-            $altText = "{$shortName}{$suffix}";
+            $altText = "$shortName$suffix";
 
             // Extrai URL base removendo sufixo de tamanho (_product_main.webp, etc.)
             $baseUrl = preg_replace('/_product_(main|page|sharing|listing|thumbnail)\.webp$/', '', $productImage['media_url']);
@@ -147,7 +150,7 @@ class CatalogProductMediaRepository extends AbstractRepository
             if ($index === 0) {
                 $images['default'] = $imageData;
             } else {
-                $images["image_{$index}"] = $imageData;
+                $images["image_$index"] = $imageData;
             }
 
         }
@@ -193,6 +196,16 @@ class CatalogProductMediaRepository extends AbstractRepository
             ]
         );
 
+    }
+
+
+    public static function updateImageProduct($productId, $images): void
+    {
+        app(CatalogProductsWriteRepository::class)->updateProductImage(
+            productId: (int) $productId,
+            image: $images['image'] ?? null,
+            thumbnail: $images['thumbnail'] ?? null
+        );
     }
 
 }

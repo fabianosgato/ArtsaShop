@@ -333,7 +333,6 @@ O projeto utiliza **`nwidart/laravel-modules`** para arquitetura modular. Cada m
 | GET | `/reports/orders-view/{id}` | `ReportsController@orderReportView` | `reports.orders-view` | Ver relatório pedido |
 | GET | `/reports/orders-show/{id}` | `ReportsController@orderReportShow` | `reports.orders-show` | Mostrar relatório pedido |
 | GET | `/reports/logs` | `ReportsController@logs` | `reports.logs` | Relatório logs |
-| GET | `/reports/fob-custom` | `ReportsController@fobCustom` | `reports.fob-custom` | Preços customizados |
 | GET | `/reports/incorrect-weight` | `ReportsController@incorrectWeight` | `reports.incorrect-weight` | Pesos incorretos |
 
 #### API (`/api/v1/report/logs`)
@@ -520,7 +519,7 @@ app/
 ├── Livewire/        # Componentes Livewire (dashboards/relatórios)
 └── Providers/       # ReportsServiceProvider
 ```
-**Status:** **Parcial** — Relatórios implementados: pedidos, logs, preços customizados, pesos incorretos. Falta dashboards/relatórios gerenciais.
+**Status:** **Parcial** — Relatórios implementados: pedidos, logs, pesos incorretos. Falta dashboards/relatórios gerenciais.
 
 ---
 

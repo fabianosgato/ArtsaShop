@@ -18,13 +18,14 @@
  */
 declare(strict_types=1);
 
-namespace Idea\Framework\Repository\Brand;
+namespace Idea\Framework\Repository\Catalog\Brand;
 
-use App\Models\CatalogProduct;
 use App\Models\CatalogProductBrand;
-use App\Models\SeoPage;
-use App\Models\SysUrlRewrite;
 use Idea\Framework\Repository\AbstractRepository;
+use Idea\Framework\Repository\Catalog\Product\CatalogProductReadRepository;
+use Idea\Framework\Repository\Catalog\Product\CatalogProductsWriteRepository;
+use Idea\Framework\Repository\Seo\SeoPageRepository;
+use Idea\Framework\Repository\System\SysUrlRewriteRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -97,33 +98,28 @@ class CatalogProductBrandRepository extends AbstractRepository
         try {
             // Verifica se a marca tem produtos associados (em qualquer loja:
             // o cascade do banco não respeita o global scope de loja)
-            $productsCount = CatalogProduct::withoutGlobalScope('store')
-                ->where(
-                    column: 'brand_id',
-                    operator: '=',
-                    value: $brandId
-                )
-                ->count();
+            $productsCount = app(CatalogProductReadRepository::class)
+                ->countByBrandId($brandId);
 
             if ($productsCount > 0) {
-                throw new \Exception("Não é possível excluir a marca: existem {$productsCount} produto(s) associado(s).");
+                throw new \Exception("Não é possível excluir a marca: existem $productsCount produto(s) associado(s).");
             }
 
             // 1. URL Rewrites (target_type=brand, target_path=brand/{id})
-            SysUrlRewrite::query()
-                ->where('target_type', '=', 'brand')
-                ->where('target_path', '=', 'brand/' . $brandId)
-                ->delete();
+            app(SysUrlRewriteRepository::class)->deleteByTarget(
+                targetType: 'brand',
+                targetPath: 'brand/' . $brandId
+            );
 
             // 2. SEO Pages (object=brand, object_id=brandId)
             // As tabelas filhas (meta_tags, images, link_tags) sao limpas via FK CASCADE
-            SeoPage::query()
-                ->where('object', '=', 'brand')
-                ->where('object_id', '=', (string) $brandId)
-                ->delete();
+            app(SeoPageRepository::class)->deleteByObject(
+                object: 'brand',
+                objectId: (string) $brandId
+            );
 
             // 3. Por fim, exclui a marca
-            CatalogProductBrand::query()
+            self::getData()
                 ->where('brand_id', '=', $brandId)
                 ->delete();
 
@@ -133,6 +129,15 @@ class CatalogProductBrandRepository extends AbstractRepository
             DB::rollBack();
             throw $e;
         }
+    }
+
+
+    public static function updateProductBrand(int $productId, int $brandId): void
+    {
+        app(CatalogProductsWriteRepository::class)->updateProductBrand(
+            productId: $productId,
+            brandId: $brandId
+        );
     }
 
 }

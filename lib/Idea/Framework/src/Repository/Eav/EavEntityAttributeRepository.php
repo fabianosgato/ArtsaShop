@@ -89,6 +89,21 @@ class EavEntityAttributeRepository extends AbstractRepository
     }
 
     /**
+     * Retorna as configurações de atributos de um attribute set, indexadas por attribute_id.
+     * @param int $attributeSetId
+     * @param array $attributeIds
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    public static function getEntityAttributesBySet(int $attributeSetId, array $attributeIds): \Illuminate\Database\Eloquent\Collection
+    {
+        return self::getData()
+            ->whereIn('attribute_id', $attributeIds)
+            ->where('attribute_set_id', '=', $attributeSetId)
+            ->get(['entity_attribute_id', 'attribute_id', 'values', 'frontend_input'])
+            ->keyBy('attribute_id');
+    }
+
+    /**
      * Retorna os valores de um atributo
      * @param int $attributeId
      * @param int $attributeSetId

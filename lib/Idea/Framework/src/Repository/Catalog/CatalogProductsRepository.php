@@ -20,48 +20,42 @@ declare(strict_types=1);
 
 namespace Idea\Framework\Repository\Catalog;
 
-use App\Models\CatalogCategoryProduct;
 use App\Models\CatalogProduct;
-use App\Models\CatalogProductAttribute;
-use App\Models\CatalogProductCategory;
-use App\Models\CatalogProductMedia;
-use App\Models\CatalogProductPrice;
-use App\Models\CatalogProductQueue;
-use App\Models\CatalogProductStore;
-use App\Models\CatalogProductTagsEntity;
-use App\Models\SeoPage;
-use App\Models\SysUrlRewrite;
-use Exception;
 use Idea\Framework\Concerns\SearchScoring;
 use Idea\Framework\Repository\AbstractRepository;
+use Idea\Framework\Repository\Catalog\Brand\CatalogProductBrandRepository;
 use Idea\Framework\Repository\Catalog\Concerns\CatalogProductTrait;
+use Idea\Framework\Repository\Catalog\Media\CatalogProductMediaRepository;
+use Idea\Framework\Repository\Catalog\Product\CatalogProductReadRepository;
+use Idea\Framework\Repository\Catalog\Product\CatalogProductsWriteRepository;
+use Idea\Framework\Repository\Catalog\Tags\CatalogProductTagRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 class CatalogProductsRepository extends AbstractRepository
 {
+
     use SearchScoring, CatalogProductTrait;
 
     protected static $model = CatalogProduct::class;
 
     /**
-     * Valida se o produto existe na base
-     * @param $productSku
-     * @return bool
+     * Retorna a lista de produtos
+     * @return Builder
      */
-    public static function isExist($productSku): bool
+    public static function getData(): Builder
     {
+        return app(CatalogProductReadRepository::class)->getData();
+    }
 
-        return self::loadModel()::query()
-            ->where(
-                column: 'sku',
-                operator: '=',
-                value: $productSku
-            )->exists();
-
+    /**
+     * Metodo principal de retorno dos produtos
+     * @param array $columns
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public static function getProducts(array $columns = []): Builder
+    {
+        return app(CatalogProductReadRepository::class)->getProducts($columns);
     }
 
     /**
@@ -71,35 +65,21 @@ class CatalogProductsRepository extends AbstractRepository
      */
     public static function getBaseProduct($productSku): ?CatalogProduct
     {
-
-        $catalogProduct = self::loadModel()::query()
-            ->where(
-                column: 'sku',
-                operator: '=',
-                value: $productSku
-            );
-
-        if ($catalogProduct->exists())
-            return $catalogProduct->first();
-
-        return null;
-
+        return app(CatalogProductReadRepository::class)->getBaseProduct($productSku);
     }
 
     /**
-     * Método usado para alterar o grupo de atributos de um produto
+     * Metodo usado para alterar o grupo de atributos de um produto
      * @param int $productId
      * @param int $attributeSetId
      * @return void
      */
     public static function updateAttributeSetProduct(int $productId, int $attributeSetId): void
     {
-        // Altera o Grupo de atributos do produto
-        self::loadModel()::query()->find($productId)
-            ->update([
-                'attribute_set_id' => $attributeSetId
-            ]);
-
+        app(CatalogProductsWriteRepository::class)->updateAttributeSetProduct(
+            productId: $productId,
+            attributeSetId: $attributeSetId
+        );
     }
 
     /**
@@ -111,33 +91,10 @@ class CatalogProductsRepository extends AbstractRepository
      */
     public static function updateProduct(int $id, array $attributes = []): ?CatalogProduct
     {
-        // Validação: SKU obrigatório para updateOrCreate
-        if (empty($attributes['sku'])) {
-            throw new \InvalidArgumentException('SKU é obrigatório para atualizar o produto');
-        }
-
-        try {
-            /** @var Model $model */
-            $model = self::loadModel()::query()->updateOrCreate(
-                attributes: ['product_id' => $id],
-                values: $attributes
-            );
-
-            // Garante que o retorno seja do tipo CatalogProduct
-            return $model instanceof CatalogProduct ? $model : null;
-
-        } catch (Exception $e) {
-            // Log do erro para debugging
-            Log::error('Erro ao atualizar produto', [
-                'product_id' => $id,
-                'sku' => $attributes['sku'],
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-            ]);
-
-            // Lança a exceção para o handler global do Laravel
-            throw $e;
-        }
+        return app(CatalogProductsWriteRepository::class)->updateProduct(
+            id: $id,
+            attributes: $attributes
+        );
     }
 
     /**
@@ -148,13 +105,7 @@ class CatalogProductsRepository extends AbstractRepository
      */
     public static function syncTags($productId, $tagName): void
     {
-
-        // Salva a Tag para o produto
-        CatalogProductTagRepository::saveTagToProduct(
-            productId:$productId,
-            tagName: $tagName
-        );
-
+        app(CatalogProductTagRepository::class)->syncTags($productId, $tagName);
     }
 
     /**
@@ -175,86 +126,13 @@ class CatalogProductsRepository extends AbstractRepository
     }
 
     /**
-     * Metodo principal de retorno dos produtos
-     * @param array $columns
-     * @return \Illuminate\Database\Eloquent\Builder
-     */
-    public static function getProducts(array $columns = []): Builder
-    {
-
-        // Inicializa a query do produto
-        $query = self::loadModel()::query();
-        $arrayColumns = count($columns) == 0 ? self::catalogProductColums() : $columns;
-
-        $query->addSelect(
-            $arrayColumns
-        );
-
-        $query->join(
-            table: 'eav_attributes_set',
-            first: 'eav_attributes_set.attribute_set_id',
-            operator: '=',
-            second: 'catalog_product.attribute_set_id'
-        );
-
-        // Join na tabela de Marcas
-        $query->join(
-            table: 'catalog_product_brands',
-            first: 'catalog_product_brands.brand_id',
-            operator: '=',
-            second: 'catalog_product.brand_id'
-        );
-
-        // Join na tabela de preços
-        $query->join(
-            table: 'catalog_product_prices',
-            first: 'catalog_product_prices.product_id',
-            operator: '=',
-            second: 'catalog_product.product_id'
-        );
-
-        // Join na tabela de Status de Produto
-        $query->join(
-            table: 'catalog_product_status',
-            first: 'catalog_product_status.status_id',
-            operator: '=',
-            second: 'catalog_product.status_id'
-        );
-
-        // Join na tabela de Categoria Final do produto
-        $query->join(
-            table: 'catalog_product_category',
-            first: 'catalog_product_category.product_id',
-            operator: '=',
-            second: 'catalog_product.product_id'
-        );
-
-        return $query;
-
-    }
-
-    /**
      * Retorna todos os produtos paginados. Usado no retorno da API
      * @param $perPage
      * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
      */
     public static function getProductsPagination($perPage): LengthAwarePaginator
     {
-
-        // Inicializa a query
-        $query = self::getProducts()
-            ->orderBy(
-                column: 'catalog_product.product_id',
-                direction: 'desc'
-            );
-
-        // Mostra os produtos sem estoque por último nas listagens
-        $query->orderByRaw(
-            'CASE WHEN catalog_product.qty > 0 THEN 0 ELSE 1 END'
-        );
-
-        return $query->paginate($perPage);
-
+        return app(CatalogProductReadRepository::class)->getProductsPagination($perPage);
     }
 
     /**
@@ -264,46 +142,9 @@ class CatalogProductsRepository extends AbstractRepository
      * @param array|null $priceRange
      * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
      */
-    public static function getProductsByCategoryPagination(int $categoryId, int $perPage=32, ?array $priceRange): LengthAwarePaginator
+    public static function getProductsByCategoryPagination(int $categoryId, int $perPage=32, ?array $priceRange=null): LengthAwarePaginator
     {
-
-        // Inicializa a query
-        $query = self::getProducts();
-
-        // Join na tabela de catalog_category_product
-        $query->join(
-            table: 'catalog_category_product',
-            first: 'catalog_category_product.product_id',
-            operator: '=',
-            second: 'catalog_product.product_id'
-        );
-
-        // Filtra pelo ID da Categoria
-        $query->where(
-            column: 'catalog_category_product.category_id',
-            operator: '=',
-            value: $categoryId
-        );
-
-        if (count($priceRange) > 0) {
-            // Aplica o filtro de preço
-            self::applyPriceFilter(
-                $query,
-                $priceRange
-            );
-        }
-
-        // Mostra os produtos sem estoque por último nas listagens
-        $query->orderByRaw(
-            'CASE WHEN catalog_product.qty > 0 THEN 0 ELSE 1 END'
-        );
-
-        return $query->orderBy(
-            column: 'catalog_product.product_id',
-            direction: 'desc'
-        )
-        ->paginate($perPage);
-
+        return app(CatalogProductReadRepository::class)->getProductsByCategoryPagination($categoryId, $perPage, $priceRange);
     }
 
     /**
@@ -312,59 +153,9 @@ class CatalogProductsRepository extends AbstractRepository
      * @param mixed $priceRange
      * @return void
      */
-    public static function applyPriceFilter(
-        Builder $query,
-        mixed   $priceRange
-    ): void
+    public static function applyPriceFilter(Builder $query, mixed $priceRange): void
     {
-        if (blank($priceRange)) {
-            return;
-        }
-
-        // Aceita um único valor ou um array
-        if (!is_array($priceRange)) {
-            $priceRange = [$priceRange];
-        }
-
-        // Remove valores vazios
-        $priceRange = array_filter($priceRange);
-
-        if (empty($priceRange)) {
-            return;
-        }
-
-        $query->having(function ($query) use ($priceRange) {
-
-            foreach ($priceRange as $range) {
-
-                [$from, $to] = array_pad(
-                    explode('-', $range),
-                    2,
-                    null
-                );
-
-                $from = is_numeric($from) ? (float)$from : 0;
-                $to = is_numeric($to) ? (float)$to : null;
-
-                if ($to !== null) {
-                    $query->orHavingRaw(
-                        "catalog_product_prices.final_price BETWEEN ? AND ?",
-                        [$from, $to]
-                    );
-
-                } else {
-
-                    $query->orHavingRaw(
-                        "catalog_product_prices.final_price >= ?",
-                        [$from]
-                    );
-
-                }
-
-            }
-
-        });
-
+        app(CatalogProductReadRepository::class)->applyPriceFilter($query, $priceRange);
     }
 
     /**
@@ -375,32 +166,7 @@ class CatalogProductsRepository extends AbstractRepository
      */
     public static function getProductsByBrandsPagination($brandId, int $perPage=32): LengthAwarePaginator
     {
-
-        // Inicializa a query do produto
-        $query = self::getProducts();
-
-        // Seleciona o produto pelo ID
-        $query->where(
-            column: 'catalog_product.brand_id',
-            operator: '=',
-            value: $brandId
-        );
-
-        // Mostra os produtos sem estoque por último nas listagens
-        $query->orderByRaw(
-            'CASE WHEN catalog_product.qty > 0 THEN 0 ELSE 1 END'
-        );
-
-        $query->groupBy([
-            'catalog_product.name',
-            'catalog_product.slug_key',
-        ]);
-
-        return $query->orderBy(
-            column: 'catalog_product.product_id',
-            direction: 'desc'
-        )->paginate($perPage);
-
+        return app(CatalogProductReadRepository::class)->getProductsByBrandsPagination($brandId, $perPage);
     }
 
     /**
@@ -411,61 +177,8 @@ class CatalogProductsRepository extends AbstractRepository
      */
     public static function searchProductsSuggestion(string $word, int $perPage = 5): LengthAwarePaginator
     {
-        // Processa termos de busca COM prefixSearch=true para autocomplete
-        $processed = self::processSearchTerms($word, true);  // <-- ADICIONAR true
-
-        $terms = $processed['terms'];
-        $search = $processed['search'];
-
-        if (empty($search)) {
-            return self::getProducts(
-                columns: self::catalogSimpleColums()
-            )
-                ->where('catalog_product.status_id', '=', 1)
-                ->orderByDesc('catalog_product.product_id')
-                ->paginate($perPage);
-        }
-
-        // Query base
-        $query = self::getProducts(
-            columns: self::catalogSimpleColums()
-        );
-
-        // Apenas produtos ativos
-        $query->where(
-            column: 'catalog_product.status_id',
-            operator: '=',
-            value: 1
-        );
-
-        // FULLTEXT SEARCH com * para prefixo
-        $query->whereRaw(
-            "MATCH(
-        catalog_product.name,
-        catalog_product.description,
-        catalog_product.sku
-    ) AGAINST(? IN BOOLEAN MODE)",
-            [$search]
-        );
-
-        // Score de relevância customizado (usa trait - bindings seguros)
-        self::applyRelevanceScoring($query, $terms, $search);
-
-        // Produtos com estoque primeiro
-        $query->orderByRaw(
-            'CASE WHEN catalog_product.qty > 0 THEN 0 ELSE 1 END'
-        );
-
-        // Ordenação final
-        $query->orderByDesc('relevance_score');
-        $query->orderByDesc('fulltext_score');
-        $query->orderByDesc('catalog_product.product_id');
-
-        return $query
-            ->paginate($perPage)
-            ->withQueryString();
+        return app(CatalogProductReadRepository::class)->searchProductsSuggestion($word, $perPage);
     }
-
 
     /**
      * Realiza a busca de produtos no site
@@ -478,54 +191,7 @@ class CatalogProductsRepository extends AbstractRepository
         int $perPage = 32
     ): LengthAwarePaginator
     {
-        // Processa termos de busca (usa método do trait)
-        $processed = self::processSearchTerms($word);
-        $terms = $processed['terms'];
-        $search = $processed['search'];
-
-        if (empty($search)) {
-            return self::getProducts()
-                ->where('catalog_product.status_id', '=', 1)
-                ->orderByDesc('catalog_product.product_id')
-                ->paginate($perPage);
-        }
-
-        // Query base
-        $query = self::getProducts();
-
-        // Apenas produtos ativos
-        $query->where(
-            column: 'catalog_product.status_id',
-            operator: '=',
-            value: 1
-        );
-
-        // FULLTEXT SEARCH
-        $query->whereRaw(
-            "MATCH(
-            catalog_product.name,
-            catalog_product.description,
-            catalog_product.sku
-        ) AGAINST(? IN BOOLEAN MODE)",
-            [$search]
-        );
-
-        // Score de relevância customizado (usa trait - bindings seguros)
-        self::applyRelevanceScoring($query, $terms, $search);
-
-        // Produtos com estoque primeiro
-        $query->orderByRaw(
-            'CASE WHEN catalog_product.qty > 0 THEN 0 ELSE 1 END'
-        );
-
-        // Ordenação final
-        $query->orderByDesc('relevance_score');
-        $query->orderByDesc('fulltext_score');
-        $query->orderByDesc('catalog_product.product_id');
-
-        return $query
-            ->paginate($perPage)
-            ->withQueryString();
+        return app(CatalogProductReadRepository::class)->searchProductsPagination($word, $perPage);
     }
 
     /**
@@ -535,31 +201,7 @@ class CatalogProductsRepository extends AbstractRepository
      */
     public static function allProductsPagination(int $perPage=32): LengthAwarePaginator
     {
-
-        // Inicializa a query do produto
-        $query = self::getProducts();
-
-        // Retorna apenas os produtos com estoque
-        $query->where(
-            column: 'catalog_product.status_id',
-            operator: '=',
-            value:1
-        )->where(
-            column: 'catalog_product.qty',
-            operator: '>',
-            value:0
-        );
-
-        // Mostra os produtos sem estoque por último nas listagens
-        $query->orderByRaw(
-            'CASE WHEN catalog_product.qty > 0 THEN 0 ELSE 1 END'
-        );
-
-        return $query->orderBy(
-            column: 'catalog_product.product_id',
-            direction:  'desc'
-        )->paginate($perPage);
-
+        return app(CatalogProductReadRepository::class)->allProductsPagination($perPage);
     }
 
     /**
@@ -570,38 +212,7 @@ class CatalogProductsRepository extends AbstractRepository
      */
     public static function getProductsBlock(int $limit, int $eavAttributeId = 0): \Illuminate\Database\Eloquent\Collection
     {
-
-        // Inicializa a query
-        $query = self::getProducts();
-
-        if ($eavAttributeId != 0) {
-            $query->where(
-                column: 'catalog_product.attribute_set_id',
-                operator: '=',
-                value: $eavAttributeId
-            );
-        }
-
-        // Retorna apenas os produtos com estoque
-        $query->where(
-            column: 'catalog_product.status_id',
-            operator: '=',
-            value:1
-        )->where(
-            column: 'catalog_product.qty',
-            operator: '>',
-            value:0
-        );
-
-        // Ordenação por data de cadastro decrescente
-        $query->orderBy(
-            column: 'catalog_product.created_at',
-            direction: 'DESC'
-        );
-
-        // Retorna os produtos
-        return $query->limit($limit)->get();
-
+        return app(CatalogProductReadRepository::class)->getProductsBlock($limit, $eavAttributeId);
     }
 
     /**
@@ -609,37 +220,9 @@ class CatalogProductsRepository extends AbstractRepository
      * @param int $limit
      * @return \Illuminate\Database\Eloquent\Collection
      */
-    public static function getNewProducts(int $limit)
+    public static function getNewProducts(int $limit): \Illuminate\Database\Eloquent\Collection
     {
-
-        // QUERY BASE SIMPLES (SEM getProducts)
-        $baseQuery = DB::table('catalog_product')
-            ->select([
-                'catalog_product.product_id',
-                'catalog_product.attribute_set_id',
-                'catalog_product.created_at'
-            ])
-            ->where('catalog_product.status_id', '=', 1)
-            ->where('catalog_product.qty', '>', 0);
-
-        // ROW_NUMBER sem poluir select
-        $sub = $baseQuery->selectRaw('
-            ROW_NUMBER() OVER (
-                PARTITION BY catalog_product.attribute_set_id
-                ORDER BY catalog_product.created_at DESC
-            ) as rn'
-        );
-
-        //
-        $query = self::getProducts()
-            ->joinSub($sub, 'filtered', function ($join) {
-                $join->on('catalog_product.product_id', '=', 'filtered.product_id');
-            })
-            ->where('filtered.rn', '=', 1)
-            ->limit($limit);
-
-        return $query->get();
-
+        return app(CatalogProductReadRepository::class)->getNewProducts($limit);
     }
 
     /**
@@ -649,20 +232,7 @@ class CatalogProductsRepository extends AbstractRepository
      */
     public static function getProductBySlug(string $slugKey): ?CatalogProduct
     {
-
-        // Inicializa a query do produto
-        $query = self::loadModel()::query();
-
-        // Filtra pelo ID da AmazonProducts
-        $query->where(
-            column: 'slug_key',
-            operator: '=',
-            value: $slugKey
-        );
-
-        // Retorna o primeiro registro encontrado
-        return $query->first();
-
+        return app(CatalogProductReadRepository::class)->getProductBySlug($slugKey);
     }
 
     /**
@@ -672,41 +242,7 @@ class CatalogProductsRepository extends AbstractRepository
      */
     public static function getProductById($productId): ?CatalogProduct
     {
-
-        // Inicializa a query do produto
-        $query = self::getProducts();
-
-        // Adiciona o nome da Categoria ao select
-        $query->addSelect(
-            'catalog_category_entity.category'
-        );
-
-        // Seleciona o produto pelo ID
-        $query->where(
-            column: 'catalog_product.product_id',
-            operator: '=',
-            value: $productId
-        );
-
-        // Realiza o join nas tabelas de Categorias
-        $query->join(
-                table:'catalog_category_product',
-                first: 'catalog_category_product.product_id',
-                operator: '=',
-                second: 'catalog_product.product_id'
-            )
-            ->join(
-                table:'catalog_category_entity',
-                first: 'catalog_category_entity.entity_id',
-                operator: '=',
-                second: 'catalog_category_product.category_id'
-            );
-
-        if ($query->exists())
-            return $query->first();
-
-        return null;
-
+        return app(CatalogProductReadRepository::class)->getProductById($productId);
     }
 
     /**
@@ -716,28 +252,7 @@ class CatalogProductsRepository extends AbstractRepository
      */
     public static function getProductBySku($productSku): ?CatalogProduct
     {
-
-        // Query completa do produto (joins de marca, preço, status, categoria...)
-        return self::getProducts()
-            ->where(
-                column: 'catalog_product.sku',
-                operator: '=',
-                value: $productSku
-            )
-            ->first();
-
-    }
-
-    /**
-     * Retorna a lista de produtos para o WsdAdm
-     * @return Builder
-     */
-    public static function getData(): Builder
-    {
-
-        // Inicializa a query do produto
-        return self::getProducts();
-
+        return app(CatalogProductReadRepository::class)->getProductBySku($productSku);
     }
 
     /**
@@ -748,54 +263,18 @@ class CatalogProductsRepository extends AbstractRepository
      */
     public static function getByAttributeSet(int $attributeSetId, int $limit = 10): Builder
     {
-        // Retorna os produtos
-        $query = self::getProducts();
-
-        // Filtra pelo grupo de atributos
-        $query->where(
-            column: 'catalog_product.attribute_set_id',
-            operator: '=',
-            value: $attributeSetId
-        );
-
-        // Produtos com estoque primeiro
-        $query->orderByRaw(
-            'CASE WHEN catalog_product.qty > 0 THEN 0 ELSE 1 END'
-        );
-
-        // Mais recentes primeiro (product_id DESC = ordem de cadastro decrescente)
-        $query->orderBy('catalog_product.product_id', 'DESC');
-
-        if ($limit) {
-            $query->limit($limit);
-        }
-
-        return $query;
-
+        return app(CatalogProductReadRepository::class)->getByAttributeSet($attributeSetId, $limit);
     }
 
     /**
-     * Metodo responsavel por alterar o grupo de attributos de um produto
+     * Metodo responsavel por alterar o grupo de atributos de um produto
      * @param int $productId
      * @param int $attributeSetId
      * @return void
      */
     public static function updateAttributeSet(int $productId, int $attributeSetId): void
     {
-
-        // Retorna os dados do produto
-        $catalogProduct = CatalogProduct::query()
-            ->where(
-                column: 'product_id',
-                operator: '=',
-                value: $productId
-            );
-
-        // Atualiza o grupo de atributos do produto
-        $catalogProduct->update([
-            'attribute_set_id' => $attributeSetId
-        ]);
-
+        app(CatalogProductsWriteRepository::class)->updateAttributeSet($productId, $attributeSetId);
     }
 
     /**
@@ -806,15 +285,7 @@ class CatalogProductsRepository extends AbstractRepository
      */
     public static function updateImageProduct($productId, $images): void
     {
-
-        // Inicializa a query do produto
-        CatalogProduct::query()
-            ->where('product_id', '=', $productId)
-            ->update([
-                'image' => $images['image'],
-                'thumbnail' => $images['thumbnail'],
-            ]);
-
+        app(CatalogProductMediaRepository::class)->updateImageProduct($productId, $images);
     }
 
     /**
@@ -825,9 +296,7 @@ class CatalogProductsRepository extends AbstractRepository
      */
     public static function updateProductBrand(int $productId, int $brandId): void
     {
-        CatalogProduct::query()
-            ->where('product_id', '=', $productId)
-            ->update(['brand_id' => $brandId]);
+        app(CatalogProductBrandRepository::class)->updateProductBrand($productId, $brandId);
     }
 
     /**
@@ -838,80 +307,15 @@ class CatalogProductsRepository extends AbstractRepository
      */
     public static function deleteProduct(int $productId): void
     {
-
-        DB::beginTransaction();
-
-        try {
-
-            // 1. URL Rewrites (target_type=product, target_path=product/{id})
-            SysUrlRewrite::query()
-                ->where('target_type', '=', 'product')
-                ->where('target_path', '=', 'product/' . $productId)
-                ->delete();
-
-            // 2. Media/Imagens do produto
-            CatalogProductMedia::query()->where('product_id', '=', $productId)->delete();
-
-            // 3. Relacao Produto <-> Loja (multi-store)
-            CatalogProductStore::query()->where('product_id', '=', $productId)->delete();
-
-            // 4. Tags do produto
-            CatalogProductTagsEntity::query()->where('product_id', '=', $productId)->delete();
-
-            // 5. Queue de processamento
-            CatalogProductQueue::query()->where('product_id', '=', $productId)->delete();
-
-            // 6. Relacao Categoria <-> Produto (N:M)
-            CatalogCategoryProduct::query()->where('product_id', '=', $productId)->delete();
-
-            // 7. Produto-Categoria principal (se existir tabela separada)
-            CatalogProductCategory::query()->where('product_id', '=', $productId)->delete();
-
-            // 8. Preços do produto
-            CatalogProductPrice::query()->where('product_id', '=', $productId)->delete();
-
-            // 9. Atributos EAV do produto
-            CatalogProductAttribute::query()->where('product_id', '=', $productId)->delete();
-
-            // 10. SEO Pages (object=product, object_id=productId)
-            // As tabelas filhas (meta_tags, images, link_tags) sao limpas via FK CASCADE
-            SeoPage::query()
-                ->where('object', '=', 'product')
-                ->where('object_id', '=', (string) $productId)
-                ->delete();
-
-            // 11. Por fim, exclui o produto.
-            // Sem o global scope de loja: os dados relacionados já foram removidos
-            // e o produto não pode ficar órfão quando o admin está em outra loja.
-            CatalogProduct::withoutGlobalScope('store')
-                ->where('product_id', '=', $productId)
-                ->delete();
-
-            DB::commit();
-
-        } catch (\Throwable $e) {
-            DB::rollBack();
-            throw $e;
-        }
-
+        app(CatalogProductsWriteRepository::class)->deleteProduct($productId);
     }
 
+    /**
+     * @throws \Throwable
+     */
     public static function deleteByAttributeSet(int $eavAttributeSetId): void
     {
-
-        // Exclui os produtos pelo ID do grupo de atributo
-        $catalogProducts = CatalogProduct::query()->where(
-            column: 'attribute_set_id',
-            operator: '=',
-            value:$eavAttributeSetId
-        )->get();
-
-        foreach ($catalogProducts as $catalogProduct) {
-            self::deleteProduct(
-                productId: $catalogProduct->product_id
-            );
-        }
-
+        app(CatalogProductsWriteRepository::class)->deleteByAttributeSet($eavAttributeSetId);
     }
 
 }

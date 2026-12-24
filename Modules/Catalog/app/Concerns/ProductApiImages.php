@@ -18,7 +18,7 @@
  */
 namespace Modules\Catalog\Concerns;
 
-use Idea\Framework\Repository\Catalog\CatalogProductMediaRepository;
+use Idea\Framework\Repository\Catalog\Media\CatalogProductMediaRepository;
 use Modules\Catalog\Transformers\CatalogProductImagesResource;
 
 trait ProductApiImages

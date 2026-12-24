@@ -18,15 +18,14 @@
  */
 declare(strict_types=1);
 
-namespace Idea\Framework\Repository\Catalog;
+namespace Idea\Framework\Repository\Catalog\Category;
 
 use App\Models\CatalogCategoryEntity;
-use App\Models\CatalogCategoryProduct;
-use App\Models\EavAttributesCategory;
-use App\Models\SeoPage;
-use App\Models\SysUrlRewrite;
 use Idea\Framework\Repository\AbstractRepository;
+use Idea\Framework\Repository\Eav\EavAttributesCategoryRepository;
+use Idea\Framework\Repository\Seo\SeoPageRepository;
 use Idea\Framework\Repository\System\SysUrlRewriteRepository;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -54,7 +53,9 @@ class CatalogCategoryRepository extends AbstractRepository
 
     /**
      * Retorna as Categorias do Menu do siet
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @param int $level
+     * @param int $parentId
+     * @return array
      */
     public static function getMenuCategories(int $level = 0, int $parentId = 0): array
     {
@@ -68,10 +69,10 @@ class CatalogCategoryRepository extends AbstractRepository
         );
 
         // Categorias que possuem produtos vinculados (1 query por nível)
-        $withProducts = CatalogCategoryProduct::query()
-            ->whereIn('category_id', array_column($categories, 'entity_id'))
-            ->pluck('category_id')
-            ->flip();
+        $withProducts = app(CatalogCategoryProductRepository::class)
+            ->getCategoryIdsWithProducts(
+                array_column($categories, 'entity_id')
+            );
 
         foreach ($categories as $category) {
 
@@ -179,7 +180,7 @@ class CatalogCategoryRepository extends AbstractRepository
                 ]
             );
 
-            if ($updateCategory) {
+            if ($updateCategory instanceof CatalogCategoryEntity) {
 
                 // Atualiza slug da própria categoria
                 $newSlug = self::generateFullSlug($updateCategory);
@@ -215,7 +216,7 @@ class CatalogCategoryRepository extends AbstractRepository
 
         }
 
-        return $updateCategory;
+        return $updateCategory instanceof CatalogCategoryEntity ? $updateCategory : null;
 
     }
 
@@ -339,7 +340,7 @@ class CatalogCategoryRepository extends AbstractRepository
     }
 
     /**
-     * Cria a arvore de categorias sem a necessidade de repetidas queries
+     * Cria a árvore de categorias sem a necessidade de repetidas queries
      * @param array $items
      * @param int $parentId
      * @return array
@@ -399,7 +400,7 @@ class CatalogCategoryRepository extends AbstractRepository
 
     /**
      * Retorna a categoria pelo Nome
-     * @param $slugKey
+     * @param $categoryName
      * @return \App\Models\CatalogCategoryEntity|null
      */
     public static function getCategoryByName($categoryName): ?CatalogCategoryEntity
@@ -454,7 +455,46 @@ class CatalogCategoryRepository extends AbstractRepository
     }
 
     /**
-     * Retorna os dados de uma categoria pelo ID
+     * Retorna os IDs das categorias informadas e de todas as suas descendentes.
+     * @param array $categoryIds
+     * @return array
+     */
+    public static function getCategoryIdsIncludingChildren(array $categoryIds): array
+    {
+        if (empty($categoryIds)) {
+            return [];
+        }
+
+        // Busca os paths das categorias selecionadas
+        $paths = self::loadModel()::query()
+            ->whereIn('entity_id', $categoryIds)
+            ->pluck('category_path');
+
+        // Monta a lista final de IDs (categoria e descendentes)
+        return self::loadModel()::query()
+            ->where(function ($query) use ($paths, $categoryIds) {
+
+                // Inclui as categorias selecionadas
+                $query->whereIn('entity_id', $categoryIds);
+
+                // Inclui todas as categorias filhas
+                foreach ($paths as $path) {
+                    $query->orWhere(
+                        'category_path',
+                        'LIKE',
+                        $path . '/%'
+                    );
+                }
+
+            })
+            ->pluck('entity_id')
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Retorna os dados da categoria pelo ID
      * @param int $categoryId
      * @return CatalogCategoryEntity|null
      */
@@ -498,7 +538,7 @@ class CatalogCategoryRepository extends AbstractRepository
     /**
      * Retorna as categorias do sistema
      */
-    public static function getCategoriesByParentId($parentId): \Illuminate\Database\Eloquent\Collection
+    public static function getCategoriesByParentId($parentId): Collection
     {
 
         $query = self::loadModel()::query()
@@ -515,9 +555,9 @@ class CatalogCategoryRepository extends AbstractRepository
     /**
      * Retorna as informacoes do grupo de atributo relacionado a categoria
      * @param $categoryId
-     * @return mixed|null
+     * @return \App\Models\CatalogCategoryEntity|null
      */
-    public static function getCategoryAttributeSet($categoryId)
+    public static function getCategoryAttributeSet($categoryId): ?CatalogCategoryEntity
     {
 
         // Inicializa a query
@@ -563,6 +603,7 @@ class CatalogCategoryRepository extends AbstractRepository
      * Exclui definitivamente uma categoria e suas relações.
      * @param int $categoryId
      * @return void
+     * @throws \Throwable
      */
     public static function deleteCategory(int $categoryId): void
     {
@@ -570,30 +611,26 @@ class CatalogCategoryRepository extends AbstractRepository
 
         try {
             // 1. URL Rewrites (target_type=category, target_path=category/{id})
-            SysUrlRewrite::query()
-                ->where('target_type', '=', 'category')
-                ->where('target_path', '=', 'category/' . $categoryId)
-                ->delete();
+            app(SysUrlRewriteRepository::class)->deleteByTarget(
+                targetType: 'category',
+                targetPath: 'category/' . $categoryId
+            );
 
             // 2. Atributos EAV da categoria
-            EavAttributesCategory::query()
-                ->where('eav_category_products_id', '=', $categoryId)
-                ->delete();
+            app(EavAttributesCategoryRepository::class)->deleteByCategoryId($categoryId);
 
             // 3. Relacao N:M Categoria <-> Produto
-            CatalogCategoryProduct::query()
-                ->where('category_id', '=', $categoryId)
-                ->delete();
+            app(CatalogCategoryProductRepository::class)->deleteByCategoryId($categoryId);
 
             // 4. SEO Pages (object=category, object_id=categoryId)
             // As tabelas filhas (meta_tags, images, link_tags) sao limpas via FK CASCADE
-            SeoPage::query()
-                ->where('object', '=', 'category')
-                ->where('object_id', '=', (string) $categoryId)
-                ->delete();
+            app(SeoPageRepository::class)->deleteByObject(
+                object: 'category',
+                objectId: (string) $categoryId
+            );
 
             // 5. Por fim, exclui a categoria
-            CatalogCategoryEntity::query()
+            self::getData()
                 ->where('entity_id', '=', $categoryId)
                 ->delete();
 

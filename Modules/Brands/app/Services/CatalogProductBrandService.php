@@ -18,7 +18,7 @@
  */
 namespace Modules\Brands\Services;
 
-use Idea\Framework\Repository\Brand\CatalogProductBrandRepository;
+use Idea\Framework\Repository\Catalog\Brand\CatalogProductBrandRepository;
 use Idea\Framework\Repository\System\SysUrlRewriteRepository;
 use Idea\Framework\Services\SeoPageService;
 use Illuminate\Support\Facades\DB;

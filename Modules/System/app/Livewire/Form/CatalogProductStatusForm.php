@@ -23,7 +23,7 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
-use Idea\Framework\Repository\Catalog\CatalogProductStatusRepository;
+use Idea\Framework\Repository\Catalog\Status\CatalogProductStatusRepository;
 use Idea\Framework\View\Wsdadm\Components\FormComponent;
 use Illuminate\Support\Facades\Session;
 
@@ -87,9 +87,9 @@ class CatalogProductStatusForm extends FormComponent
 
     /**
      * @param array $data
-     * @return \App\Models\CatalogProductStatus
+     * @return \App\Models\CatalogProductStatus|null
      */
-    protected function saveData(array $data): CatalogProductStatus
+    protected function saveData(array $data): ?CatalogProductStatus
     {
 
         $catalogProductStatus = CatalogProductStatusRepository::updateOrCreate(
@@ -97,10 +97,14 @@ class CatalogProductStatusForm extends FormComponent
             values:$data
         );
 
-        if (!empty($data['status_id'])) {
-            Session::flash('success', 'Status atualizado com sucesso!');
-        } else {
-            Session::flash('success', 'Status inserido com sucesso!');
+        if ($catalogProductStatus) {
+
+            if (!empty($data['status_id'])) {
+                Session::flash('success', 'Status atualizado com sucesso!');
+            } else {
+                Session::flash('success', 'Status inserido com sucesso!');
+            }
+
         }
 
         return $catalogProductStatus;

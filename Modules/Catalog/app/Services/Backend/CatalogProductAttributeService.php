@@ -18,7 +18,7 @@
  */
 namespace Modules\Catalog\Services\Backend;
 
-use Idea\Framework\Repository\Catalog\CatalogProductAttributeRepository;
+use Idea\Framework\Repository\Catalog\Attribute\CatalogProductAttributeRepository;
 
 class CatalogProductAttributeService
 {

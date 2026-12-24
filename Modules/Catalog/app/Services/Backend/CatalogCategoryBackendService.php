@@ -21,7 +21,7 @@ namespace Modules\Catalog\Services\Backend;
 use App\Models\CatalogCategoryEntity;
 use App\Models\CatalogCategoryProduct;
 use App\Models\SeoPage;
-use Idea\Framework\Repository\Catalog\CatalogCategoryRepository;
+use Idea\Framework\Repository\Catalog\Category\CatalogCategoryRepository;
 use Idea\Framework\Repository\System\SysUrlRewriteRepository;
 use Idea\Framework\Services\SeoPageService;
 use Idea\Framework\Services\ServiceCache;
@@ -35,7 +35,7 @@ class CatalogCategoryBackendService
 
     /**
      * Cria uma Categoria na árvore
-     * @param array $data ['category' => string, 'parent_id' => int|null]
+     * @param array $data ['category' → string, 'parent_id' → int|null]
      * @return \App\Models\CatalogCategoryEntity
      * @throws \Throwable
      */
@@ -56,7 +56,7 @@ class CatalogCategoryBackendService
                 'category' => $name,
                 'slug_key' => $path,
                 'category_path' => $path,
-                'level' => $parent ? ((int) $parent->level + 1) : 0,
+                'level' => $parent ? ($parent->level + 1) : 0,
                 'has_products' => false,
             ]);
 
@@ -72,7 +72,7 @@ class CatalogCategoryBackendService
 
     /**
      * Atualiza uma Categoria e os dados de toda a subárvore
-     * @param array $data ['entity_id' => int, 'category' => string]
+     * @param array $data ['entity_id' → int, 'category' → string]
      * @return \App\Models\CatalogCategoryEntity
      * @throws \Throwable
      */
@@ -133,7 +133,7 @@ class CatalogCategoryBackendService
             $catalogCategory = CatalogCategoryEntity::query()->find($categoryId);
 
             if (!$catalogCategory) {
-                throw new RuntimeException("Categoria inexistente com o ID {$categoryId}!");
+                throw new RuntimeException("Categoria inexistente com o ID $categoryId!");
             }
 
             $totals = ['categories' => 1, 'products' => 0];
@@ -201,7 +201,7 @@ class CatalogCategoryBackendService
         $parent = CatalogCategoryEntity::query()->find($parentId);
 
         if (!$parent) {
-            throw new RuntimeException("Categoria pai inexistente com o ID {$parentId}!");
+            throw new RuntimeException("Categoria pai inexistente com o ID $parentId!");
         }
 
         return $parent;
@@ -244,7 +244,7 @@ class CatalogCategoryBackendService
             $child->update([
                 'slug_key' => $path,
                 'category_path' => $path,
-                'level' => (int) $parent->level + 1,
+                'level' => $parent->level + 1,
             ]);
 
             $this->syncUrlRewrite($child);
@@ -298,7 +298,7 @@ class CatalogCategoryBackendService
 
         // Cria o SEO padrão
         SeoPageService::saveSeoData(
-            objectId: (int) $catalogCategory->entity_id,
+            objectId: $catalogCategory->entity_id,
             object: 'category',
             seoPageData: [
                 'object' => 'category',

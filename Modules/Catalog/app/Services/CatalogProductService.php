@@ -25,6 +25,7 @@ use Idea\Framework\Services\AbstractService;
 class CatalogProductService extends AbstractService
 {
 
+
     /**
      * Atualiza um grupo de atributos do produto
      * @param int $productId
@@ -33,7 +34,7 @@ class CatalogProductService extends AbstractService
      */
     public static function updateAttributeSet(int $productId, int $attributeSetId): void
     {
-        CatalogProductsRepository::updateAttributeSetProduct(
+        app(CatalogProductsRepository::class)->updateAttributeSetProduct(
             productId: $productId,
             attributeSetId: $attributeSetId
         );

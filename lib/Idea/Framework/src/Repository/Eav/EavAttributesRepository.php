@@ -168,6 +168,19 @@ class EavAttributesRepository extends AbstractRepository
     }
 
     /**
+     * Retorna atributos pelos códigos informados, indexados por attribute_code.
+     * @param array $attributeCodes
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    public static function getAttributesByCodes(array $attributeCodes): \Illuminate\Database\Eloquent\Collection
+    {
+        return self::getData()
+            ->whereIn('attribute_code', $attributeCodes)
+            ->get(['attribute_id', 'attribute_code'])
+            ->keyBy('attribute_code');
+    }
+
+    /**
      * Retorna um array com os atributos de um grupo específico
      * @param $attributeSetId
      * @param bool $isVisible

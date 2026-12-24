@@ -135,10 +135,10 @@ public function index(int $productId)
 ```php
 public function index(int $categoryId)
 {
-    $catalogCategory = CatalogCategoryRepository::getCategoryById($categoryId);
+    $catalogCategory = $this->catalogCategoryRepository->getCategoryById($categoryId);
     if (!$catalogCategory) abort(404);
 
-    $products = CatalogProductsRepository::getProductsByCategoryPagination(
+    $products = $this->catalogProductsRepository->getProductsByCategoryPagination(
         categoryId: $catalogCategory->entity_id,
         perPage: 44,
         priceRange: request()->input('prices', [])
@@ -166,7 +166,7 @@ public function index(int $categoryId)
 ```php
 public function index(string $brandId)
 {
-    $brands = CatalogProductBrandRepository::getBrand(intval($brandId));
+    $brands = $this->catalogProductBrandRepository->getBrand(intval($brandId));
 
     $products = CatalogProductsRepository::getProductsByBrandsPagination(
         brandId: $brands['brand_id'],

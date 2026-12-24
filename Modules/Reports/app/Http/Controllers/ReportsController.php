@@ -82,7 +82,7 @@ class ReportsController extends AdminController
     }
 
     /**
-     * Action de listagem de todos os Logs
+     * Action de listagem dos Logs
      */
     public function logs()
     {
@@ -90,15 +90,7 @@ class ReportsController extends AdminController
     }
 
     /**
-     * Action de listagem de todos os Logs
-     */
-    public function fobCustom()
-    {
-        return view('wsdadm.partials.grids', ['componentName' => 'reports::grids.report-fob-custom-grid']);
-    }
-
-    /**
-     * Action de listagem de todos os Logs
+     * Action de listagem de produtos com pesos incorretos
      */
     public function incorrectWeight()
     {

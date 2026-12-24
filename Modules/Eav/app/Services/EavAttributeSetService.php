@@ -19,11 +19,11 @@
 namespace Modules\Eav\Services;
 
 use App\Models\EavAttributesSet;
-use App\Models\SeoPage;
-use Idea\Framework\Repository\Catalog\CatalogCategoryRepository;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
+use Idea\Framework\Repository\Catalog\Category\CatalogCategoryRepository;
 use Idea\Framework\Repository\Eav\EavAttributesCategoryRepository;
 use Idea\Framework\Repository\Eav\EavAttributeSetRepository;
+use Idea\Framework\Repository\Seo\SeoPageRepository;
 use Idea\Framework\Repository\System\SysUrlRewriteRepository;
 use Idea\Framework\Services\SeoPageService;
 use Idea\Framework\Services\ServiceCache;
@@ -269,15 +269,16 @@ class EavAttributeSetService
             if ($category) {
 
                 // UrlRewrite da categoria
-                SysUrlRewriteRepository::deleteByTargetPath(
+                SysUrlRewriteRepository::deleteByTarget(
+                    targetType: 'category',
                     targetPath: 'category/' . $category->entity_id
                 );
 
                 // SEO da categoria
-                SeoPage::query()
-                    ->where('object', '=', 'category')
-                    ->where('object_id', '=', (string) $category->entity_id)
-                    ->delete();
+                SeoPageRepository::deleteByObject(
+                    object: 'category',
+                    objectId: (string) $category->entity_id
+                );
             }
 
             // Remove a categoria vinculada

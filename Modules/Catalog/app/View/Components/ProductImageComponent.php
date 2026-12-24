@@ -19,7 +19,7 @@
 namespace Modules\Catalog\View\Components;
 
 use App\Models\CatalogProduct;
-use Idea\Framework\Repository\Catalog\CatalogProductMediaRepository;
+use Idea\Framework\Repository\Catalog\Media\CatalogProductMediaRepository;
 use Illuminate\View\Component;
 use Illuminate\View\View;
 

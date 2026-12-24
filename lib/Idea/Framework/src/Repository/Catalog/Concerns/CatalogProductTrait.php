@@ -1,11 +1,31 @@
 <?php
-
+/**
+ * Fabiano Gato
+ *
+ * NOTICE OF LICENSE
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ *
+ * É concedida permissão, gratuitamente, a qualquer pessoa que obtenha uma cópia
+ * deste software e arquivos de documentação associados
+ *
+ *****************************************************
+ *
+ * @copyright    Copyright (c) Fabiano Gato
+ * @author       Fabiano Gato <fabianogattoti@gmail.com>
+ *
+ */
 namespace Idea\Framework\Repository\Catalog\Concerns;
 
 trait CatalogProductTrait
 {
 
-    public static function catalogSimpleColums()
+    /**
+     * Retorna uma array das colunas de produtos mais simples
+     * @return string[]
+     */
+    public static function catalogSimpleColumns(): array
     {
         return [
             'catalog_product.product_id',
@@ -21,7 +41,7 @@ trait CatalogProductTrait
     }
 
 
-    public static function catalogProductColums()
+    public static function catalogProductColums(): array
     {
 
         return [

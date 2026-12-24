@@ -58,7 +58,7 @@ class CatalogProductResource extends JsonResource
             ],
             'tags' => $this->getProductTags($this->product_id),
             'skus' => [
-                "{$this->sku}" => [
+                "$this->sku" => [
                     'productSku' => $this->sku,
                     'ean' => $this->ean,
                     'productImage' => $this->image,

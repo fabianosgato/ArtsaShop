@@ -23,8 +23,8 @@ use Idea\Framework\Media\Download\MediaDownloader;
 use Idea\Framework\Media\Processing\ImageResizer;
 use Idea\Framework\Media\Storage\ImageStorage;
 use Idea\Framework\Media\Validation\ImageValidator;
-use Idea\Framework\Repository\Catalog\CatalogProductMediaRepository;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
+use Idea\Framework\Repository\Catalog\Media\CatalogProductMediaRepository;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -82,8 +82,9 @@ class CatalogProductMediaService
      * Processa e atualiza todos os arquivos de imagem de um produto
      * @param \App\Models\CatalogProduct $catalogProduct
      * @return void
+     * @throws \Intervention\Image\Exceptions\InvalidArgumentException
      */
-    public function proccessAllImages(CatalogProduct $catalogProduct): void
+    public static function processAllImages(CatalogProduct $catalogProduct): void
     {
 
         // Retorna as imagens do produto
@@ -116,11 +117,11 @@ class CatalogProductMediaService
                             $stored = ImageStorage::save(
                                 images: $resized,
                                 absoluteTargetDir: $path['dirname'],
-                                baseName: "{$catalogProduct->sku}_{$idx}"
+                                baseName: "{$catalogProduct->sku}_$idx"
                             );
 
-                            // Salva a imagem no repositorio - usa chaves do config
-                            CatalogProductMediaRepository::updateProductMedia([
+                            // Salva a imagem no repositório — usa chaves do config
+                            app(CatalogProductMediaRepository::class)->updateProductMedia([
                                 'media_id' => $catalogProductImage->media_id,
                                 'product_id' => $catalogProduct->product_id,
                                 'media_type' => 'webp',
@@ -129,7 +130,7 @@ class CatalogProductMediaService
                                 'sort_order' => $idx
                             ]);
 
-                            // Deverá salvar no produto somente a primeira imagem, pois é a principal
+                            // Deverá salvar no produto somente a primeira imagem, porque é a principal
                             if ($idx == 0) {
 
                                 // Salva as imagens na tabela de produtos - usa chaves do config
@@ -161,6 +162,7 @@ class CatalogProductMediaService
      * @param array $images Lista de imagens (URL ou caminho no disco público)
      * @param \App\Models\CatalogProduct $catalogProduct
      * @return void
+     * @throws \Intervention\Image\Exceptions\InvalidArgumentException
      */
     public function processImages(array $images, CatalogProduct $catalogProduct): void
     {
@@ -210,7 +212,7 @@ class CatalogProductMediaService
             $stored = ImageStorage::save(
                 images: $resized,
                 absoluteTargetDir: $targetDir,
-                baseName: "{$catalogProduct->sku}_{$idx}"
+                baseName: "{$catalogProduct->sku}_$idx"
             );
 
             if (empty($stored)) {
@@ -232,8 +234,8 @@ class CatalogProductMediaService
 
         foreach ($processed as $position => $stored) {
 
-            // Salva a imagem no repositório - usa chaves do config
-            CatalogProductMediaRepository::create([
+            // Salva a imagem no repositório — usa chaves do config
+            app(CatalogProductMediaRepository::class)->create([
                 'product_id' => $catalogProduct->product_id,
                 'media_type' => 'webp',
                 'media_file' => $stored['product_main']->imageRelativePath ?? $stored['product_listing']->imageRelativePath ?? '',
@@ -241,7 +243,7 @@ class CatalogProductMediaService
                 'sort_order' => $position,
             ]);
 
-            // Deverá salvar no produto somente a primeira imagem, pois é a principal
+            // Deverá salvar no produto somente a primeira imagem, porque é a principal
             if ($position === 0) {
 
                 // Salva as imagens na tabela de produtos - usa chaves do config

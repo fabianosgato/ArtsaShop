@@ -198,4 +198,18 @@ class SysUrlRewriteRepository extends AbstractRepository
             ->delete();
     }
 
+    /**
+     * Remove os UrlRewrites de um alvo específico (tipo + path).
+     * @param string $targetType
+     * @param string $targetPath
+     * @return void
+     */
+    public static function deleteByTarget(string $targetType, string $targetPath): void
+    {
+        self::getData()
+            ->where('target_type', '=', $targetType)
+            ->where('target_path', '=', $targetPath)
+            ->delete();
+    }
+
 }

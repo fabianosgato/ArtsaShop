@@ -19,7 +19,7 @@
 namespace Modules\Brands\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
-use Idea\Framework\Repository\Brand\CatalogProductBrandRepository;
+use Idea\Framework\Repository\Catalog\Brand\CatalogProductBrandRepository;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
 use Idea\Framework\Seo\Traits\HasSeoResponse;
 
@@ -28,6 +28,13 @@ class BrandController extends Controller
 
     use HasSeoResponse;
 
+    public function __construct(
+        protected CatalogProductBrandRepository $catalogProductBrandRepository,
+        protected CatalogProductsRepository $catalogProductsRepository
+    )
+    {
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -35,13 +42,13 @@ class BrandController extends Controller
     {
 
         // Seciona a marca do sistema
-        $brands = CatalogProductBrandRepository::getBrand(intval($brandId));
+        $brands = $this->catalogProductBrandRepository->getBrand(intval($brandId));
 
-        // Compartilha as informacoes do marca
+        // Compartilha as informações da marca
         view()->share('brand', $brands);
 
         // Retorna os produtos da Marca
-        $products = CatalogProductsRepository::getProductsByBrandsPagination(
+        $products = $this->catalogProductsRepository->getProductsByBrandsPagination(
             brandId: $brands['brand_id'],
             perPage: 16
         );

@@ -21,9 +21,9 @@ declare(strict_types=1);
 namespace Idea\Framework\Repository\Cms;
 
 use App\Models\CmsPage;
-use App\Models\SeoPage;
-use App\Models\SysUrlRewrite;
 use Idea\Framework\Repository\AbstractRepository;
+use Idea\Framework\Repository\Seo\SeoPageRepository;
+use Idea\Framework\Repository\System\SysUrlRewriteRepository;
 use Illuminate\Support\Facades\DB;
 
 class CmsPageRepository extends AbstractRepository
@@ -50,20 +50,20 @@ class CmsPageRepository extends AbstractRepository
 
         try {
             // 1. URL Rewrites (target_type=cms, target_path=cms/{id})
-            SysUrlRewrite::query()
-                ->where('target_type', '=', 'cms')
-                ->where('target_path', '=', 'cms/' . $pageId)
-                ->delete();
+            app(SysUrlRewriteRepository::class)->deleteByTarget(
+                targetType: 'cms',
+                targetPath: 'cms/' . $pageId
+            );
 
             // 2. SEO Pages (object=cms, object_id=pageId)
             // As tabelas filhas (meta_tags, images, link_tags) sao limpas via FK CASCADE
-            SeoPage::query()
-                ->where('object', '=', 'cms')
-                ->where('object_id', '=', (string) $pageId)
-                ->delete();
+            app(SeoPageRepository::class)->deleteByObject(
+                object: 'cms',
+                objectId: (string) $pageId
+            );
 
             // 3. Por fim, exclui a página CMS
-            CmsPage::query()
+            self::getData()
                 ->where('page_id', '=', $pageId)
                 ->delete();
 

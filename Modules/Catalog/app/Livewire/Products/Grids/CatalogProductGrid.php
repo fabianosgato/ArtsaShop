@@ -45,11 +45,12 @@ final class CatalogProductGrid extends Grid
     use InteractsWithTable;
     use InteractsWithForms;
 
+
     public function table(Tables\Table $table): Tables\Table
     {
 
         return $table
-            ->query(CatalogProductsRepository::getData())
+            ->query(app(CatalogProductsRepository::class)->getData())
             ->heading('Produtos Cadastrados')
             ->columns([
 
@@ -89,7 +90,7 @@ final class CatalogProductGrid extends Grid
                     ->verticallyAlignCenter()
                     ->alignCenter()
                     ->formatStateUsing(function ($state) {
-                        return "{$state} Kg";
+                        return "$state Kg";
                     })
                     ->extraHeaderAttributes([
                         'class' => 'adm-wd-40'
@@ -230,7 +231,7 @@ final class CatalogProductGrid extends Grid
                         ])
                         ->action(function (Collection $records, array $data): void {
                             foreach ($records as $record) {
-                                CatalogProductsRepository::updateAttributeSet(
+                                app(CatalogProductsRepository::class)->updateAttributeSet(
                                     productId: $record->product_id,
                                     attributeSetId: $data['attribute_set_id']
                                 );
@@ -262,7 +263,7 @@ final class CatalogProductGrid extends Grid
                                 ->body('Marcas Alteradas com Sucesso')
                         ),
 
-                    // Acao de Exluir os produtos em Massa
+                    // Ação de Excluir os produtos em Massa
                     BulkAction::make('deleteProducts')
                         ->label("Excluir Produtos")
                         ->icon('heroicon-o-trash')

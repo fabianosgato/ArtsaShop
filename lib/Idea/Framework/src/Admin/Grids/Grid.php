@@ -37,10 +37,10 @@ class Grid extends Component implements HasForms, HasTable, HasActions
     // Prefixo caso seja usado
     public string $prefix = '';
 
-    // Ordenacao padrao
+    // Ordenação padrão
     public string $sortDirection = 'desc';
 
-    // Texto padrao para todos os menus de informaçoes
+    // Texto padrão para todos os menus de informações
     public string $textInfo = 'Visualizar Informações';
 
     // Paginação padrão de resultados

@@ -20,9 +20,9 @@ declare(strict_types=1);
 
 namespace Idea\Framework\Repository\Eav;
 
-use App\Models\CatalogProduct;
 use App\Models\EavAttributesSet;
 use Idea\Framework\Repository\AbstractRepository;
+use Idea\Framework\Repository\Catalog\Product\CatalogProductReadRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
@@ -186,7 +186,18 @@ class EavAttributeSetRepository extends AbstractRepository
     {
 
         // Retorna os dados do grupo de atributos
-        return self::loadModel()::query()->find($attributeSetId)->toArray();
+        $eavAttributeSet = self::loadModel()::query()
+            ->where(
+                column: 'attribute_set_id',
+                operator:'=',
+                value:$attributeSetId
+            )
+            ->first();
+
+        if ($eavAttributeSet)
+            return $eavAttributeSet->toArray();
+
+        return [];
 
     }
 
@@ -333,13 +344,11 @@ class EavAttributeSetRepository extends AbstractRepository
     {
 
         // Retorna o grupo de atributos
-        $attributeSet = EavAttributesSet::query()->find($attributeSetId);
+        $attributeSet = self::find($attributeSetId);
 
         // Retorna TODOS os produtos do grupo de atributos
-        $catalogProducts = CatalogProduct::query()
-            ->where('attribute_set_id', '=', $attributeSetId)
-            ->get()
-            ->toArray();
+        $catalogProducts = app(CatalogProductReadRepository::class)
+            ->getProductsByAttributeSetId($attributeSetId);
 
 //        foreach ($catalogProducts as $catalogProduct) {
 //

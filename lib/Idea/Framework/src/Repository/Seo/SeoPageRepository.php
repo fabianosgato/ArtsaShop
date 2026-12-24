@@ -45,6 +45,21 @@ class SeoPageRepository extends AbstractRepository
             ->first();
     }
 
+    /**
+     * Remove as SEO Pages de um objeto.
+     * As tabelas filhas (meta_tags, images, link_tags) são limpas via FK CASCADE.
+     * @param string $object
+     * @param string $objectId
+     * @return void
+     */
+    public static function deleteByObject(string $object, string $objectId): void
+    {
+        self::getData()
+            ->where('object', '=', $object)
+            ->where('object_id', '=', $objectId)
+            ->delete();
+    }
+
     public function syncMetaTags(int $seoPageId, array $data): void
     {
 

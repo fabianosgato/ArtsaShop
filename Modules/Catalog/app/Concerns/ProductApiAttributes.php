@@ -18,7 +18,7 @@
  */
 namespace Modules\Catalog\Concerns;
 
-use Idea\Framework\Repository\Catalog\CatalogProductAttributeRepository;
+use Idea\Framework\Repository\Catalog\Attribute\CatalogProductAttributeRepository;
 
 trait ProductApiAttributes
 {

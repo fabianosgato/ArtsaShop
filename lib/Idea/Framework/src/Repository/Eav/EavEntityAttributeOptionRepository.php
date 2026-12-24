@@ -152,6 +152,21 @@ class EavEntityAttributeOptionRepository extends AbstractRepository
     }
 
     /**
+     * Retorna as opções de atributos de um attribute set, agrupadas por attribute_id.
+     * @param int $attributeSetId
+     * @param array $attributeIds
+     * @return \Illuminate\Database\Eloquent\Collection
+     */
+    public static function getOptionsGroupedByAttribute(int $attributeSetId, array $attributeIds): \Illuminate\Database\Eloquent\Collection
+    {
+        return self::getData()
+            ->whereIn('attribute_id', $attributeIds)
+            ->where('attribute_set_id', '=', $attributeSetId)
+            ->get(['attribute_id', 'option_name', 'option_value'])
+            ->groupBy('attribute_id');
+    }
+
+    /**
      * Retorna os dados da opção pelo valor passado
      * @param int $entityAttributeId
      * @param int $attributeId

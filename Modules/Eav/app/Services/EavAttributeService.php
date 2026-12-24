@@ -19,7 +19,7 @@
 namespace Modules\Eav\Services;
 
 use App\Models\EavAttribute;
-use Idea\Framework\Repository\Catalog\CatalogProductAttributeRepository;
+use Idea\Framework\Repository\Catalog\Attribute\CatalogProductAttributeRepository;
 use Idea\Framework\Repository\Eav\EavAttributeSetRepository;
 use Idea\Framework\Repository\Eav\EavAttributesRepository;
 use Idea\Framework\Repository\Eav\EavEntityAttributeOptionRepository;

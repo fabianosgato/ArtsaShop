@@ -35,9 +35,7 @@ trait ProductApi
     private function productData(CatalogProduct $product): array
     {
 
-        $store = null
-            ? null
-            : app('currentStore');
+        $store = null ?? app('currentStore');
 
         // Regra de catálogo aplicada ao produto (categoria/grupo de atributos)
         $catalogDiscount = app(CatalogDiscountService::class)->resolveForProduct($product);

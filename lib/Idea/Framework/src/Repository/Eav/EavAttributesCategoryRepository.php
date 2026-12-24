@@ -18,9 +18,9 @@
  */
 namespace Idea\Framework\Repository\Eav;
 
-use App\Models\CatalogCategoryEntity;
 use App\Models\EavAttributesCategory;
 use Idea\Framework\Repository\AbstractRepository;
+use Idea\Framework\Repository\Catalog\Category\CatalogCategoryRepository;
 
 class EavAttributesCategoryRepository extends AbstractRepository
 {
@@ -69,6 +69,18 @@ class EavAttributesCategoryRepository extends AbstractRepository
     }
 
     /**
+     * Exclui as relações de uma categoria com grupos de atributos.
+     * @param int $categoryId
+     * @return void
+     */
+    public static function deleteByCategoryId(int $categoryId): void
+    {
+        self::getData()
+            ->where('eav_category_products_id', '=', $categoryId)
+            ->delete();
+    }
+
+    /**
      * Exclui uma categoria do sistema pelo ID do grupo de atributo
      * @param $attributeSetId
      * @return void
@@ -81,15 +93,7 @@ class EavAttributesCategoryRepository extends AbstractRepository
         );
 
         if ($catalogCategory) {
-            $catalogCategoryEntity = CatalogCategoryEntity::query()->where(
-                column: 'entity_id',
-                operator: '=',
-                value: $catalogCategory->entity_id
-            );
-
-            if ($catalogCategoryEntity->exists())
-                $catalogCategoryEntity->delete();
-
+            CatalogCategoryRepository::delete((int) $catalogCategory->entity_id);
         }
 
     }

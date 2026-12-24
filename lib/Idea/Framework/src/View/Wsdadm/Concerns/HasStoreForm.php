@@ -20,7 +20,7 @@ namespace Idea\Framework\View\Wsdadm\Concerns;
 
 use Filament\Forms\Components\Checkbox;
 use Filament\Schemas\Components\Tabs;
-use Idea\Framework\Repository\Catalog\CatalogProductStoreRepository;
+use Idea\Framework\Repository\Catalog\Store\CatalogProductStoreRepository;
 use Idea\Framework\Repository\System\SysStoreRepository;
 
 trait HasStoreForm

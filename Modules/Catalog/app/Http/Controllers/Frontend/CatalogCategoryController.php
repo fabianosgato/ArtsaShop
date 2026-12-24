@@ -19,14 +19,19 @@
 namespace Modules\Catalog\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
-use Idea\Framework\Repository\Catalog\CatalogCategoryRepository;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
+use Idea\Framework\Repository\Catalog\Category\CatalogCategoryRepository;
 use Idea\Framework\Seo\Traits\HasSeoResponse;
 
 class CatalogCategoryController extends Controller
 {
 
     use HasSeoResponse;
+
+    public function __construct(
+        protected CatalogCategoryRepository $catalogCategoryRepository,
+        protected CatalogProductsRepository $catalogProductsRepository,
+    ) {}
 
     /**
      * Display a listing of the resource.
@@ -35,7 +40,7 @@ class CatalogCategoryController extends Controller
     {
 
         // Retorna a Categoria do sistema
-        $catalogCategory = CatalogCategoryRepository::getCategoryById($categoryId);
+        $catalogCategory = $this->catalogCategoryRepository->getCategoryById($categoryId);
 
         if ($catalogCategory) {
 
@@ -43,7 +48,7 @@ class CatalogCategoryController extends Controller
             $prices = request()->input('prices', []);
 
             // Retorna os produtos da Categoria
-            $products = CatalogProductsRepository::getProductsByCategoryPagination(
+            $products = $this->catalogProductsRepository->getProductsByCategoryPagination(
                 categoryId: $catalogCategory->entity_id,
                 perPage: 44,
                 priceRange:$prices

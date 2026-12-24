@@ -46,10 +46,6 @@ Route::prefix('wsdadm')->middleware('auth')->group(function () {
         Route::get('/logs', [Modules\Reports\Http\Controllers\ReportsController::class, 'logs'])
             ->name('reports.logs');
 
-        // Relatorio de Preços Customizados
-        Route::get('/fob-custom', [Modules\Reports\Http\Controllers\ReportsController::class, 'fobCustom'])
-            ->name('reports.fob-custom');
-
         // Relatorio de Pesos Incorretos
         Route::get('/incorrect-weight', [Modules\Reports\Http\Controllers\ReportsController::class, 'incorrectWeight'])
             ->name('reports.incorrect-weight');

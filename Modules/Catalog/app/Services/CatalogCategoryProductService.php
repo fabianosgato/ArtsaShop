@@ -18,8 +18,8 @@
 
 namespace Modules\Catalog\Services;
 
-use Idea\Framework\Repository\Catalog\CatalogCategoryProductRepository;
-use Idea\Framework\Repository\Catalog\CatalogCategoryRepository;
+use Idea\Framework\Repository\Catalog\Category\CatalogCategoryProductRepository;
+use Idea\Framework\Repository\Catalog\Category\CatalogCategoryRepository;
 use Idea\Framework\Repository\Eav\EavAttributesCategoryRepository;
 use Idea\Framework\Services\ServiceCache;
 use Illuminate\Support\Str;
@@ -61,7 +61,7 @@ class CatalogCategoryProductService
                 return $newPath;
             }
 
-            // Recursão independente de a categoria ter produtos próprios
+            // Recursão independente da categoria ter produtos próprios
             if ($category->hasChildren || !empty($category->children)) {
 
                 $found = $this->buildActivePathIdsFromTree(
@@ -80,7 +80,7 @@ class CatalogCategoryProductService
     }
 
     /**
-     * Aplica estado ativo (retorna nova árvore com DTOs atualizados - imutável).
+     * Aplica estado ativo (retorna nova árvore com DTOs atualizados — imutável).
      *
      * @param  CategoryDto[]  $categories
      * @return CategoryDto[]

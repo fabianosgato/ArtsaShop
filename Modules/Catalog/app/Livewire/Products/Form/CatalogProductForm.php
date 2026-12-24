@@ -1,4 +1,5 @@
-<?php
+<?php /** @noinspection ALL */
+
 /**
  * Fabiano Gato
  *
@@ -31,7 +32,7 @@ use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
-use Idea\Framework\Repository\Catalog\CatalogProductTagRepository;
+use Idea\Framework\Repository\Catalog\Tags\CatalogProductTagRepository;
 use Idea\Framework\Repository\Eav\EavAttributeSetRepository;
 use Idea\Framework\View\Wsdadm\Components\Catalog\HasProductForm;
 use Idea\Framework\View\Wsdadm\Components\FormComponent;

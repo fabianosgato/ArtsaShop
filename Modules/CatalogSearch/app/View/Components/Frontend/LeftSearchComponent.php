@@ -18,8 +18,8 @@
  */
 namespace Modules\CatalogSearch\View\Components\Frontend;
 
-use Idea\Framework\Repository\Catalog\CatalogCategoryRepository;
-use Idea\Framework\Repository\Catalog\CatalogProductPricesRepository;
+use Idea\Framework\Repository\Catalog\Category\CatalogCategoryRepository;
+use Idea\Framework\Repository\Catalog\Prices\CatalogProductPricesRepository;
 use Illuminate\View\Component;
 use Illuminate\View\View;
 use Modules\CatalogSearch\Services\SearchFiltersService;
@@ -52,7 +52,6 @@ class LeftSearchComponent extends Component
                 'category' => $category->entity_id,
                 'searchAction' => url($category->slug_key),
                 'categories' => $this->catalogCategoryRepository::getCategoriesSearch(
-                    level: $category->level,
                     parentId: $category->entity_id
                 ),
                 'prices' => $this->searchFilterService->buildPriceRanges(

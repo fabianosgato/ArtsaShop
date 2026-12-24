@@ -54,7 +54,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class CatalogProduct extends Model implements SeoAware
 {
-	protected $table = 'catalog_product';
+
+    protected $table = 'catalog_product';
 	protected $primaryKey = 'product_id';
 
 	protected $casts = [

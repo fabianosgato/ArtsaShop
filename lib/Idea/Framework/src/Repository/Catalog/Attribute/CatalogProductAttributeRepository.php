@@ -18,14 +18,14 @@
  */
 declare(strict_types=1);
 
-namespace Idea\Framework\Repository\Catalog;
+namespace Idea\Framework\Repository\Catalog\Attribute;
 
 use App\Models\CatalogProductAttribute;
-use App\Models\EavAttribute;
-use App\Models\EavEntityAttribute;
-use App\Models\EavEntityAttributeOption;
 use Idea\Framework\Repository\AbstractRepository;
+use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
+use Idea\Framework\Repository\Eav\EavAttributeSetRepository;
 use Idea\Framework\Repository\Eav\EavAttributesRepository;
+use Idea\Framework\Repository\Eav\EavEntityAttributeOptionRepository;
 use Idea\Framework\Repository\Eav\EavEntityAttributeRepository;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +36,7 @@ class CatalogProductAttributeRepository extends AbstractRepository
 
     protected static $model = CatalogProductAttribute::class;
 
-    protected static function getIdByName(array $items, $name): ?array
+    protected static function getIdByName(array $items, string $name): ?array
     {
         foreach ($items as $item) {
             if ($item['name'] === $name) {
@@ -78,25 +78,14 @@ class CatalogProductAttributeRepository extends AbstractRepository
                     $attributeValues = json_decode($eavEntityAttributeOption['values'], true);
 
                     // Valida se o valor é um array
-                    if (($attributeValues != null) and (!is_null($value))) {
+                    if ($attributeValues != null) {
                         if (count($attributeValues) > 0) {
                             // Retorna o valor do atributo
-                            if (!is_array($value)) {
-                                $serializedValue = self::getIdByName($attributeValues, $value);
-                            } else {
-                                // Valida quando um valor de um atributo for um array
-                                foreach ($value as $val) {
-                                    $serializedValue[] = self::getIdByName($attributeValues, $val);
-                                }
-                            }
+                            $serializedValue = self::getIdByName($attributeValues, $value);
                         }
                     }
 
                 }
-
-                # Verifica se os valores são um array
-                if (is_array($value))
-                    $value = json_encode($value);
 
                 // Retorna o valor atual do atributo no produto
                 $attributeValue = self::loadModel()::query()
@@ -123,14 +112,12 @@ class CatalogProductAttributeRepository extends AbstractRepository
                     // Cria o novo atributo do produto
                     self::create(
                         attributes: [
-                            'attribute_set_id' => $attributeSetId,
-                            'attribute_id' => $eavAttribute->attribute_id,
-                        ],
-                        values: [
                             'product_id' => $productId,
                             'attribute_code' => $attributeCode,
                             'value' => $value,
-                            'serialized_value' => json_encode($serializedValue)
+                            'serialized_value' => json_encode($serializedValue),
+                            'attribute_set_id' => $attributeSetId,
+                            'attribute_id' => $eavAttribute->attribute_id,
                         ]
                     );
 
@@ -162,10 +149,10 @@ class CatalogProductAttributeRepository extends AbstractRepository
 
         // Join na tabela de EavAttributes
         $query->join(
-            table:'eav_attributes',
-            first:'eav_attributes.attribute_id',
-            operator:'=',
-            second:'catalog_product_attributes.attribute_id'
+            table: 'eav_attributes',
+            first: 'eav_attributes.attribute_id',
+            operator: '=',
+            second: 'catalog_product_attributes.attribute_id'
         );
 
         $query->where(
@@ -219,22 +206,36 @@ class CatalogProductAttributeRepository extends AbstractRepository
         $query->join(
             table: 'eav_attributes',
             first: 'eav_attributes.attribute_id',
-            operator:'=',
-            second:'catalog_product_attributes.attribute_id'
+            operator: '=',
+            second: 'catalog_product_attributes.attribute_id'
         );
 
         // Seleciona o atributo pelo Produto
-        $query->where('catalog_product_attributes.product_id', '=', $productId);
+        $query->where(
+            column: 'catalog_product_attributes.product_id',
+            operator: '=',
+            value: $productId
+        );
 
-        // Seleciona o attributo pelo código
-        $query->where('eav_attributes.attribute_code', '=', $attributeCode);
+        // Seleciona o atributo pelo código
+        $query->where(
+            column: 'eav_attributes.attribute_code',
+            operator: '=',
+            value: $attributeCode
+        );
 
         return $query;
 
     }
 
     /**
-     * Atualiza/Insere múltiplos atributos de um produto em batch (elimina N+1)
+     * Atualiza/Insere múltiplos atributos dum produto em batch (elimina N+1)
+     *
+     * As validações de produto e attribute set são feitas pelos repositórios
+     * responsáveis (CatalogProductsRepository e EavAttributeSetRepository),
+     * nunca por consultas diretas ao model. Regra documentada em
+     * Docs/refatoracao-repositorios.md.
+     *
      * @param int $productId
      * @param int $attributeSetId
      * @param array $attributes
@@ -247,16 +248,17 @@ class CatalogProductAttributeRepository extends AbstractRepository
             return;
         }
 
-        // Validate product exists
-        $product = \App\Models\CatalogProduct::find($productId);
+        // Valida produto pelo repositório responsável (não consultar o model diretamente)
+        $product = app(CatalogProductsRepository::class)->getProductById($productId);
         if (!$product) {
             Log::warning('updateAttributesBatch: Product not found', ['product_id' => $productId]);
             return;
         }
 
-        // Validate attribute set exists
-        $attributeSet = \App\Models\EavAttributesSet::find($attributeSetId);
-        if (!$attributeSet) {
+        // Valida attribute set pelo repositório responsável (não consultar o model diretamente)
+        $attributeSet = app(EavAttributeSetRepository::class)->getAttributeSet($attributeSetId);
+
+        if (empty($attributeSet)) {
             Log::warning('updateAttributesBatch: Attribute set not found', ['attribute_set_id' => $attributeSetId]);
             return;
         }
@@ -265,10 +267,10 @@ class CatalogProductAttributeRepository extends AbstractRepository
             DB::transaction(function () use ($productId, $attributeSetId, $attributes) {
                 // 1. Buscar todos os atributos EAV pelos códigos (1 query)
                 $attributeCodes = array_column($attributes, 'code');
-                $eavAttributes = EavAttribute::query()
-                    ->whereIn('attribute_code', $attributeCodes)
-                    ->get(['attribute_id', 'attribute_code'])
-                    ->keyBy('attribute_code');
+
+                $eavAttributes = EavAttributesRepository::getAttributesByCodes(
+                    attributeCodes: $attributeCodes
+                );
 
                 if ($eavAttributes->isEmpty()) {
                     return;
@@ -277,21 +279,23 @@ class CatalogProductAttributeRepository extends AbstractRepository
                 $attributeIds = $eavAttributes->pluck('attribute_id')->all();
 
                 // 2. Buscar configurações dos atributos no attribute set (1 query)
-                $entityAttributes = EavEntityAttribute::query()
-                    ->whereIn('attribute_id', $attributeIds)
-                    ->where('attribute_set_id', '=', $attributeSetId)
-                    ->get(['entity_attribute_id', 'attribute_id', 'values', 'frontend_input'])
-                    ->keyBy('attribute_id');
+                $entityAttributes = EavEntityAttributeRepository::getEntityAttributesBySet(
+                    attributeSetId: $attributeSetId,
+                    attributeIds: $attributeIds
+                );
 
                 // 3. Buscar opções de select/multiselect se houver (1 query)
                 $optionsByAttrId = [];
-                $selectAttrIds = $entityAttributes->filter(fn($ea) => in_array($ea->frontend_input, ['select', 'multiselect']))->pluck('attribute_id')->all();
+                $selectAttrIds = $entityAttributes
+                    ->filter(fn($ea) => in_array($ea->frontend_input, ['select', 'multiselect']))
+                    ->pluck('attribute_id')
+                    ->all();
+
                 if (!empty($selectAttrIds)) {
-                    $options = EavEntityAttributeOption::query()
-                        ->whereIn('attribute_id', $selectAttrIds)
-                        ->where('attribute_set_id', '=', $attributeSetId)
-                        ->get(['attribute_id', 'option_name', 'option_value'])
-                        ->groupBy('attribute_id');
+                    $options = EavEntityAttributeOptionRepository::getOptionsGroupedByAttribute(
+                        attributeSetId: $attributeSetId,
+                        attributeIds: $selectAttrIds
+                    );
 
                     foreach ($options as $attrId => $opts) {
                         $optionsByAttrId[$attrId] = $opts->mapWithKeys(fn($o) => [$o->option_name => $o->option_value])->all();
@@ -346,13 +350,13 @@ class CatalogProductAttributeRepository extends AbstractRepository
                         }
                     }
 
-                    // Serialize value se for array
+                    // Serializar o valor caso seja um array
                     $storedValue = is_array($value) ? json_encode($value, JSON_UNESCAPED_UNICODE) : $value;
 
                     $existing = $existingAttrs->get($attrId);
 
-                    // Always include relacional_id (null for new records, existing ID for updates)
-                    // This ensures all rows have identical columns for MySQL upsert
+                    // Sempre inclua relacional_id (nulo para novos registros, ID existente para atualizações)
+                    // Isso garante que todas as linhas tenham colunas idênticas para upsert no MySQL
                     $row = [
                         'relacional_id' => $existing?->relacional_id ?? null,
                         'product_id' => $productId,
@@ -382,7 +386,7 @@ class CatalogProductAttributeRepository extends AbstractRepository
                 }
             });
         } catch (\Throwable $e) {
-            Log::error('updateAttributesBatch: Failed to upsert attributes', [
+            Log::error('updateAttributesBatch: Falha ao realizar upsert de atributos', [
                 'product_id' => $productId,
                 'attribute_set_id' => $attributeSetId,
                 'error' => $e->getMessage(),
@@ -390,6 +394,18 @@ class CatalogProductAttributeRepository extends AbstractRepository
             ]);
             throw $e;
         }
+    }
+
+    /**
+     * Exclui os atributos EAV de um produto.
+     * @param int $productId
+     * @return void
+     */
+    public static function deleteByProductId(int $productId): void
+    {
+        self::loadModel()::query()
+            ->where('product_id', '=', $productId)
+            ->delete();
     }
 
     /**
@@ -413,8 +429,8 @@ class CatalogProductAttributeRepository extends AbstractRepository
         $query->join(
             table: 'eav_attributes',
             first: 'eav_attributes.attribute_id',
-            operator:'=',
-            second:'catalog_product_attributes.attribute_id'
+            operator: '=',
+            second: 'catalog_product_attributes.attribute_id'
         );
 
         $query->where('catalog_product_attributes.product_id', '=', $productId);

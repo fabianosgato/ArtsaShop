@@ -85,7 +85,7 @@ class ProductSeoService
     /**
      * Prepara SEO a partir do model Eloquent (fallback/compatibilidade)
      */
-    public function prepareProductSeoFromModel(\App\Models\CatalogProduct $catalogProduct, array $imagesData = []): SeoManager
+    public function prepareProductSeoFromModel(CatalogProduct $catalogProduct, array $imagesData = []): SeoManager
     {
         $ogImageUrls = [];
         $productImageUrls = [];
@@ -110,19 +110,19 @@ class ProductSeoService
             image: $catalogProduct->image ?? $ogImageUrls[0],
             ogTitle: $catalogProduct->name,
             ogDescription: $catalogProduct->short_description,
+            ogType: 'product',
             ogUrl: url()->current(),
             ogSiteName: config('app.name'),
             ogImages: $ogImageUrls,
-            productImages: $productImageUrls,
             productName: $catalogProduct->name,
             productDescription: $catalogProduct->description,
             productImage: $catalogProduct->image ?? $ogImageUrls[0],
+            productImages: $productImageUrls,
             productSku: $catalogProduct->sku,
             brand: $catalogProduct->brand_name ?? null,
             price: $catalogProduct->final_price ?? null,
             currency: 'BRL',
             inStock: ($catalogProduct->qty ?? 0) > 0,
-            ogType: 'product',
             twitterCard: 'summary_large_image',
         );
 

@@ -20,12 +20,12 @@
 namespace Modules\Catalog\Services\Backend;
 
 use App\Models\CatalogProduct;
-use Idea\Framework\Repository\Brand\CatalogProductBrandRepository;
-use Idea\Framework\Repository\Catalog\CatalogProductCategoryRepository;
-use Idea\Framework\Repository\Catalog\CatalogProductPricesRepository;
+use Idea\Framework\Repository\Catalog\Brand\CatalogProductBrandRepository;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
-use Idea\Framework\Repository\Catalog\CatalogProductStoreRepository;
-use Idea\Framework\Repository\Catalog\CatalogProductTagRepository;
+use Idea\Framework\Repository\Catalog\Category\CatalogProductCategoryRepository;
+use Idea\Framework\Repository\Catalog\Prices\CatalogProductPricesRepository;
+use Idea\Framework\Repository\Catalog\Store\CatalogProductStoreRepository;
+use Idea\Framework\Repository\Catalog\Tags\CatalogProductTagRepository;
 use Idea\Framework\Repository\Eav\EavAttributeSetRepository;
 use Idea\Framework\Repository\Eav\EavAttributesRepository;
 use Idea\Framework\Repository\System\SysStoreRepository;
@@ -53,7 +53,10 @@ class ProductCrudService extends CatalogProductService
         protected CatalogProductQueueService     $catalogProductQueueService,
         protected CatalogProductMediaService     $catalogProductMediaService,
         protected CatalogProductAttributeService $catalogProductAttributeService,
-        protected ServiceCache                   $serviceCache
+        protected ServiceCache                   $serviceCache,
+
+        protected CatalogProductsRepository      $catalogProductsRepository
+
     )
     {
         parent::__construct($serviceCache);
@@ -139,7 +142,14 @@ class ProductCrudService extends CatalogProductService
             $catalogProductBrand = CatalogProductBrandRepository::getBrand($data['brand_id']);
 
             // Retorna o Grupo de Atributos
-            $eavAttribute = EavAttributeSetRepository::getAttributeSet($data['attribute_set_id']);
+            $eavAttribute = EavAttributeSetRepository::getAttributeSet(
+                (int) ($data['attribute_set_id'] ?? 0)
+            );
+
+            // Interrompe quando o Grupo de Atributos não existe
+            if (empty($eavAttribute)) {
+                return null;
+            }
 
             // Monta um array com os dados para salvar o produto
             $payload = [
@@ -261,7 +271,7 @@ class ProductCrudService extends CatalogProductService
                 return null;
             }
 
-            $product = CatalogProductsRepository::getBaseProduct($productSku);
+            $product = $this->catalogProductsRepository->getBaseProduct($productSku);
 
             foreach ($payload['skus'] as $skuData) {
 
@@ -278,9 +288,9 @@ class ProductCrudService extends CatalogProductService
                 );
 
                 if (!$product) {
-                    $product = CatalogProductsRepository::create($attributes);
+                    $product = $this->catalogProductsRepository->create($attributes);
                 } else {
-                    $product = CatalogProductsRepository::updateProduct($product->product_id, $attributes);
+                    $product = $this->catalogProductsRepository->updateProduct($product->product_id, $attributes);
                 }
 
                 // Insere/Atualiza os Preços do produto
@@ -312,6 +322,7 @@ class ProductCrudService extends CatalogProductService
 
             // stores
             if (!empty($payload['stores'])) {
+
                 CatalogProductStoreRepository::deleteProductStores($product->product_id);
 
                 foreach ($payload['stores'] as $store) {
@@ -388,7 +399,7 @@ class ProductCrudService extends CatalogProductService
                 app(ProductSeoService::class)->saveSeo($product, $payload);
             }
 
-            $this->catalogProductMediaService->proccessAllImages(
+            $this->catalogProductMediaService->processAllImages(
                 catalogProduct: $product
             );
 
@@ -432,13 +443,13 @@ class ProductCrudService extends CatalogProductService
     {
 
         // Exclui o produto definitivamente
-        CatalogProductsRepository::deleteProduct($productId);
+        app(CatalogProductsRepository::class)->deleteProduct($productId);
 
         // Limpa os caches do produto e das listagens
         app(ServiceCache::class)
             ->forgetByKeyList([
-                "product_page_{$productId}",
-                "product_images_component_{$productId}",
+                "product_page_$productId",
+                "product_images_component_$productId",
             ])
             ->forgetByTags([
                 'catalog_products',

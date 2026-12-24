@@ -18,7 +18,7 @@
  */
 declare(strict_types=1);
 
-namespace Idea\Framework\Repository\Catalog;
+namespace Idea\Framework\Repository\Catalog\Prices;
 
 use App\Models\CatalogProductPrice;
 use Idea\Framework\Repository\AbstractRepository;
@@ -92,7 +92,20 @@ class CatalogProductPricesRepository extends AbstractRepository
     }
 
     /**
+     * Exclui os preços de um produto.
+     * @param int $productId
+     * @return void
+     */
+    public static function deleteByProductId(int $productId): void
+    {
+        self::getData()
+            ->where('product_id', '=', $productId)
+            ->delete();
+    }
+
+    /**
      * Retorna as camadas de preços dos produtos para busca lateral
+     * @param int|null $categoryId
      * @return \Modules\CatalogSearch\DTO\PriceRangeDTO
      */
     public static function getPriceRange(?int $categoryId): PriceRangeDTO

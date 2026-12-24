@@ -18,7 +18,7 @@
  */
 namespace Modules\Catalog\Livewire\Categories;
 
-use Idea\Framework\Repository\Catalog\CatalogCategoryRepository;
+use Idea\Framework\Repository\Catalog\Category\CatalogCategoryRepository;
 use Livewire\Component;
 
 class CategoriesTree extends Component

@@ -19,7 +19,7 @@
 
 namespace Modules\CatalogSearch\Services;
 
-use Idea\Framework\Repository\Catalog\CatalogCategoryRepository;
+use Idea\Framework\Repository\Catalog\Category\CatalogCategoryRepository;
 use Idea\Framework\Repository\Eav\EavAttributeOptionValueRepository;
 use Idea\Framework\Repository\Eav\EavAttributesRepository;
 use Modules\CatalogSearch\DTO\PriceRangeDTO;

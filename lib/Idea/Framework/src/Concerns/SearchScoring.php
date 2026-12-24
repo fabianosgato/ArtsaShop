@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 trait SearchScoring
 {
+
     /**
      * Pesos de relevância para o score customizado
      * @var array<int, array<string, int>>

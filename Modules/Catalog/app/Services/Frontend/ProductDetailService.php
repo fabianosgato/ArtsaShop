@@ -19,8 +19,8 @@
 namespace Modules\Catalog\Services\Frontend;
 
 use App\Models\CatalogProduct;
-use Idea\Framework\Repository\Catalog\CatalogProductMediaRepository;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
+use Idea\Framework\Repository\Catalog\Media\CatalogProductMediaRepository;
 use Idea\Framework\Services\ServiceCache;
 use Modules\Catalog\Services\CatalogProductService;
 
@@ -39,7 +39,7 @@ class ProductDetailService extends CatalogProductService
 
         // Dados do produto para o frontend
         return $this->serviceCache->remember(
-            cacheKey: "product_page_{$productId}",
+            cacheKey: "product_page_$productId",
             tags: ['catalog_products'],
             closure: function () use ($productId) {
                 $catalogProduct = CatalogProductsRepository::getProductById($productId);

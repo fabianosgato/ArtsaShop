@@ -18,8 +18,8 @@
  */
 namespace Modules\Catalog\Services\Frontend;
 
-use Idea\Framework\Repository\Catalog\CatalogProductMediaRepository;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
+use Idea\Framework\Repository\Catalog\Media\CatalogProductMediaRepository;
 use Idea\Framework\Services\ServiceCache;
 use Modules\Catalog\DTO\ProductDetailDto;
 use Modules\Catalog\DTO\ProductDetailResponse;

@@ -18,9 +18,9 @@
  */
 namespace Modules\Catalog\Services\Queue;
 
-use Idea\Framework\Repository\Catalog\CatalogProductCategoryRepository;
-use Idea\Framework\Repository\Catalog\CatalogProductQueueRepository;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
+use Idea\Framework\Repository\Catalog\Category\CatalogProductCategoryRepository;
+use Idea\Framework\Repository\Catalog\Queue\CatalogProductQueueRepository;
 use Modules\Catalog\Services\CatalogCategoryProductService;
 
 class CatalogProductQueueService

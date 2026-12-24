@@ -1,7 +1,8 @@
 # Refatoração dos Repositórios
 
-> **Status:** planejado para uma versão futura
+> **Status:** em andamento — Catalog parcialmente dividido; demais módulos planejados
 > **Escopo:** `lib/Idea/Framework/src/Repository/` e chamadores em `app/` e `Modules/`
+> **Padrão atual do Catalog:** `Docs/repositorios-catalog-padrao.md`
 
 ## Objetivo
 
@@ -9,20 +10,20 @@ Reduzir a concentração de responsabilidades nos repositórios e trocar as cham
 estáticas por uma API mais legível e testável (facade por repositório), sem quebrar
 os módulos que já consomem essas classes.
 
-## Cenário atual
+## Cenário encontrado (antes da divisão)
 
-- 63 repositórios no core, todos estáticos (`Repository::metodo(...)`).
+- 63 repositórios no core, originalmente todos estáticos (`Repository::metodo(...)`).
 - Contrato base em `Idea\Framework\Contracts\RepositoryInterface`
   (`all`, `create`, `firstOrCreate`, `find`, `update`, `delete`, `loadModel`).
 - Alguns repositórios muito grandes, com várias responsabilidades:
 
 | Repositório | Linhas |
 |---|---|
-| `Catalog/CatalogProductsRepository` | ~917 |
-| `Catalog/CatalogCategoryRepository` | ~608 |
+| `Catalog/CatalogProductsRepository` | ~414 (wrapper) |
+| `Catalog/Category/CatalogCategoryRepository` | ~611 |
+| `Catalog/Product/CatalogProductReadRepository` | ~591 |
 | `Sales/SalesOrderRepository` | ~523 |
-| `SearchRepository` | ~443 |
-| `Catalog/CatalogProductAttributeRepository` | ~428 |
+| `Catalog/Attribute/CatalogProductAttributeRepository` | ~432 |
 | `Eav/EavAttributeSetRepository` | ~355 |
 
 ## Problemas
@@ -39,12 +40,18 @@ os módulos que já consomem essas classes.
 1. **Quebra por responsabilidade** (exemplo):
 
 ```
-CatalogProductsRepository
-├── CatalogProductQueryRepository      # consultas/listagens/joins
-├── CatalogProductPriceRepository      # preços
-├── CatalogProductMediaRepository      # imagens/mídia
-├── CatalogProductStockRepository      # estoque/status
-└── CatalogProductRelationRepository   # categorias, tags, lojas
+CatalogProductsRepository                    # wrapper de compatibilidade
+├── Product/CatalogProductReadRepository     # consultas/listagens/joins
+├── Product/CatalogProductsWriteRepository   # escrita de produto
+├── Prices/CatalogProductPricesRepository    # preços
+├── Media/CatalogProductMediaRepository      # imagens/mídia
+├── Status/CatalogProductStatusRepository    # status
+├── Brand/CatalogProductBrandRepository      # marcas
+├── Category/CatalogCategoryRepository       # categorias
+├── Attribute/CatalogProductAttributeRepository # atributos do produto
+├── Tags/CatalogProductTagRepository         # tags
+├── Store/CatalogProductStoreRepository      # lojas
+└── Queue/CatalogProductQueueRepository      # fila de processamento
 ```
 
 ```
@@ -66,7 +73,7 @@ class CatalogProduct extends Facade
 {
     protected static function getFacadeAccessor(): string
     {
-        return \Idea\Framework\Repository\Catalog\CatalogProductQueryRepository::class;
+        return \Idea\Framework\Repository\Catalog\Product\CatalogProductReadRepository::class;
     }
 }
 ```
@@ -77,13 +84,37 @@ Uso: `CatalogProduct::getProductById($id)`.
    encaminhando para o repositório registrado no container:
 
 ```php
-use Facades\Idea\Framework\Repository\Catalog\CatalogProductQueryRepository;
+use Facades\Idea\Framework\Repository\Catalog\Product\CatalogProductReadRepository;
 
-CatalogProductQueryRepository::getProductById($id);
+CatalogProductReadRepository::getProductById($id);
 ```
 
 4. **Container**: registrar os repositórios como singletons no
    `IdeaFrameworkServiceProvider`, mantendo os métodos estáticos durante a transição.
+
+## Regra arquitetural: acesso a dados exclusivamente via repositórios
+
+Cada repositório é dono do seu model/tabela e deve ser o único ponto de acesso aos
+dados daquele domínio. Services, controllers, jobs, componentes e **outros
+repositórios** não devem consultar models do Eloquent diretamente.
+
+- Exemplo prático: `CatalogProductAttributeRepository::updateAttributesBatch()`
+  valida o produto com `CatalogProductsRepository` e o attribute set com
+  `EavAttributeSetRepository`, em vez de usar `CatalogProduct::find()` ou
+  `EavAttributesSet::find()` diretamente.
+- Isso preserva a responsabilidade de cada repositório, centraliza regras e
+  consultas e permite evoluir a implementação (joins, escopos, cache, testes)
+  sem espalhar dependência do model.
+- Se o método disponível no repositório não atender à validação (por exemplo,
+  uma consulta com joins que não deve ser usada para checar existência), crie
+  ou ajuste um método adequado no **próprio repositório** (ex.: `exists`/`find`)
+  em vez de voltar a consultar o model diretamente.
+- Essa regra vale também para validações de existência: não reverter para
+  `Model::find()`/`Model::query()` dentro de outro repositório.
+- No Catalog/EAV, os acessos cross-domain foram migrados para os repositórios
+  donos (exclusões de produto, marca, categoria, status e attribute set; SEO;
+  URL Rewrite; busca e validações entre domínios). O detalhamento está em
+  `Docs/repositorios-catalog-padrao.md`.
 
 ## Migração em etapas (por módulo)
 

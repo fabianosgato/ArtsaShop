@@ -6,7 +6,7 @@ use App\Models\CatalogProductStatus;
 use App\Models\SysGroup;
 use App\Models\SysModule;
 use App\Models\User;
-use Idea\Framework\Repository\Catalog\CatalogProductStatusRepository;
+use Idea\Framework\Repository\Catalog\Status\CatalogProductStatusRepository;
 use Idea\Framework\Repository\System\SysGroupRepository;
 use Idea\Framework\Repository\System\SysModuleRepository;
 use Idea\Framework\Repository\System\SysUserRepository;

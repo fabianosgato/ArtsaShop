@@ -19,14 +19,21 @@
 namespace Modules\Catalog\Http\Controllers\Wsdadm;
 
 use Idea\Framework\Admin\AdminController;
-use Idea\Framework\Repository\Catalog\CatalogProductMediaRepository;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
+use Idea\Framework\Repository\Catalog\Media\CatalogProductMediaRepository;
 use Idea\Framework\Repository\Eav\EavAttributeSetRepository;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Session;
 
 class ProductController extends AdminController
 {
+
+    public function __construct(
+        protected CatalogProductsRepository $catalogProductsRepository,
+    )
+    {
+        parent::__construct();
+    }
 
     /**
      * Display a listing of the resource.
@@ -41,17 +48,17 @@ class ProductController extends AdminController
     /**
      * Action que mostra as informações do produto
      * @param $id
-     * @return \Closure|\Illuminate\Container\Container|mixed|object|null
+     * @return \Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View|\Illuminate\Http\RedirectResponse
      */
     public function show($id)
     {
 
-        // Retorna as informacoes do produto
-        $catalogProduct = CatalogProductsRepository::getProductById($id);
+        // Retorna as informações do produto
+        $catalogProduct = $this->catalogProductsRepository->getProductById($id);
 
         if (!$catalogProduct) {
 
-            Session::flash('error', "Produto inexistente com o ID {$id}!");
+            Session::flash('error', "Produto inexistente com o ID $id!");
 
             return redirect()->route('wsdadm.catalog.products');
 
@@ -69,13 +76,13 @@ class ProductController extends AdminController
     public function edit($id)
     {
 
-        // Retorna as informacoes do produto
-        $catalogProduct = CatalogProductsRepository::getProductById($id);
+        // Retorna as informações do produto
+        $catalogProduct = $this->catalogProductsRepository->getProductById($id);
 
         if (!$catalogProduct) {
 
             // Cria a mensagem
-            Session::flash('error', "Produto inexistente com o ID {$id}!");
+            Session::flash('error', "Produto inexistente com o ID $id!");
 
             // Redireciona para listagem de produtos
             return redirect()->route('wsdadm.catalog.products');
@@ -92,7 +99,7 @@ class ProductController extends AdminController
 
     /**
      * Metodo usado para edicao do produto
-     * @return \Closure|\Illuminate\Container\Container|mixed|object|null
+     * @return \Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View
      */
     public function insert()
     {
@@ -109,6 +116,7 @@ class ProductController extends AdminController
     /**
      * Metodo responsavel por atualizar a ordenação das imagens de um produto
      * @param \Illuminate\Http\Request $request
+     * @return \Illuminate\Http\JsonResponse
      */
     public function reorderImages(Request $request)
     {

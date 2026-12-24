@@ -18,7 +18,7 @@
  */
 declare(strict_types=1);
 
-namespace Idea\Framework\Repository\Catalog;
+namespace Idea\Framework\Repository\Catalog\Store;
 
 use App\Models\CatalogProductStore;
 use Idea\Framework\Repository\AbstractRepository;
@@ -28,6 +28,18 @@ class CatalogProductStoreRepository extends AbstractRepository
 {
 
     protected static $model = CatalogProductStore::class;
+
+    /**
+     * Exclui todas as relações produto-loja do produto.
+     * @param int $productId
+     * @return void
+     */
+    public static function deleteByProductId(int $productId): void
+    {
+        self::getData()
+            ->where('product_id', '=', $productId)
+            ->delete();
+    }
 
     public static function deleteProductStores($productId): void
     {

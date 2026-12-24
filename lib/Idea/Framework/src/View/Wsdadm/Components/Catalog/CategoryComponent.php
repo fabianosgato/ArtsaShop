@@ -18,7 +18,7 @@
  */
 namespace Idea\Framework\View\Wsdadm\Components\Catalog;
 
-use Idea\Framework\Repository\Catalog\CatalogCategoryRepository;
+use Idea\Framework\Repository\Catalog\Category\CatalogCategoryRepository;
 
 class CategoryComponent
 {

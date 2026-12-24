@@ -26,7 +26,7 @@ use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Idea\Framework\Admin\Grids\Grid;
-use Idea\Framework\Repository\Catalog\CatalogProductStatusRepository;
+use Idea\Framework\Repository\Catalog\Status\CatalogProductStatusRepository;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 

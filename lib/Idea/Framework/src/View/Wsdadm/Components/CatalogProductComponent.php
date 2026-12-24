@@ -20,7 +20,7 @@ namespace Idea\Framework\View\Wsdadm\Components;
 
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Concerns\InteractsWithForms;
-use Idea\Framework\Repository\Catalog\CatalogProductAttributeRepository;
+use Idea\Framework\Repository\Catalog\Attribute\CatalogProductAttributeRepository;
 use Idea\Framework\Repository\Eav\EavAttributesRepository;
 
 class CatalogProductComponent

@@ -25,7 +25,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
-use Idea\Framework\Repository\Brand\CatalogProductBrandRepository;
+use Idea\Framework\Repository\Catalog\Brand\CatalogProductBrandRepository;
 use Idea\Framework\Repository\System\SysUrlRewriteRepository;
 use Idea\Framework\View\Wsdadm\Components\FormComponent;
 use Idea\Framework\View\Wsdadm\Concerns\HasSeoForm;

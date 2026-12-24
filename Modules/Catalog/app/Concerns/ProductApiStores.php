@@ -18,7 +18,7 @@
  */
 namespace Modules\Catalog\Concerns;
 
-use Idea\Framework\Repository\Catalog\CatalogProductStoreRepository;
+use Idea\Framework\Repository\Catalog\Store\CatalogProductStoreRepository;
 use Modules\System\Transformers\StoresResource;
 
 trait ProductApiStores

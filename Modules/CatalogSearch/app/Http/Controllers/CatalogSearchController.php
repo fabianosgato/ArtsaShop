@@ -31,6 +31,12 @@ class CatalogSearchController extends Controller
 
     use HasSeoResponse;
 
+    public function __construct(
+        protected CatalogProductsRepository $catalogProductsRepository,
+    ) {
+
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -85,7 +91,7 @@ class CatalogSearchController extends Controller
             ]);
         }
 
-        $products = CatalogProductsRepository::searchProductsSuggestion(
+        $products = $this->catalogProductsRepository->searchProductsSuggestion(
             word: $word
         );
 

@@ -28,9 +28,4 @@ class SysLogsRepository extends AbstractRepository
 
     protected static $model = SysLog::class;
 
-    public static function getData()
-    {
-        return self::loadModel()::query();
-    }
-
 }
