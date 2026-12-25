@@ -130,6 +130,23 @@ final class CatalogProductGrid extends Grid
                         'class' => 'adm-wd-30'
                     ]),
 
+                TextColumn::make('product_type')
+                    ->label("Tipo do Produto")
+                    ->wrap()
+                    ->toggleable(false)
+                    ->verticallyAlignCenter()
+                    ->alignCenter()
+                    ->searchable(false)
+                    ->formatStateUsing(function (string $state): string {
+                        return match ($state) {
+                            'configurable' => 'Configurável',
+                            default => 'Simples',
+                        };
+                    })
+                    ->extraHeaderAttributes([
+                        'class' => 'adm-wd-30'
+                    ]),
+
                 TextColumn::make('updated_at')
                     ->label("Atualizado em")
                     ->verticallyAlignCenter()

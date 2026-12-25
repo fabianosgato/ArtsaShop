@@ -25,6 +25,7 @@ use Idea\Framework\Repository\Eav\EavAttributesRepository;
 use Idea\Framework\Repository\Eav\EavEntityAttributeOptionRepository;
 use Idea\Framework\Repository\Eav\EavEntityAttributeRepository;
 use Illuminate\Support\Str;
+use Modules\Eav\Enums\FrontendInputType;
 
 class EavAttributeService
 {
@@ -47,6 +48,7 @@ class EavAttributeService
             'is_visible' => $attributeData['is_visible'] ?? false,
             'is_searchable' => $attributeData['is_searchable'] ?? false,
             'is_required' => $attributeData['is_required'] ?? false,
+            'is_configurable' => in_array($attributeData['frontend_input'] ?? null, [FrontendInputType::SELECT->value]) && !empty($attributeData['is_configurable']) ? 1 : 0,
             'default_value' => $attributeData['default_value'] ?? null
         ]);
 

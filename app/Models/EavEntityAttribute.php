@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool|null $is_visible
  * @property bool|null $is_searchable
  * @property bool $is_required
+ * @property bool $is_configurable
  * @property string|null $default_value
  * @property string|null $values
  * @property Carbon $created_at
@@ -43,7 +44,8 @@ class EavEntityAttribute extends Model
 		'sort_order' => 'int',
 		'is_visible' => 'bool',
 		'is_searchable' => 'bool',
-		'is_required' => 'bool'
+		'is_required' => 'bool',
+		'is_configurable' => 'bool'
 	];
 
 	protected $fillable = [
@@ -54,6 +56,7 @@ class EavEntityAttribute extends Model
 		'is_visible',
 		'is_searchable',
 		'is_required',
+		'is_configurable',
 		'default_value',
 		'values'
 	];

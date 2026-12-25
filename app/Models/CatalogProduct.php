@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $attribute_set_id
  * @property int $brand_id
  * @property int $status_id
+ * @property string $product_type
  * @property string $sku
  * @property string|null $ean
  * @property string $name
@@ -62,6 +63,7 @@ class CatalogProduct extends Model implements SeoAware
 		'attribute_set_id' => 'int',
 		'brand_id' => 'int',
 		'status_id' => 'int',
+		'product_type' => 'string',
 		'qty' => 'int',
 		'manufacturing_time' => 'int',
 		'weight' => 'float',
@@ -76,6 +78,7 @@ class CatalogProduct extends Model implements SeoAware
 		'attribute_set_id',
 		'brand_id',
 		'status_id',
+		'product_type',
 		'sku',
 		'ean',
 		'name',

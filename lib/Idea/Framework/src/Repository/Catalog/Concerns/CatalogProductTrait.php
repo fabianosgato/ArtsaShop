@@ -29,6 +29,7 @@ trait CatalogProductTrait
     {
         return [
             'catalog_product.product_id',
+            'catalog_product.product_type',
             'catalog_product.sku',
             'catalog_product.name',
             'catalog_product.image',
@@ -49,6 +50,7 @@ trait CatalogProductTrait
             'catalog_product.attribute_set_id',
             'catalog_product.brand_id',
             'catalog_product.status_id',
+            'catalog_product.product_type',
             'catalog_product.sku',
             'catalog_product.name',
             'catalog_product.video_url',

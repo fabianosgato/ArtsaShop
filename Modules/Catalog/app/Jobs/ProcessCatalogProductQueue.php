@@ -41,21 +41,12 @@ class ProcessCatalogProductQueue implements ShouldQueue
     public int $timeout = 300;
 
     /**
-     * Create a new job instance.
-     */
-    public function __construct(
-        protected CatalogProductQueueService $catalogProductQueueService
-    )
-    {
-    }
-
-    /**
      * Execute the job.
      * @throws \Exception
      */
     public function handle(): void
     {
-        $this->catalogProductQueueService->processQueue();
+        app(CatalogProductQueueService::class)->processQueue();
     }
 
 }

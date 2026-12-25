@@ -163,6 +163,15 @@ class EavAttributeForm extends FormComponent
                         ->boolean()
                         ->required(),
 
+                    // Só aparece na edição e apenas para atributos do tipo Select
+                    Radio::make('is_configurable')
+                        ->label('Utilizar Para Criar Produtos Configuráveis')
+                        ->helperText('Quando Habilitado, este atributo pode ser utilizado para criar produtos configuráveis')
+                        ->boolean()
+                        ->required()
+                        ->default(0)
+                        ->visible(fn(Get $get) => !empty($get('entity_attribute_id')) && $get('frontend_input') === FrontendInputType::SELECT->value),
+
                     Radio::make('is_filterable')
                         ->label('Usado nos filtros do site')
                         ->helperText('Quando Habilitado, é usado como filtro na lateral do site')
@@ -190,7 +199,7 @@ class EavAttributeForm extends FormComponent
                         ->live()
                         ->required(),
 
-                    // Campo "valor padrão" quando o tipo do campo for boolean
+                    // "valor padrão" quando o tipo do campo for boolean
                     Radio::make('default_value')
                         ->label('Valor Padrão')
                         ->boolean()
@@ -266,6 +275,13 @@ class EavAttributeForm extends FormComponent
         $eavAttribute = EavAttributeService::saveOrUpdateAttributes(
             attributeData: $data
         );
+
+        // Apenas atributos do tipo Select podem ser configuráveis.
+        // Outros tipos forçam is_configurable = 0 (integridade da coluna frontend_input).
+        if (!empty($data['entity_attribute_id']) && ($data['frontend_input'] ?? '') !== FrontendInputType::SELECT->value) {
+            \App\Models\EavEntityAttribute::where('entity_attribute_id', $data['entity_attribute_id'])
+                ->update(['is_configurable' => 0]);
+        }
 
         if (!empty($data['attribute_id'])) {
             Session::flash('success', 'Atributo atualizado com sucesso!');

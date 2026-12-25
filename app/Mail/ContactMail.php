@@ -24,7 +24,10 @@ class ContactMail extends Mailable
     {
 
         return new Envelope(
-            from: new Address('fabianogattoti@gmail.com', 'ArtisaShop'),
+            from: new Address(
+                address: getConfigData('general/store_information/address'),
+                name: getConfigData('general/store_information/name')
+            ),
             replyTo: [
                 new Address(
                     $this->data['email_address'],

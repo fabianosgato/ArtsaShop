@@ -28,10 +28,10 @@ class ForgotPasswordMail extends Mailable
     {
         return new Envelope(
             from: new Address(
-                address: $this->from['address'],
-                name: $this->from['name']
+                address: getConfigData('general/store_information/address'),
+                name: getConfigData('general/store_information/name')
             ),
-            subject: 'Troca de senha',
+            subject: getConfigData('general/store_information/name') . ' :: Troca de senha',
         );
     }
 

@@ -141,6 +141,15 @@ class CatalogProductForm extends FormComponent
                             TextInput::make('video_url')
                                 ->label('URL do Video do YouTube'),
 
+                            Select::make('product_type')
+                                ->label('Tipo do Produto')
+                                ->options([
+                                    'simple' => 'Simples',
+                                    'configurable' => 'Configurável',
+                                ])
+                                ->default('simple')
+                                ->required(),
+
                         ])
                         ->columns(1)
                         ->extraAttributes([
