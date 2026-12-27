@@ -30,6 +30,7 @@ trait CatalogProductTrait
         return [
             'catalog_product.product_id',
             'catalog_product.product_type',
+            'catalog_product.parent_id',
             'catalog_product.sku',
             'catalog_product.name',
             'catalog_product.image',
@@ -51,6 +52,7 @@ trait CatalogProductTrait
             'catalog_product.brand_id',
             'catalog_product.status_id',
             'catalog_product.product_type',
+            'catalog_product.parent_id',
             'catalog_product.sku',
             'catalog_product.name',
             'catalog_product.video_url',
@@ -66,6 +68,7 @@ trait CatalogProductTrait
             'catalog_product.length',
             'catalog_product.image',
             'catalog_product.thumbnail',
+            'catalog_product.manufacturing_time',
             'catalog_product.is_excluded',
             'catalog_product.updated_at',
             'eav_attributes_set.attribute_set_key',

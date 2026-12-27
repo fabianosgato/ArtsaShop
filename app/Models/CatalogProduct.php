@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $brand_id
  * @property int $status_id
  * @property string $product_type
+ * @property int|null $parent_id
  * @property string $sku
  * @property string|null $ean
  * @property string $name
@@ -64,6 +65,7 @@ class CatalogProduct extends Model implements SeoAware
 		'brand_id' => 'int',
 		'status_id' => 'int',
 		'product_type' => 'string',
+		'parent_id' => 'int',
 		'qty' => 'int',
 		'manufacturing_time' => 'int',
 		'weight' => 'float',
@@ -79,6 +81,7 @@ class CatalogProduct extends Model implements SeoAware
 		'brand_id',
 		'status_id',
 		'product_type',
+		'parent_id',
 		'sku',
 		'ean',
 		'name',
@@ -179,6 +182,16 @@ class CatalogProduct extends Model implements SeoAware
 	public function catalog_product_prices()
 	{
 		return $this->hasMany(CatalogProductPrice::class, 'product_id');
+	}
+
+	public function parent()
+	{
+		return $this->belongsTo(CatalogProduct::class, 'parent_id', 'product_id');
+	}
+
+	public function children()
+	{
+		return $this->hasMany(CatalogProduct::class, 'parent_id', 'product_id');
 	}
 
 	public function catalog_product_queue()

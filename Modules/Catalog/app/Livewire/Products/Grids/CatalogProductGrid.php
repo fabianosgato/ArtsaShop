@@ -34,6 +34,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Idea\Framework\Admin\Grids\Grid;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
 use Idea\Framework\Repository\Eav\EavAttributeSetRepository;
+use Idea\Framework\Repository\Eav\EavEntityAttributeRepository;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
@@ -61,6 +62,14 @@ final class CatalogProductGrid extends Grid
                     ->extraImgAttributes(['loading' => 'lazy'])
                     ->extraHeaderAttributes([
                         'class' => 'adm-wd-30'
+                    ]),
+
+                TextColumn::make('product_type')
+                    ->label("Tipo")
+                    ->toggleable(false)
+                    ->searchable(['catalog_product.product_type'])
+                    ->extraHeaderAttributes([
+                        'class' => 'adm-wd-40'
                     ]),
 
                 TextColumn::make('sku')
@@ -235,6 +244,62 @@ final class CatalogProductGrid extends Grid
             ->toolbarActions([
 
                 BulkActionGroup::make([
+
+                    // Ação de atualização em massa do Tipo do Produto
+                    BulkAction::make('updateProductType')
+                        ->label("Alterar Tipo do Produto")
+                        ->icon('heroicon-o-shield-check')
+                        ->form([
+                            Select::make('product_type')
+                                ->label('Tipo do Produto')
+                                ->options([
+                                    'simple' => 'Simples',
+                                    'configurable' => 'Configurável',
+                                ])
+                                ->required()
+                        ])
+                        ->action(function (Collection $records, array $data): void {
+                            $targetType = $data['product_type'];
+                            $skipped = 0;
+                            $updated = 0;
+
+                            foreach ($records as $record) {
+                                // Quando o tipo alvo for Configurável, apenas produtos cujo
+                                // grupo de atributos possua um atributo Select com
+                                // is_configurable = 1 podem ser alterados.
+                                if ($targetType === 'configurable'
+                                    && !EavEntityAttributeRepository::hasConfigurableAttribute(
+                                        attributeSetId: (int) $record->attribute_set_id
+                                    )
+                                ) {
+                                    $skipped++;
+                                    continue;
+                                }
+
+                                CatalogProductsRepository::updateProduct(
+                                    id: (int) $record->product_id,
+                                    attributes: [
+                                        'product_type' => $targetType,
+                                        'sku' => $record->sku,
+                                    ]
+                                );
+                                $updated++;
+                            }
+
+                            if ($skipped > 0) {
+                                Notification::make()
+                                    ->warning()
+                                    ->title('Tipo do Produto Atualizado Parcialmente')
+                                    ->body("{$updated} produto(s) atualizado(s) e {$skipped} produto(s) não possuiam atributo configurável para alteração.")
+                                    ->send();
+                            } else {
+                                Notification::make()
+                                    ->success()
+                                    ->title('Tipo do Produto Atualizado')
+                                    ->body("{$updated} produto(s) atualizado(s) com sucesso.")
+                                    ->send();
+                            }
+                        }),
 
                     BulkAction::make('updateAttributeSets')
                         ->label("Alterar Grupo de Atributos")

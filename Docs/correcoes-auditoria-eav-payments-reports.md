@@ -134,7 +134,7 @@ public static function getProductsByAttributeSetId(int $attributeSetId): array
 
 ---
 
-### 6. Novos Testes (6 arquivos, 20 testes, 51 assertions)
+**### 6. Novos Testes (6 arquivos, 20 testes, 51 assertions)
 
 | Arquivo | Testes | Cobertura |
 |---------|--------|-----------|
@@ -143,7 +143,7 @@ public static function getProductsByAttributeSetId(int $attributeSetId): array
 | `tests/Feature/Eav/EavAttributeSetMultiStoreTest.php` | 2 | `getProductsByAttributeSetId` e `deleteByAttributeSet` ignoram escopo de loja atual |
 | `tests/Feature/Catalog/CatalogProductAttributeBatchTest.php` | 5 | `updateAttributesBatch()`: cria, atualiza, ignora produto/set desconhecidos, array vazio |
 | `tests/Feature/Catalog/CatalogProductMediaStorePricesRepositoryTest.php` | 4 | CRUD de mídia, loja do produto, `getPriceRange()` com/sem categoria |
-| `tests/Feature/Catalog/CatalogSearchTest.php` | 4 | `SearchRepository::searchProductsPagination`, rotas `catalogsearch.result` e `catalogsearch.suggestions` |
+| `tests/Feature/Catalog/CatalogSearchTest.php` | 4 | `SearchRepository::searchProductsPagination`, rotas `catalogsearch.result` e `catalogsearch.suggestions` |**
 
 ---
 

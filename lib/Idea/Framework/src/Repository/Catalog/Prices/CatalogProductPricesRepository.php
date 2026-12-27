@@ -78,7 +78,12 @@ class CatalogProductPricesRepository extends AbstractRepository
 
             } else {
                 // Cria os preços do produto
-                self::loadModel()::query()->create($attributes);
+                self::firstOrCreate(
+                    attributes: [
+                        'product_id' => $productId,
+                    ],
+                    values:$attributes
+                );
 
             }
 

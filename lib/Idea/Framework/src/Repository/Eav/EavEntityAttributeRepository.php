@@ -41,14 +41,14 @@ class EavEntityAttributeRepository extends AbstractRepository
         $query->where(
             column: 'attribute_set_id',
             operator: '=',
-            value:$attributeSetId
+            value: $attributeSetId
         );
 
         // Filtra pelo atributo
         $query->where(
             column: 'attribute_id',
             operator: '=',
-            value:$attributeId
+            value: $attributeId
         );
 
         $entityAttribute = $query->first();
@@ -75,15 +75,23 @@ class EavEntityAttributeRepository extends AbstractRepository
      */
     public static function saveOrUpdate($attributeEntityData): ?EavEntityAttribute
     {
+        // Serializa valores que são arrays para string (JSON), evitando
+        // "Array to string conversion" ao fazer bind no PDO.
+        $data = $attributeEntityData;
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                $data[$key] = json_encode($value);
+            }
+        }
 
         // Insere/Atualiza os dados dos Valores do Atributo
         return self::getData()->updateOrCreate(
             attributes: [
-                'attribute_id' => $attributeEntityData['attribute_id'],
-                'attribute_set_id' => $attributeEntityData['attribute_set_id'],
+                'attribute_id' => $data['attribute_id'],
+                'attribute_set_id' => $data['attribute_set_id'],
 
             ],
-            values: $attributeEntityData
+            values: $data
         );
 
     }
@@ -104,6 +112,56 @@ class EavEntityAttributeRepository extends AbstractRepository
     }
 
     /**
+     * Verifica se o grupo de atributos possui ao menos um atributo do tipo
+     * Select com a opção "Utilizar Para Criar Produtos Configuráveis" ativa.
+     * @param int $attributeSetId
+     * @return bool
+     */
+    public static function hasConfigurableAttribute(int $attributeSetId): bool
+    {
+        return (bool)self::getData()
+            ->where('attribute_set_id', '=', $attributeSetId)
+            ->where('frontend_input', '=', 'select')
+            ->where('is_configurable', '=', 1)
+            ->exists();
+    }
+
+    /**
+     * Retorna os atributos configuráveis (frontend_input = 'select' e is_configurable = 1)
+     * de um grupo de atributos, indexados por attribute_id.
+     * @param int $attributeSetId
+     * @return \Illuminate\Database\Eloquent\Collection|null
+     */
+    public static function getConfigurableAttributes(int $attributeSetId): ?\Illuminate\Database\Eloquent\Collection
+    {
+
+        $eavAttributes = app(EavAttributesRepository::class)->getAttributesBySetId(
+            attributeSetId: $attributeSetId
+        );
+
+        if ($eavAttributes->exists()) {
+            $eavAttributes
+                ->where('frontend_input', '=', 'select')
+                ->where('is_configurable', '=', 1)
+                ->get([
+                    'entity_attribute_id',
+                    'attribute_id',
+                    'frontend_input',
+                    'attribute_code',
+                    'attribute_label',
+                    'sort_order'
+                ])
+                ->keyBy('attribute_id');
+
+            return $eavAttributes->get();
+
+        }
+
+        return null;
+
+    }
+
+    /**
      * Retorna os valores de um atributo
      * @param int $attributeId
      * @param int $attributeSetId
@@ -120,13 +178,13 @@ class EavEntityAttributeRepository extends AbstractRepository
         $query->where(
             column: 'attribute_set_id',
             operator: '=',
-            value:$attributeSetId
+            value: $attributeSetId
         );
 
         $query->where(
             column: 'attribute_id',
             operator: '=',
-            value:$attributeId
+            value: $attributeId
         );
 
         $attributeValue = $query->get()->first();

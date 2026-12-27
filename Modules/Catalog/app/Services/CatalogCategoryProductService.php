@@ -140,7 +140,7 @@ class CatalogCategoryProductService
         if ($catalogCategory) {
 
             // Cria a relação do produto com a Categoria
-            CatalogCategoryProductRepository::firstOrCreate(
+            app(CatalogCategoryProductRepository::class)->firstOrCreate(
                 attributes: [
                     'category_id' => $catalogCategory->entity_id,
                     'product_id' => $productId,
@@ -151,6 +151,7 @@ class CatalogCategoryProductService
             );
 
             if (! $isLast) {
+                // Metodo recursivo para cadastrar todas as categorias
                 self::saveProductCategories(
                     productId: $productId,
                     path: $parts[1],

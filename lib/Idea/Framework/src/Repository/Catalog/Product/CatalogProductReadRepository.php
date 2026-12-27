@@ -43,6 +43,7 @@ class CatalogProductReadRepository extends AbstractRepository
     {
 
         $catalogProduct = self::loadModel()::query()
+            ->withoutGlobalScope('store')
             ->where(
                 column: 'sku',
                 operator: '=',
@@ -131,6 +132,7 @@ class CatalogProductReadRepository extends AbstractRepository
             'catalog_product.thumbnail',
             'catalog_product.is_excluded',
             'catalog_product.updated_at',
+            'catalog_product.parent_id',
             'eav_attributes_set.attribute_set_key',
             'eav_attributes_set.attribute_set_name',
             'catalog_product_category.category_name',
@@ -203,6 +205,9 @@ class CatalogProductReadRepository extends AbstractRepository
             'catalog_product.slug_key',
         ]);
 
+        // Produtos filhos (variações) não aparecem em buscas públicas
+        $query->whereNull('catalog_product.parent_id');
+
         // Ordenação
         $query->orderByDesc('catalog_product.name');
 
@@ -272,6 +277,9 @@ class CatalogProductReadRepository extends AbstractRepository
             operator: '=',
             second: 'catalog_product.product_id'
         );
+
+        // Produtos filhos (variações) não aparecem em listagens públicas
+        $query->whereNull('catalog_product.parent_id');
 
         return $query;
 
@@ -664,7 +672,7 @@ class CatalogProductReadRepository extends AbstractRepository
     {
 
         // Inicializa a query do produto
-        $query = self::getProducts();
+        $query = self::getProducts()->withoutGlobalScope('store');
 
         // Adiciona o nome da Categoria ao select
         $query->addSelect(
@@ -704,6 +712,7 @@ class CatalogProductReadRepository extends AbstractRepository
 
         // Query completa do produto (joins de marca, preço, status, categoria...)
         return self::getProducts()
+            ->withoutGlobalScope('store')
             ->where(
                 column: 'catalog_product.sku',
                 operator: '=',
@@ -747,6 +756,51 @@ class CatalogProductReadRepository extends AbstractRepository
 
         return $query;
 
+    }
+
+    /**
+     * Retorna os produtos filhos (variações) do produto configurável.
+     * @param int $parentId
+     * @return array
+     */
+    public static function getChildren(int $parentId): array
+    {
+
+        return self::getProducts(
+            columns: [
+                'catalog_product.product_id',
+                'catalog_product.sku',
+                'catalog_product.name',
+                'catalog_product.qty',
+                'catalog_product.weight',
+                'catalog_product.ean',
+                'catalog_product_prices.price',
+            ]
+        )->where(
+            column: 'catalog_product.parent_id',
+            operator: '=',
+            value: $parentId
+        )
+        ->orderBy('catalog_product.product_id', 'asc')
+        ->get()
+        ->toArray();
+    }
+
+    /**
+     * Conta os produtos filhos (variações) de um produto configurável.
+     * @param int $parentId
+     * @return int
+     */
+    public static function countChildren(int $parentId): int
+    {
+        return (int) self::loadModel()::query()
+            ->withoutGlobalScope('store')
+            ->where(
+                column: 'catalog_product.parent_id',
+                operator: '=',
+                value: $parentId
+            )
+            ->count();
     }
 
 }

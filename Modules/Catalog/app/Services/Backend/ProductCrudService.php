@@ -24,6 +24,7 @@ use Idea\Framework\Repository\Catalog\Brand\CatalogProductBrandRepository;
 use Idea\Framework\Repository\Catalog\CatalogProductsRepository;
 use Idea\Framework\Repository\Catalog\Category\CatalogProductCategoryRepository;
 use Idea\Framework\Repository\Catalog\Prices\CatalogProductPricesRepository;
+use Idea\Framework\Repository\Catalog\Product\CatalogProductReadRepository;
 use Idea\Framework\Repository\Catalog\Store\CatalogProductStoreRepository;
 use Idea\Framework\Repository\Catalog\Tags\CatalogProductTagRepository;
 use Idea\Framework\Repository\Eav\EavAttributeSetRepository;
@@ -96,44 +97,51 @@ class ProductCrudService extends CatalogProductService
      * @param $catalogProductBrand
      * @return array
      */
-    private function productPayload($payload, $payloadSku, $eavAttributeSet, $catalogProductBrand): array
+    private function productAttributes($payload, $eavAttributeSet, $catalogProductBrand): array
     {
 
-        return [
+        $attributes = [
             'status_id' => $this->productStatusId(
-                productQuantity: $payloadSku['stock']['qty']
+                productQuantity: $payload['qty']
             ),
             'attribute_set_id' => $eavAttributeSet['attribute_set_id'],
             'brand_id' => $catalogProductBrand['brandId'],
-            'sku' => $payloadSku['productSku'],
+            'product_type' => $payload['productType'],
+            'sku' => $payload['productSku'],
             'name' => $payload['name'],
             'description' => $payload['description'],
             'short_description' => $payload['shortDescription'],
             'slug_key' => Str::slug($payload['name']),
-            'qty' => $payloadSku['stock']['qty'],
-            'manufacturing_time' => $payload['manufacturing_time'],
-            'weight' => $payloadSku['dimensions']['weight'],
+            'qty' => $payload['qty'],
+            'manufacturing_time' => $payload['manufacturingTime'] ?? 0,
+            'weight' => $payload['dimensions']['weight'],
             'volume_weight' => self::calculateVolumeWeight(
-                height: (float) $payloadSku['dimensions']['height'],
-                width: (float) $payloadSku['dimensions']['width'],
-                length: (float) $payloadSku['dimensions']['length'],
+                height: (float) $payload['dimensions']['height'],
+                width: (float) $payload['dimensions']['width'],
+                length: (float) $payload['dimensions']['length'],
             ),
-            'height' => $payloadSku['dimensions']['height'],
-            'width' => $payloadSku['dimensions']['width'],
-            'length' => $payloadSku['dimensions']['length'],
+            'height' => $payload['dimensions']['height'],
+            'width' => $payload['dimensions']['width'],
+            'length' => $payload['dimensions']['length'],
             'video_url' => $payload['videoUrl'],
-            'ean' => $payloadSku['ean']
+            'ean' => $payload['ean']
         ];
+
+        // Adiciona parent_id quando o produto é filho (configurável)
+        if (isset($payload['parent_id'])) {
+            $attributes['parent_id'] = $payload['parent_id'];
+        }
+
+        return $attributes;
 
     }
 
     /**
      * Valida os dados do produto
      * @param array $data
-     * @return \App\Models\CatalogProduct|null
-     * @throws \Throwable
+     * @return array
      */
-    public function saveCatalogProduct(array $data): ?CatalogProduct
+    public function buildProductPayload(array $data): array
     {
 
         if (isset($data['sku'])) {
@@ -148,16 +156,30 @@ class ProductCrudService extends CatalogProductService
 
             // Interrompe quando o Grupo de Atributos não existe
             if (empty($eavAttribute)) {
-                return null;
+                return [];
             }
 
             // Monta um array com os dados para salvar o produto
             $payload = [
                 'name' => $data['name'],
+                'productType' => $data['product_type'],
+                'productSku' => $data['sku'],
+                'ean' => $data['product_type'] == 'simple' ? $data['ean'] : null,
                 'description' => $data['description'],
                 'shortDescription' => $data['short_description'],
                 'videoUrl' => $data['video_url'],
-                'manufacturing_time' => $data['manufacturing_time'],
+                'manufacturingTime' => $data['manufacturing_time'],
+                'qty' => $data['qty'],
+                'dimensions' => [
+                    'height' => $data['height'],
+                    'length' => $data['length'],
+                    'width' => $data['width'],
+                    'weight' => $data['weight'],
+                ],
+                'prices' => [
+                    'price' => $data['price'],
+                    'finalPrice' => $data['final_price'],
+                ],
                 'attributeSet' => [
                     'attributeSetKey' => $eavAttribute['attribute_set_key'],
                     'attributeSetName' => $eavAttribute['attribute_set_name']
@@ -175,60 +197,46 @@ class ProductCrudService extends CatalogProductService
                     }
                 }
 
-            // Monta o payload do SKU
-            $payload['skus'][$data['sku']] = [
-                'productSku' => $data['sku'],
-                'ean' => $data['ean'],
-                'prices' => [
-                    'price' => $data['price'],
-                    'finalPrice' => $data['final_price'],
-                ],
-                'stock' => [
-                    'qty' => $data['qty'],
-                    'manufacturingTime' => $data['manufacturing_time']
-                ],
-                'dimensions' => [
-                    'height' => $data['height'],
-                    'length' => $data['length'],
-                    'width' => $data['width'],
-                    'weight' => $data['weight'],
-                ]
-            ];
-
             // Retorna os atributos do produto
             $attributes = EavAttributesRepository::getAttributesBySetId($eavAttribute['attribute_set_id'])->get();
+
+            if ($attributes) {
+                foreach ($attributes as $attribute) {
+                    if (!$attribute['is_configurable']) {
+                        if (!empty($data["attributes_{$attribute['attribute_code']}"])) {
+                            $payload['attributes'][] = [
+                                'attributeCode' => $attribute['attribute_code'],
+                                'attributeValue' => $data["attributes_{$attribute['attribute_code']}"],
+                            ];
+                        }
+                    }
+                }
+            }
+
+            if (isset($data['images'])) {
+
+                // Valida o array de imagens
+                if (count($data['images']) == 0) {
+                    $payload['images'] = [];
+                } else {
+                    foreach ($data['images'] as $image) {
+                        $payload['images'][] = $image;
+                    }
+                }
+            } else {
+                $payload['images'] = [];
+            }
 
             // Tags selecionadas no form (IDs): sempre presentes no payload do admin,
             // permitindo distinguir 'não enviado' de 'todas removidas' (array vazio)
             $payload['tags'] = array_map('intval', (array) ($data['tags'] ?? []));
 
-            if ($attributes) {
-                foreach ($attributes as $attribute) {
-                    $payload['skus'][$data['sku']]['attributes'][] = [
-                        'attributeCode' => $attribute['attribute_code'],
-                        'attributeValue' => $data["attributes_{$attribute['attribute_code']}"],
-                    ];
-                }
-            }
-
-            // Valida o array de imagens
-            if (count($data['images']) == 0) {
-                $payload['skus'][$data['sku']]['images'] = [];
-            } else {
-                foreach ($data['images'] as $image) {
-                    $payload['skus'][$data['sku']]['images'][] = $image;
-                }
-            }
-
             // Retorna as informações do produto salvas
-            return self::saveOrUpdate(
-                productSku: $data['sku'],
-                payload: $payload
-            );
+            return $payload;
 
         }
 
-        return null;
+        return [];
 
     }
 
@@ -241,6 +249,10 @@ class ProductCrudService extends CatalogProductService
      */
     public function saveOrUpdate(string $productSku, array $payload): ?CatalogProduct
     {
+
+        if (empty($payload)) {
+            throw new \InvalidArgumentException("Dados do payload vazios.");
+        }
 
         DB::beginTransaction();
 
@@ -271,62 +283,60 @@ class ProductCrudService extends CatalogProductService
                 return null;
             }
 
+            // Retorna o produto base pelo SKU
             $product = $this->catalogProductsRepository->getBaseProduct($productSku);
 
-            foreach ($payload['skus'] as $skuData) {
+            // Valida se existe imagens
+            if (count($payload['images']) > 0)
+                $processImage = true;
 
-                // Valida se existe imagens
-                if (count($skuData['images']) > 0)
-                    $processImage = true;
+            // Cria os atributos de produto para inserir/atualizar
+            $productAttributes = self::productAttributes(
+                $payload,
+                $attributeSet,
+                $brand
+            );
 
-                // Cria os atributos de produto
-                $attributes = self::productPayload(
-                    $payload,
-                    $skuData,
-                    $attributeSet,
-                    $brand
+            // Usa updateOrCreate com SKU para evitar problemas de global scope de store
+            $product = CatalogProduct::query()
+                ->withoutGlobalScope('store')
+                ->updateOrCreate(
+                    attributes: ['sku' => $productAttributes['sku']],
+                    values: $productAttributes
                 );
 
-                if (!$product) {
-                    $product = $this->catalogProductsRepository->create($attributes);
-                } else {
-                    $product = $this->catalogProductsRepository->updateProduct($product->product_id, $attributes);
-                }
+            // Insere/Atualiza os Preços do produto
+            app(CatalogProductPricesRepository::class)::updatePrices(
+                productId: $product->product_id,
+                attributes: [
+                    'product_id' => $product->product_id,
+                    'price' => $payload['prices']['price'] ?? 0,
+                    'final_price' => $payload['prices']['finalPrice'] ?? 0
+                ]
+            );
 
-                // Insere/Atualiza os Preços do produto
-                CatalogProductPricesRepository::updatePrices(
-                    productId: $product->product_id,
-                    attributes: [
-                        'product_id' => $product->product_id,
-                        'price' => $skuData['prices']['price'] ?? 0,
-                        'final_price' => $skuData['prices']['finalPrice'] ?? 0
-                    ]
-                );
+            // Insere/Atualiza os atributos do produto
+            $this->catalogProductAttributeService->saveProductAttributeValues(
+                productId: $product->product_id,
+                attributeSetId: $attributeSet['attribute_set_id'],
+                payloadAttributes: $payload['attributes'] ?? []
+            );
 
-                // Insere/Atualiza os atributos do produto
-                $this->catalogProductAttributeService->saveProductAttributeValues(
-                    productId: $product->product_id,
-                    attributeSetId: $attributeSet['attribute_set_id'],
-                    payloadAttributes: $skuData['attributes'] ?? []
-                );
-
-                // Salva os dados na SysUrlRewrite
-                SysUrlRewriteRepository::saveUrlRewrite([
-                    'request_path' => $attributes['slug_key'],
-                    'target_path' => 'product/' . $product->product_id,
-                    'target_type' => 'product',
-                    'is_system' => 1,
-                ]);
-
-            }
+            // Salva os dados na SysUrlRewrite
+            app(SysUrlRewriteRepository::class)->saveUrlRewrite([
+                'request_path' => $productAttributes['slug_key'],
+                'target_path' => 'product/' . $product->product_id,
+                'target_type' => 'product',
+                'is_system' => 1,
+            ]);
 
             // stores
             if (!empty($payload['stores'])) {
 
-                CatalogProductStoreRepository::deleteProductStores($product->product_id);
+                app(CatalogProductStoreRepository::class)->deleteProductStores($product->product_id);
 
                 foreach ($payload['stores'] as $store) {
-                    CatalogProductStoreRepository::saveProductToStore(
+                    app(CatalogProductStoreRepository::class)->saveProductToStore(
                         storeHost: $store,
                         productId: $product->product_id
                     );
@@ -334,21 +344,21 @@ class ProductCrudService extends CatalogProductService
             }
 
             // Vincula o produto à categoria
-            CatalogCategoryProductService::saveProductCategories(
+            app(CatalogCategoryProductService::class)->saveProductCategories(
                 productId: $product->product_id,
                 path: $attributeSet['attribute_set_name'],
                 productSlug: $product->slug_key
             );
 
             // Retorna a ultima categoria do produto
-            $eavAttributesCategory = CatalogCategoryProductService::getCategoryByAttributeSetId(
-                attributeSetId: $attributeSet->attribute_set_id
+            $eavAttributesCategory = app(CatalogCategoryProductService::class)->getCategoryByAttributeSetId(
+                attributeSetId: $attributeSet['attribute_set_id']
             );
 
             if ($eavAttributesCategory) {
 
                 // Salva a ultima categoria do produto
-                CatalogProductCategoryRepository::saveOrUpdate(
+                app(CatalogProductCategoryRepository::class)->saveOrUpdate(
                     catalogProduct: $product,
                     attributes: [
                         'category_name' => $eavAttributesCategory->category,
@@ -357,7 +367,7 @@ class ProductCrudService extends CatalogProductService
                 );
 
                 // Tag do produto baseada na última categoria
-                $categoryTag = CatalogProductTagRepository::firstOrCreateByName(
+                $categoryTag = app(CatalogProductTagRepository::class)->firstOrCreateByName(
                     $eavAttributesCategory->category
                 );
 
@@ -367,7 +377,7 @@ class ProductCrudService extends CatalogProductService
             if (array_key_exists('tags', $payload)) {
 
                 // Sincroniza o conjunto completo (insere e remove)
-                CatalogProductsRepository::syncProductTags(
+                app(CatalogProductsRepository::class)->syncProductTags(
                     productId: $product->product_id,
                     tagIds: array_merge(
                         (array) $payload['tags'],
@@ -378,7 +388,7 @@ class ProductCrudService extends CatalogProductService
             } elseif (isset($categoryTag)) {
 
                 // Sem tags explícitas: apenas garante a tag da categoria
-                CatalogProductsRepository::syncTags(
+                app(CatalogProductsRepository::class)->syncTags(
                     $product->product_id,
                     $categoryTag->tag_name
                 );
@@ -426,6 +436,115 @@ class ProductCrudService extends CatalogProductService
             return CatalogProductsRepository::getProductById($product->product_id);
 
         } catch (Throwable $e) {
+            DB::rollBack();
+            throw $e;
+
+        }
+
+    }
+
+    /**
+     * Cria produtos filhos (variações) para um produto configurável em massa.
+     * Gera um registro em catalog_product para cada combinação de atributos configuráveis.
+     * @param int $parentId
+     * @param array $combinations Array de combinações, cada uma com 'sku', 'attribute_values' (array attribute_id => option_value), 'price', 'stock', 'ean'
+     * @return void
+     * @throws \Throwable
+     */
+    public function createConfigurableChildren(int $parentId, array $combinations): void
+    {
+
+        DB::beginTransaction();
+
+        try {
+
+            // Busca o produto pai para herdar dados
+            $parent = app(CatalogProductReadRepository::class)->getData()
+                ->withoutGlobalScope('store')
+                ->where('catalog_product.product_id', '=', $parentId)
+                ->first();
+
+            if (!$parent) {
+                throw new \InvalidArgumentException("Produto pai {$parentId} não encontrado.");
+            }
+
+            foreach ($combinations as $combination) {
+
+                // Cria o payload do produto
+                $productPayload = self::buildProductPayload($parent->toArray());
+
+                $sku = $combination['sku'] ?? null;
+                if (blank($sku)) {
+                    throw new \InvalidArgumentException('SKU é obrigatório para cada combinação.');
+                }
+
+                // Verifica se o SKU do produto filho já existe
+                $existingChild = CatalogProduct::query()
+                    ->withoutGlobalScope('store')
+                    ->where('sku', '=', $sku)
+                    ->first();
+
+                // Todos os produtos "filhos" devem ser simple
+                $productPayload['productType'] = 'simple';
+                $productPayload['parent_id'] = $parentId;
+
+                // Sobrescreve preço, estoque e EAN com os valores da combinação, se fornecidos
+                if (isset($combination['price'])) {
+                    $productPayload['prices']['price'] = $combination['price'];
+                    $productPayload['prices']['finalPrice'] = $combination['price'];
+                }
+                if (isset($combination['stock'])) {
+                    $productPayload['qty'] = $combination['stock'];
+                }
+                if (isset($combination['ean'])) {
+                    $productPayload['ean'] = $combination['ean'];
+                }
+
+                if ($existingChild) {
+
+                    // Se já existe sendo filho deste produto, atualiza preço/estoque/EAN
+                    if ($existingChild->parent_id === $parentId) {
+
+                        // Atualiza preço, estoque e EAN diretamente
+                        app(CatalogProductPricesRepository::class)->updatePrices(
+                            productId: $existingChild->product_id,
+                            attributes: [
+                                'product_id' => $existingChild->product_id,
+                                'price' => $productPayload['prices']['price'] ?? 0,
+                                'final_price' => $productPayload['prices']['finalPrice'] ?? 0
+                            ]
+                        );
+
+                        CatalogProduct::query()
+                            ->withoutGlobalScope('store')
+                            ->where('product_id', '=', $existingChild->product_id)
+                            ->update([
+                                'qty' => $productPayload['qty'] ?? 0,
+                                'ean' => $productPayload['ean'] ?? null,
+                                'updated_at' => now(),
+                            ]);
+
+                    } else {
+
+                        // SKU existe mas não é filho deste produto: erro
+                        throw new \InvalidArgumentException("SKU {$sku} já existe no sistema.");
+
+                    }
+
+                } else {
+
+                    // Filho novo: cria
+                    $productPayload['productSku'] = $sku;
+
+                    // Cria o produto
+                    self::saveOrUpdate($sku, $productPayload);
+
+                }
+
+            }
+
+            DB::commit();
+        } catch (\Throwable $e) {
             DB::rollBack();
             throw $e;
 

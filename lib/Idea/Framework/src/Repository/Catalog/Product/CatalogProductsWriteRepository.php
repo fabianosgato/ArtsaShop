@@ -221,6 +221,7 @@ class CatalogProductsWriteRepository extends AbstractRepository
         }
     }
 
+
     /**
      * Exclui os produtos de um grupo de atributos e seus dados relacionados.
      * @param int $eavAttributeSetId

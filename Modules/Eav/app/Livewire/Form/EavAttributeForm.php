@@ -19,6 +19,7 @@
 namespace Modules\Eav\Livewire\Form;
 
 use App\Models\EavAttribute;
+use App\Models\EavEntityAttribute;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
@@ -279,7 +280,7 @@ class EavAttributeForm extends FormComponent
         // Apenas atributos do tipo Select podem ser configuráveis.
         // Outros tipos forçam is_configurable = 0 (integridade da coluna frontend_input).
         if (!empty($data['entity_attribute_id']) && ($data['frontend_input'] ?? '') !== FrontendInputType::SELECT->value) {
-            \App\Models\EavEntityAttribute::where('entity_attribute_id', $data['entity_attribute_id'])
+            EavEntityAttribute::where('entity_attribute_id', $data['entity_attribute_id'])
                 ->update(['is_configurable' => 0]);
         }
 

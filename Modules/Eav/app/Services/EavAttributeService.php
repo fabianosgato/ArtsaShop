@@ -48,8 +48,14 @@ class EavAttributeService
             'is_visible' => $attributeData['is_visible'] ?? false,
             'is_searchable' => $attributeData['is_searchable'] ?? false,
             'is_required' => $attributeData['is_required'] ?? false,
-            'is_configurable' => in_array($attributeData['frontend_input'] ?? null, [FrontendInputType::SELECT->value]) && !empty($attributeData['is_configurable']) ? 1 : 0,
-            'default_value' => $attributeData['default_value'] ?? null
+            'is_configurable' => ($attributeData['frontend_input'] ?? null) == FrontendInputType::SELECT->value && !empty($attributeData['is_configurable']) ? 1 : 0,
+            'default_value' => $attributeData['default_value'] ?? null,
+            'values' => !empty($attributeData['options']) ? json_encode(array_map(function ($option) {
+                return [
+                    'id' => $option['eav_attribute_option_id'],
+                    'name' => $option['option_name'],
+                ];
+            }, $attributeData['options'])) : [],
         ]);
 
         if ($eavEntityAttribute) {
@@ -111,7 +117,7 @@ class EavAttributeService
 
             if (!$attributeData['is_system']) {
 
-                // Para atributos que não sao do sistema irá salvar apenas para o grupo específico
+                // Para atributos que não são do sistema salvará apenas para o grupo específico
                 self::saveEntityAttribute(
                     eavAttribute: $eavAttribute,
                     attributeSetId: $attributeData['attribute_set_id'],
@@ -120,12 +126,12 @@ class EavAttributeService
 
             } else {
 
-                // Para atributos que sao de sistema irá salvar em todos os grupos
+                // Para atributos que são de sistema salvará em todos os grupos
                 $attributeSets = EavAttributeSetRepository::getAttributeSets();
 
                 foreach ($attributeSets as $attributeSet) {
 
-                    // Para atributos que não sao do sistema irá salvar apenas para o grupo específico
+                    // Para atributos que não são do sistema salvará apenas para o grupo específico
                     self::saveEntityAttribute(
                         eavAttribute: $eavAttribute,
                         attributeSetId: $attributeSet->attribute_set_id,

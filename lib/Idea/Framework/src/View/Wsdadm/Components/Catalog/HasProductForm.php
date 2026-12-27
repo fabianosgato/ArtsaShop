@@ -114,10 +114,8 @@ trait HasProductForm
             FileUpload::make('images')
                 ->label("Imagens do Produto por ordem de exibição (Máximo de 5 imagens por produto, apenas imagens JPG)")
                 ->helperText("Permitido apenas imagens JPG")
-
                 ->imagePreviewHeight("250")
                 ->loadingIndicatorPosition('left')
-
                 ->acceptedFileTypes(['image/jpeg', 'image/jpg'])
                 ->disk('public')
                 ->directory('custom_images')
@@ -222,59 +220,60 @@ trait HasProductForm
 
             foreach ($eavAttributes->toArray() as $eavAttribute) {
 
-                if ($eavAttribute['frontend_input'] == 'text') {
+                // Não deve mostrar atributos configuráveis
+                if (!$eavAttribute['is_configurable']) {
 
-                    $schema[] = TextInput::make("attributes_{$eavAttribute['attribute_code']}")
-                        ->name("attributes_{$eavAttribute['attribute_code']}")
-                        ->label("{$eavAttribute['attribute_label']}")
-                        ->helperText(strip_tags($eavAttribute['note']))
-                        ->required($eavAttribute['is_required'])
-                        ->default(false);
+                    if ($eavAttribute['frontend_input'] == 'text') {
 
-                } else if ($eavAttribute['frontend_input'] == 'textarea') {
-                    $schema[] = Textarea::make("attributes_{$eavAttribute['attribute_code']}")
-                        ->name("attributes_{$eavAttribute['attribute_code']}")
-                        ->label("{$eavAttribute['attribute_label']}")
-                        ->helperText(strip_tags($eavAttribute['note']))
-                        ->required($eavAttribute['is_required'])
-                        ->default(false);
+                        $schema[] = TextInput::make("attributes_{$eavAttribute['attribute_code']}")
+                            ->name("attributes_{$eavAttribute['attribute_code']}")
+                            ->label("{$eavAttribute['attribute_label']}")
+                            ->helperText(strip_tags($eavAttribute['note']))
+                            ->required($eavAttribute['is_required'])
+                            ->default(false);
 
-                } else if ($eavAttribute['frontend_input'] == 'select') {
+                    } else if ($eavAttribute['frontend_input'] == 'textarea') {
+                        $schema[] = Textarea::make("attributes_{$eavAttribute['attribute_code']}")
+                            ->name("attributes_{$eavAttribute['attribute_code']}")
+                            ->label("{$eavAttribute['attribute_label']}")
+                            ->helperText(strip_tags($eavAttribute['note']))
+                            ->required($eavAttribute['is_required'])
+                            ->default(false);
 
-                    $schema[] = Select::make("attributes_{$eavAttribute['attribute_code']}")
-                        ->name("attributes_{$eavAttribute['attribute_code']}")
-                        ->label("{$eavAttribute['attribute_label']}")
-                        ->options(EavEntityAttributeOptionRepository::getOptionsArray(
-                            entityAttributeId: $eavAttribute['entity_attribute_id'],
-                            attributeId: $eavAttribute['attribute_id']
-                        ))
-                        ->required($eavAttribute['is_required']);
+                    } else if ($eavAttribute['frontend_input'] == 'select') {
 
-                } else if ($eavAttribute['frontend_input'] == 'select-options') {
+                        $schema[] = Select::make("attributes_{$eavAttribute['attribute_code']}")
+                            ->name("attributes_{$eavAttribute['attribute_code']}")
+                            ->label("{$eavAttribute['attribute_label']}")
+                            ->options(EavEntityAttributeOptionRepository::getOptionsArray(
+                                entityAttributeId: $eavAttribute['entity_attribute_id'],
+                                attributeId: $eavAttribute['attribute_id']
+                            ))
+                            ->required($eavAttribute['is_required']);
 
-                    $schema[] = Select::make("attributes_{$eavAttribute['attribute_code']}")
-                        ->name("attributes_{$eavAttribute['attribute_code']}")
-                        ->label("{$eavAttribute['attribute_label']}")
-                        ->options(EavEntityAttributeOptionRepository::getOptionsArray(
-                            entityAttributeId: $eavAttribute['entity_attribute_id'],
-                            attributeId: $eavAttribute['attribute_id']
-                        ))
-                        ->multiple()
-                        ->required($eavAttribute['is_required']);
+                    } else if ($eavAttribute['frontend_input'] == 'select-options') {
 
-                } else if ($eavAttribute['frontend_input'] == 'boolean') {
+                        $schema[] = Select::make("attributes_{$eavAttribute['attribute_code']}")
+                            ->name("attributes_{$eavAttribute['attribute_code']}")
+                            ->label("{$eavAttribute['attribute_label']}")
+                            ->options(EavEntityAttributeOptionRepository::getOptionsArray(
+                                entityAttributeId: $eavAttribute['entity_attribute_id'],
+                                attributeId: $eavAttribute['attribute_id']
+                            ))
+                            ->multiple()
+                            ->required($eavAttribute['is_required']);
 
-                    $schema[] = Radio::make("attributes_{$eavAttribute['attribute_code']}")
-                        ->name("attributes_{$eavAttribute['attribute_code']}")
-                        ->label("{$eavAttribute['attribute_label']}")
-                        ->boolean()
-                        ->required($eavAttribute['is_required']);
+                    } else if ($eavAttribute['frontend_input'] == 'boolean') {
 
+                        $schema[] = Radio::make("attributes_{$eavAttribute['attribute_code']}")
+                            ->name("attributes_{$eavAttribute['attribute_code']}")
+                            ->label("{$eavAttribute['attribute_label']}")
+                            ->boolean()
+                            ->required($eavAttribute['is_required']);
+
+                    }
                 }
-
             }
-
-
         }
 
         return $schema;
@@ -299,9 +298,10 @@ trait HasProductForm
                     ->prefix('R$')
                     ->mask(RawJs::make(<<<'JS'
                         $money($input, ',', '.', 2)
-                    JS))
-                    ->formatStateUsing(fn ($state) => ! $state ? null : number_format($state, 2, ',', '.'))
-                    ->dehydrateStateUsing(fn ($state) => (float) str_replace(['.', ','], ['', '.'], $state))
+                    JS
+                    ))
+                    ->formatStateUsing(fn($state) => !$state ? null : number_format($state, 2, ',', '.'))
+                    ->dehydrateStateUsing(fn($state) => (float)str_replace(['.', ','], ['', '.'], $state))
                     ->default(false),
 
                 TextInput::make("final_price")
@@ -312,9 +312,10 @@ trait HasProductForm
                     ->prefix('R$')
                     ->mask(RawJs::make(<<<'JS'
                         $money($input, ',', '.', 2)
-                    JS))
-                    ->formatStateUsing(fn ($state) => ! $state ? null : number_format($state, 2, ',', '.'))
-                    ->dehydrateStateUsing(fn ($state) => (float) str_replace(['.', ','], ['', '.'], $state))
+                    JS
+                    ))
+                    ->formatStateUsing(fn($state) => !$state ? null : number_format($state, 2, ',', '.'))
+                    ->dehydrateStateUsing(fn($state) => (float)str_replace(['.', ','], ['', '.'], $state))
                     ->default(false),
 
             ])->extraAttributes([

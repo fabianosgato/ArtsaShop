@@ -22,6 +22,7 @@ namespace Idea\Framework\Repository\Eav;
 
 use App\Models\EavAttribute;
 use Idea\Framework\Repository\AbstractRepository;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 class EavAttributesRepository extends AbstractRepository
@@ -29,7 +30,7 @@ class EavAttributesRepository extends AbstractRepository
 
     protected static $model = EavAttribute::class;
 
-    public static function getData(): \Illuminate\Database\Eloquent\Builder
+    public static function getData(): Builder
     {
 
         $query = self::loadModel()->query();
@@ -51,6 +52,7 @@ class EavAttributesRepository extends AbstractRepository
             'eav_entity_attribute.is_visible',
             'eav_entity_attribute.is_searchable',
             'eav_entity_attribute.is_required',
+            'eav_entity_attribute.is_configurable',
             'eav_entity_attribute.default_value',
             'eav_entity_attribute.values'
         ])
@@ -199,9 +201,9 @@ class EavAttributesRepository extends AbstractRepository
      * Retorna um array com os atributos de um grupo específico
      * @param $attributeSetId
      * @param bool $isVisible
-     * @return \Illuminate\Database\Eloquent\Builder|null
+     * @return \Illuminate\Database\Eloquent\Builder
      */
-    public static function getAttributesBySetId($attributeSetId, bool $isVisible = true): \Illuminate\Database\Eloquent\Builder
+    public static function getAttributesBySetId($attributeSetId, bool $isVisible = true): Builder
     {
 
         $eavAttribute = self::getData();
