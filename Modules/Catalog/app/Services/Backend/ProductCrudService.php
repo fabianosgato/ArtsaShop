@@ -487,6 +487,7 @@ class ProductCrudService extends CatalogProductService
                 // Todos os produtos "filhos" devem ser simple
                 $productPayload['productType'] = 'simple';
                 $productPayload['parent_id'] = $parentId;
+                $productPayload['productSku'] = $sku;
 
                 // Sobrescreve preço, estoque e EAN com os valores da combinação, se fornecidos
                 if (isset($combination['price'])) {
@@ -504,6 +505,13 @@ class ProductCrudService extends CatalogProductService
 
                     // Se já existe sendo filho deste produto, atualiza preço/estoque/EAN
                     if ($existingChild->parent_id === $parentId) {
+                        // Cria o produto
+                        self::saveOrUpdate($sku, $productPayload);
+
+                        dd(
+                            $sku,
+                            $productPayload
+                        );
 
                         // Atualiza preço, estoque e EAN diretamente
                         app(CatalogProductPricesRepository::class)->updatePrices(

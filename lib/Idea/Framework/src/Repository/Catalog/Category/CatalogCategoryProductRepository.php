@@ -19,11 +19,42 @@
 namespace Idea\Framework\Repository\Catalog\Category;
 
 use App\Models\CatalogCategoryProduct;
+use Idea\Framework\IdeaDebug;
 use Idea\Framework\Repository\AbstractRepository;
 
 class CatalogCategoryProductRepository extends AbstractRepository
 {
     protected static $model = CatalogCategoryProduct::class;
+
+    public function saveCategoryProduct(int $categoryId, int $productId, int $position): void
+    {
+
+        $exists = self::getData()->where(
+            column: 'category_id',
+            operator: '=',
+            value: $categoryId
+        )->where(
+            column: 'product_id',
+            operator: '=',
+            value: $productId
+        )->exists();
+
+        if (!$exists) {
+            self::getData()->insert([
+                'category_id' => $categoryId,
+                'product_id' => $productId,
+                'position' => $position
+            ]);
+
+            IdeaDebug::dump([
+                'category_id' => $categoryId,
+                'product_id' => $productId,
+                'position' => $position
+            ]);
+
+        }
+
+    }
 
     /**
      * Retorna os IDs de categorias (indexados por category_id) que possuem produtos.

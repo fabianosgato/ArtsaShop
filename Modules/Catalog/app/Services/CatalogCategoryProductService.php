@@ -140,14 +140,10 @@ class CatalogCategoryProductService
         if ($catalogCategory) {
 
             // Cria a relação do produto com a Categoria
-            app(CatalogCategoryProductRepository::class)->firstOrCreate(
-                attributes: [
-                    'category_id' => $catalogCategory->entity_id,
-                    'product_id' => $productId,
-                ],
-                values: [
-                    'position' => 0,
-                ]
+            app(CatalogCategoryProductRepository::class)->saveCategoryProduct(
+                categoryId:  $catalogCategory->entity_id,
+                productId: $productId,
+                position: 0
             );
 
             if (! $isLast) {
