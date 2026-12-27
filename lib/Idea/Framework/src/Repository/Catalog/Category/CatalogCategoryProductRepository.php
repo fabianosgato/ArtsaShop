@@ -19,7 +19,6 @@
 namespace Idea\Framework\Repository\Catalog\Category;
 
 use App\Models\CatalogCategoryProduct;
-use Idea\Framework\IdeaDebug;
 use Idea\Framework\Repository\AbstractRepository;
 
 class CatalogCategoryProductRepository extends AbstractRepository
@@ -41,12 +40,6 @@ class CatalogCategoryProductRepository extends AbstractRepository
 
         if (!$exists) {
             self::getData()->insert([
-                'category_id' => $categoryId,
-                'product_id' => $productId,
-                'position' => $position
-            ]);
-
-            IdeaDebug::dump([
                 'category_id' => $categoryId,
                 'product_id' => $productId,
                 'position' => $position

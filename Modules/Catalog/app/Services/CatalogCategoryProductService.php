@@ -117,6 +117,13 @@ class CatalogCategoryProductService
         );
     }
 
+    /**
+     * @param int $productId
+     * @param string $path
+     * @param string $productSlug
+     * @param string|null $parentSlug
+     * @return void
+     */
     public static function saveProductCategories(int $productId, string $path, string $productSlug, ?string $parentSlug = null): void
     {
 

@@ -454,107 +454,91 @@ class ProductCrudService extends CatalogProductService
     public function createConfigurableChildren(int $parentId, array $combinations): void
     {
 
-        DB::beginTransaction();
+        // Busca o produto pai para herdar dados
+        $parent = app(CatalogProductReadRepository::class)->getData()
+            ->withoutGlobalScope('store')
+            ->where('catalog_product.product_id', '=', $parentId)
+            ->first();
 
-        try {
+        if (!$parent) {
+            throw new \InvalidArgumentException("Produto pai {$parentId} não encontrado.");
+        }
 
-            // Busca o produto pai para herdar dados
-            $parent = app(CatalogProductReadRepository::class)->getData()
-                ->withoutGlobalScope('store')
-                ->where('catalog_product.product_id', '=', $parentId)
-                ->first();
+        foreach ($combinations as $combination) {
 
-            if (!$parent) {
-                throw new \InvalidArgumentException("Produto pai {$parentId} não encontrado.");
+            // Cria o payload do produto
+            $productPayload = self::buildProductPayload($parent->toArray());
+
+            $sku = $combination['sku'] ?? null;
+            if (blank($sku)) {
+                throw new \InvalidArgumentException('SKU é obrigatório para cada combinação.');
             }
 
-            foreach ($combinations as $combination) {
+            // Verifica se o SKU do produto filho já existe
+            $existingChild = CatalogProduct::query()
+                ->withoutGlobalScope('store')
+                ->where('sku', '=', $sku)
+                ->first();
 
-                // Cria o payload do produto
-                $productPayload = self::buildProductPayload($parent->toArray());
+            // Todos os produtos "filhos" devem ser simple
+            $productPayload['productType'] = 'simple';
+            $productPayload['parent_id'] = $parentId;
+            $productPayload['productSku'] = $sku;
 
-                $sku = $combination['sku'] ?? null;
-                if (blank($sku)) {
-                    throw new \InvalidArgumentException('SKU é obrigatório para cada combinação.');
-                }
+            // Sobrescreve preço, estoque e EAN com os valores da combinação, se fornecidos
+            if (isset($combination['price'])) {
+                $productPayload['prices']['price'] = $combination['price'];
+                $productPayload['prices']['finalPrice'] = $combination['price'];
+            }
+            if (isset($combination['stock'])) {
+                $productPayload['qty'] = $combination['stock'];
+            }
+            if (isset($combination['ean'])) {
+                $productPayload['ean'] = $combination['ean'];
+            }
 
-                // Verifica se o SKU do produto filho já existe
-                $existingChild = CatalogProduct::query()
-                    ->withoutGlobalScope('store')
-                    ->where('sku', '=', $sku)
-                    ->first();
+            if ($existingChild) {
 
-                // Todos os produtos "filhos" devem ser simple
-                $productPayload['productType'] = 'simple';
-                $productPayload['parent_id'] = $parentId;
-                $productPayload['productSku'] = $sku;
-
-                // Sobrescreve preço, estoque e EAN com os valores da combinação, se fornecidos
-                if (isset($combination['price'])) {
-                    $productPayload['prices']['price'] = $combination['price'];
-                    $productPayload['prices']['finalPrice'] = $combination['price'];
-                }
-                if (isset($combination['stock'])) {
-                    $productPayload['qty'] = $combination['stock'];
-                }
-                if (isset($combination['ean'])) {
-                    $productPayload['ean'] = $combination['ean'];
-                }
-
-                if ($existingChild) {
-
-                    // Se já existe sendo filho deste produto, atualiza preço/estoque/EAN
-                    if ($existingChild->parent_id === $parentId) {
-                        // Cria o produto
-                        self::saveOrUpdate($sku, $productPayload);
-
-                        dd(
-                            $sku,
-                            $productPayload
-                        );
-
-                        // Atualiza preço, estoque e EAN diretamente
-                        app(CatalogProductPricesRepository::class)->updatePrices(
-                            productId: $existingChild->product_id,
-                            attributes: [
-                                'product_id' => $existingChild->product_id,
-                                'price' => $productPayload['prices']['price'] ?? 0,
-                                'final_price' => $productPayload['prices']['finalPrice'] ?? 0
-                            ]
-                        );
-
-                        CatalogProduct::query()
-                            ->withoutGlobalScope('store')
-                            ->where('product_id', '=', $existingChild->product_id)
-                            ->update([
-                                'qty' => $productPayload['qty'] ?? 0,
-                                'ean' => $productPayload['ean'] ?? null,
-                                'updated_at' => now(),
-                            ]);
-
-                    } else {
-
-                        // SKU existe mas não é filho deste produto: erro
-                        throw new \InvalidArgumentException("SKU {$sku} já existe no sistema.");
-
-                    }
-
-                } else {
-
-                    // Filho novo: cria
-                    $productPayload['productSku'] = $sku;
-
+                // Se já existe sendo filho deste produto, atualiza preço/estoque/EAN
+                if ($existingChild->parent_id === $parentId) {
                     // Cria o produto
                     self::saveOrUpdate($sku, $productPayload);
 
+                    // Atualiza preço, estoque e EAN diretamente
+                    app(CatalogProductPricesRepository::class)->updatePrices(
+                        productId: $existingChild->product_id,
+                        attributes: [
+                            'product_id' => $existingChild->product_id,
+                            'price' => $productPayload['prices']['price'] ?? 0,
+                            'final_price' => $productPayload['prices']['finalPrice'] ?? 0
+                        ]
+                    );
+
+                    CatalogProduct::query()
+                        ->withoutGlobalScope('store')
+                        ->where('product_id', '=', $existingChild->product_id)
+                        ->update([
+                            'qty' => $productPayload['qty'] ?? 0,
+                            'ean' => $productPayload['ean'] ?? null,
+                            'updated_at' => now(),
+                        ]);
+
+                } else {
+
+                    // SKU existe mas não é filho deste produto: erro
+                    throw new \InvalidArgumentException("SKU {$sku} já existe no sistema.");
+
                 }
 
-            }
+            } else {
 
-            DB::commit();
-        } catch (\Throwable $e) {
-            DB::rollBack();
-            throw $e;
+                // Filho novo: cria
+                $productPayload['productSku'] = $sku;
+
+                // Cria o produto
+                self::saveOrUpdate($sku, $productPayload);
+
+            }
 
         }
 

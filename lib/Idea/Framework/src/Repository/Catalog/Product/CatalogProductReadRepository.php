@@ -766,24 +766,70 @@ class CatalogProductReadRepository extends AbstractRepository
     public static function getChildren(int $parentId): array
     {
 
-        return self::getProducts(
-            columns: [
-                'catalog_product.product_id',
-                'catalog_product.sku',
-                'catalog_product.name',
-                'catalog_product.qty',
-                'catalog_product.weight',
-                'catalog_product.ean',
-                'catalog_product_prices.price',
-            ]
-        )->where(
-            column: 'catalog_product.parent_id',
+        // Inicializa a query do produto (sem global scope de loja para garantir
+        // que todas as variações sejam retornadas independentemente da loja atual)
+        $query = self::loadModel()::query()->withoutGlobalScope('store');
+
+        $query->addSelect(
+            'catalog_product.product_id',
+            'catalog_product.sku',
+            'catalog_product.name',
+            'catalog_product.qty',
+            'catalog_product.weight',
+            'catalog_product.ean',
+            'catalog_product_prices.price',
+        );
+
+        $query->join(
+            table: 'eav_attributes_set',
+            first: 'eav_attributes_set.attribute_set_id',
             operator: '=',
-            value: $parentId
-        )
-        ->orderBy('catalog_product.product_id', 'asc')
-        ->get()
-        ->toArray();
+            second: 'catalog_product.attribute_set_id'
+        );
+
+        // Join na tabela de Marcas
+        $query->join(
+            table: 'catalog_product_brands',
+            first: 'catalog_product_brands.brand_id',
+            operator: '=',
+            second: 'catalog_product.brand_id'
+        );
+
+        // Join na tabela de preços
+        $query->join(
+            table: 'catalog_product_prices',
+            first: 'catalog_product_prices.product_id',
+            operator: '=',
+            second: 'catalog_product.product_id'
+        );
+
+        // Join na tabela de Status de Produto
+        $query->join(
+            table: 'catalog_product_status',
+            first: 'catalog_product_status.status_id',
+            operator: '=',
+            second: 'catalog_product.status_id'
+        );
+
+        // Join na tabela de Categoria Final do produto
+        $query->join(
+            table: 'catalog_product_category',
+            first: 'catalog_product_category.product_id',
+            operator: '=',
+            second: 'catalog_product.product_id'
+        );
+
+        // Produtos filhos (variações)
+        return $query->whereNotNull('catalog_product.parent_id')
+            ->where(
+                column: 'catalog_product.parent_id',
+                operator: '=',
+                value: $parentId
+            )
+            ->orderBy('catalog_product.product_id', 'asc')
+            ->get()
+            ->toArray();
+
     }
 
     /**

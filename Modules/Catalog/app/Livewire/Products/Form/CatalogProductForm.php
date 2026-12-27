@@ -397,13 +397,12 @@ class CatalogProductForm extends FormComponent
 
         // Tabela de filhos existentes
         if ($isEditing && count($this->childrenData) > 0) {
-            $schema[] = \Filament\Forms\Components\Fieldset::make('Produtos Filhos (Variações)')
+            $schema[] = Fieldset::make('Produtos Filhos (Variações)')
                 ->schema([
-                    \Filament\Forms\Components\Html::make('variations_table')
-                        ->html($this->renderVariationsTable())
+                    \Filament\Schemas\Components\Html::make($this->renderVariationsTable())
                 ]);
         } elseif ($isEditing) {
-            $schema[] = \Filament\Forms\Components\TextInput::make('placeholder')
+            $schema[] = TextInput::make('placeholder')
                 ->label('Variações')
                 ->helperText('Nenhuma variação gerada ainda. Selecione os atributos e clique em "Gerar Matriz".')
                 ->disabled();
