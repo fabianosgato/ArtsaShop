@@ -24,6 +24,7 @@ use App\Models\CatalogProductBrand;
 use App\Models\CatalogProductStatus;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -33,6 +34,7 @@ use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\RawJs;
 use Idea\Framework\Repository\Catalog\Product\CatalogProductReadRepository;
 use Idea\Framework\Repository\Catalog\Tags\CatalogProductTagRepository;
 use Idea\Framework\Repository\Eav\EavAttributeSetRepository;
@@ -44,6 +46,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\HtmlString;
 use Illuminate\Validation\Rule;
 use Modules\Catalog\Services\Backend\ProductCrudService;
 use Modules\Catalog\Services\CatalogProductService;
@@ -57,7 +60,6 @@ class CatalogProductForm extends FormComponent
     public ?array $data = [];
     public string $title = 'Inserir novo Produto';
     public array $configurableAttributes = [];
-    public array $childrenData = [];
 
 
     protected function getModel(): string
@@ -76,14 +78,20 @@ class CatalogProductForm extends FormComponent
     protected function getDescription(): string
     {
         if ($this->isEditing()) {
-            return "Grupo de Atributo: {$this->data['attribute_set_name']}";
+            $slugKey = $this->data['slug_key'] ?? null;
+            $url = $slugKey ? url('/' . $slugKey) : '';
+
+            return (string) new HtmlString(
+                "<a href=\"{$url}\" target=\"_blank\" class=\"text-bluemine-600 hover:underline\">Ver produto</a>"
+            );
         }
-        return 'Inserir um novo Produto';
+
+        return (string) new HtmlString('Inserir um novo Produto');
     }
 
     protected function getSuccessBody(): string
     {
-        return 'A Página de Conteúdo foi inserida/atualizada com sucesso.';
+        return 'O Produto foi inserido/atualizado com sucesso.';
     }
 
     protected function getRedirectUrl(): ?string
@@ -127,9 +135,16 @@ class CatalogProductForm extends FormComponent
             return;
         }
 
-        $this->childrenData = CatalogProductReadRepository::getChildren(
+        $this->data['children'] = collect(CatalogProductReadRepository::getChildren(
             parentId: $productId
-        );
+        ))->map(fn($child) => [
+            'product_id' => $child['product_id'] ?? null,
+            'sku' => $child['sku'] ?? null,
+            'name' => $child['name'] ?? null,
+            'qty' => $child['qty'] ?? 0,
+            'price' => $child['price'] ?? 0,
+            'ean' => $child['ean'] ?? null,
+        ])->toArray();
 
     }
 
@@ -224,8 +239,7 @@ class CatalogProductForm extends FormComponent
 
                             TextInput::make('ean')
                                 ->label('EAN')
-                                ->helperText('EAN/NBM do Produto')
-                                ->required(),
+                                ->helperText('EAN/NBM do Produto'),
 
                         ])
                         ->columns()
@@ -372,6 +386,7 @@ class CatalogProductForm extends FormComponent
      */
     protected function formVariations(): array
     {
+
         $productId = $this->data['product_id'] ?? null;
         $isEditing = !empty($productId);
 
@@ -380,32 +395,66 @@ class CatalogProductForm extends FormComponent
         // Seleção de atributos configuráveis
         if ($isEditing) {
             $schema[] = Select::make('configurable_attributes')
-                ->label('Atributos Configuráveis')
+                ->label('Escolha os atributos para gerar as variações de produtos')
                 ->multiple()
                 ->options(
                     collect($this->configurableAttributes)->mapWithKeys(fn($attr) => [
                         $attr['attribute_id'] => "{$attr['attribute_label']} : {$attr['attribute_id']}",
                     ])->toArray()
                 )
-                ->required()
                 ->helperText('Selecione os atributos que gerarão as variações (ex: Cor, Tamanho).')
                 ->live()
                 ->afterStateUpdated(function ($state) {
-                    $this->childrenData = [];
+                    $this->data['children'] = [];
                 });
         }
 
-        // Tabela de filhos existentes
-        if ($isEditing && count($this->childrenData) > 0) {
+        // Lista de filhos existentes (Repeater nativo do Filament)
+        if ($isEditing) {
             $schema[] = Fieldset::make('Produtos Filhos (Variações)')
                 ->schema([
-                    \Filament\Schemas\Components\Html::make($this->renderVariationsTable())
+                    Repeater::make('children')
+                        ->label('Variações')
+                        ->helperText('Edite as variações abaixo. Cada linha é um produto filho (SKU, estoque, preço e EAN).')
+                        ->schema([
+                            Hidden::make('product_id'),
+
+                            TextInput::make('sku')
+                                ->label('SKU')
+                                ->required(),
+
+                            TextInput::make('name')
+                                ->label('Nome')
+                                ->required(),
+
+                            TextInput::make('qty')
+                                ->label('Estoque')
+                                ->numeric()
+                                ->required(),
+
+                            TextInput::make('price')
+                                ->label('Preço')
+                                ->inputMode('decimal')
+                                ->prefix('R$')
+                                ->mask(RawJs::make(<<<'JS'
+                                    $money($input, ',', '.', 2)
+                                JS))
+                                ->formatStateUsing(fn($state) => !$state ? null : number_format(floatval($state), 2, ',', '.'))
+                                ->dehydrateStateUsing(fn($state) => (float)str_replace(['.', ','], ['', '.'], $state))
+                                ->required(),
+
+                            TextInput::make('ean')
+                                ->label('EAN')
+                                ->helperText('EAN/NBM do Produto'),
+                        ])
+                        ->columns(6)
+                        ->itemLabel(fn(array $state): ?string => $state['sku'] ?? 'Nova variação')
+                        ->collapsible()
+                        ->reorderable()
+                        ->addActionLabel('Adicionar variação')
+                        ->defaultItems(0),
                 ]);
-        } elseif ($isEditing) {
-            $schema[] = TextInput::make('placeholder')
-                ->label('Variações')
-                ->helperText('Nenhuma variação gerada ainda. Selecione os atributos e clique em "Gerar Matriz".')
-                ->disabled();
+
         }
 
         // Botão para gerar matriz
@@ -424,45 +473,6 @@ class CatalogProductForm extends FormComponent
 
         return $schema;
 
-    }
-
-    /**
-     * Renderiza a tabela de variações como HTML
-     * @return string
-     */
-    protected function renderVariationsTable(): string
-    {
-
-        if (empty($this->childrenData)) {
-            return '<p class="text-muted">Nenhuma variação encontrada.</p>';
-        }
-
-        $html = '<table class="w-full border-collapse text-sm">';
-        $html .= '<thead><tr>';
-        $html .= '<th class="border p-2 text-left">SKU</th>';
-        $html .= '<th class="border p-2 text-left">Nome</th>';
-        $html .= '<th class="border p-2 text-left">Estoque</th>';
-        $html .= '<th class="border p-2 text-left">Preço</th>';
-        $html .= '<th class="border p-2 text-left">EAN</th>';
-        $html .= '<th class="border p-2 text-left">Ação</th>';
-        $html .= '</tr></thead><tbody>';
-
-        foreach ($this->childrenData as $child) {
-            $html .= '<tr>';
-            $html .= '<td class="border p-2">' . ($child['sku'] ?? '-') . '</td>';
-            $html .= '<td class="border p-2">' . ($child['name'] ?? '-') . '</td>';
-            $html .= '<td class="border p-2 text-center">' . ($child['qty'] ?? 0) . '</td>';
-            $html .= '<td class="border p-2 text-center">R$ ' . number_format($child['price'] ?? 0, 2, ',', '.') . '</td>';
-            $html .= '<td class="border p-2">' . ($child['ean'] ?? '-') . '</td>';
-            $html .= '<td class="border p-2 text-center">
-                <a href="' . route('wsdadm.catalog.products.edit', ['id' => $child['product_id']]) . '" class="text-blue-600 hover:underline">Editar</a>
-            </td>';
-            $html .= '</tr>';
-        }
-
-        $html .= '</tbody></table>';
-
-        return $html;
     }
 
     /**
@@ -531,7 +541,7 @@ class CatalogProductForm extends FormComponent
             return;
         }
 
-        // Prepara os dados para criação dos filhos
+        // Prepara os dados para o Repeater (variações filhas)
         $childrenData = [];
         foreach ($combinations as $combo) {
             $skuParts = [$parent->sku];
@@ -541,31 +551,19 @@ class CatalogProductForm extends FormComponent
             $sku = implode('-', $skuParts);
 
             $childrenData[] = [
+                'product_id' => null,
                 'sku' => $sku,
-                'attribute_values' => $combo,
+                'name' => $parent->name . ' - ' . $sku,
+                'qty' => $parent->qty,
                 'price' => $parent->price,
-                'stock' => $parent->qty,
                 'ean' => $parent->ean,
             ];
         }
 
-        // Cria os filhos via repositório
-        try {
-            app(ProductCrudService::class)
-                ->createConfigurableChildren(
-                    parentId: $productId,
-                    combinations: $childrenData
-                );
+        // Atualiza o estado do Repeater para o usuário editar antes de salvar
+        $this->data['children'] = $childrenData;
 
-            $this->loadChildrenData();
-            session()->flash('success', count($childrenData) . ' variação(ões) gerada(s) com sucesso.');
-        } catch (\Throwable $e) {
-            Log::error('Erro ao gerar matriz de variações', [
-                'product_id' => $productId,
-                'error' => $e->getMessage(),
-            ]);
-            session()->flash('error', 'Erro ao gerar variações: ' . $e->getMessage());
-        }
+        session()->flash('success', count($childrenData) . ' variação(ões) gerada(s). Revise e salve.');
     }
 
     /**
@@ -601,22 +599,35 @@ class CatalogProductForm extends FormComponent
             // Usar transação para garantir atomicidade
             return DB::transaction(function () use ($data) {
 
+                // Extrai os filhos antes de salvar o pai (o Repeater usa a chave 'children')
+                $children = $data['children'] ?? [];
+                unset($data['children']);
+
                 $catalogProduct = app(ProductCrudService::class)->saveOrUpdate(
                     productSku: $data['sku'],
                     payload: app(ProductCrudService::class)->buildProductPayload($data)
                 );
 
-                if ($catalogProduct) {
-                    $isUpdating = !empty($data['product_id']);
-                    Session::flash('success', $isUpdating
-                        ? 'Produto Atualizado com sucesso'
-                        : 'Produto Criado com sucesso'
-                    );
-                    return $catalogProduct;
+                if (!$catalogProduct) {
+                    Session::flash('error', 'Erro ao salvar o Produto');
+                    return null;
                 }
 
-                Session::flash('error', 'Erro ao salvar o Produto');
-                return null;
+                // Processa variações filhas somente para produtos configuráveis existentes
+                $productId = $catalogProduct->product_id ?? $catalogProduct->id ?? null;
+                $isConfigurable = !empty($data['product_type']) && $data['product_type'] === 'configurable';
+
+                if ($isConfigurable && $productId) {
+                    $this->syncChildren($productId, $children);
+                }
+
+                $isUpdating = !empty($data['product_id']);
+                Session::flash('success', $isUpdating
+                    ? 'Produto Atualizado com sucesso'
+                    : 'Produto Criado com sucesso'
+                );
+                return $catalogProduct;
+
             });
 
         } catch (\Throwable $e) {
@@ -634,6 +645,113 @@ class CatalogProductForm extends FormComponent
             );
 
             return null;
+        }
+    }
+
+    protected function syncChildren(int $productId, array $children): void
+    {
+        // Busca os filhos existentes no banco (retorna array, converte para collection)
+        $existingChildren = collect(CatalogProductReadRepository::getChildren(
+            parentId: $productId
+        ))->keyBy('product_id');
+
+        $submittedIds = [];
+
+        foreach ($children as $child) {
+            $childId = $child['product_id'] ?? null;
+            $submittedIds[] = $childId;
+
+            $sku = $child['sku'] ?? null;
+            $name = $child['name'] ?? null;
+            $qty = (int) ($child['qty'] ?? 0);
+            $price = (float) ($child['price'] ?? 0);
+            $ean = $child['ean'] ?? null;
+
+            if (blank($sku)) {
+                continue;
+            }
+
+            if ($childId && $existingChildren->has($childId)) {
+                // Atualiza filho existente
+                CatalogProduct::query()
+                    ->withoutGlobalScope('store')
+                    ->where('product_id', '=', $childId)
+                    ->where('parent_id', '=', $productId)
+                    ->update([
+                        'sku' => $sku,
+                        'name' => $name,
+                        'qty' => $qty,
+                        'ean' => $ean,
+                        'updated_at' => now(),
+                    ]);
+
+                // Atualiza preço
+                app(\Idea\Framework\Repository\Catalog\Prices\CatalogProductPricesRepository::class)
+                    ->updatePrices(
+                        productId: $childId,
+                        attributes: [
+                            'product_id' => $childId,
+                            'price' => $price,
+                            'final_price' => $price,
+                        ]
+                    );
+            } else {
+                // Cria novo filho
+                $parent = CatalogProduct::query()
+                    ->withoutGlobalScope('store')
+                    ->where('product_id', '=', $productId)
+                    ->first();
+
+                if (!$parent) {
+                    continue;
+                }
+
+                CatalogProduct::query()
+                    ->withoutGlobalScope('store')
+                    ->insert([
+                        'sku' => $sku,
+                        'name' => $name,
+                        'qty' => $qty,
+                        'ean' => $ean,
+                        'product_type' => 'simple',
+                        'parent_id' => $productId,
+                        'attribute_set_id' => $parent->attribute_set_id,
+                        'brand_id' => $parent->brand_id,
+                        'status_id' => $parent->status_id,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                $newChild = CatalogProduct::query()
+                    ->withoutGlobalScope('store')
+                    ->where('sku', '=', $sku)
+                    ->where('parent_id', '=', $productId)
+                    ->first();
+
+                if ($newChild) {
+                    app(\Idea\Framework\Repository\Catalog\Prices\CatalogProductPricesRepository::class)
+                        ->updatePrices(
+                            productId: $newChild->product_id,
+                            attributes: [
+                                'product_id' => $newChild->product_id,
+                                'price' => $price,
+                                'final_price' => $price,
+                            ]
+                        );
+                }
+            }
+        }
+
+        // Exclui filhos que existiam mas não estão mais na lista submetida
+        $existingIds = $existingChildren->keys()->toArray();
+        $toDelete = array_diff($existingIds, $submittedIds);
+
+        foreach ($toDelete as $childId) {
+            CatalogProduct::query()
+                ->withoutGlobalScope('store')
+                ->where('product_id', '=', $childId)
+                ->where('parent_id', '=', $productId)
+                ->delete();
         }
     }
 
